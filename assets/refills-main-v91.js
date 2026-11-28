@@ -975,8 +975,10 @@ async function verifyPlayerIdentity(expectedGeneration=rsPlayerVerifyGeneration)
 
 let rsDlsOffers=null,rsDlsLoading=false,rsDlsError=false,rsDlsSelected='',rsDlsPayment='sm';
 const rsDlsSeen=new Set();
+function rsDlsPromptSeen(id){const key='rs-dls-seen:'+s.user?.id+':'+id;try{return rsDlsSeen.has(key)||sessionStorage.getItem(key)==='1'}catch{return rsDlsSeen.has(key)}}
+function rsDlsMarkSeen(id){const key='rs-dls-seen:'+s.user?.id+':'+id;rsDlsSeen.add(key);try{sessionStorage.setItem(key,'1')}catch{}}
 const rsDlsAvailability='Consulta si el ADM está activo antes de continuar. Las recargas de DLS son manuales.';
-function rsDlsPrompt(){if(!s.user||s.modal||s.dlsOwner!==s.user.id)return;const o=(s.dlsRequests||[]).find(x=>x.status==='accepted'&&!rsDlsSeen.has(s.user.id+':'+x.id));if(!o)return;rsDlsSeen.add(s.user.id+':'+o.id);s.dlsPromptId=o.id;s.modal='rs-dls-accepted';modal();}
+function rsDlsPrompt(){if(!s.user||s.modal||s.dlsOwner!==s.user.id)return;const o=(s.dlsRequests||[]).find(x=>x.status==='accepted'&&!rsDlsPromptSeen(x.id));if(!o)return;rsDlsMarkSeen(o.id);s.dlsPromptId=o.id;s.modal='rs-dls-accepted';modal();}
 const rsDlsMethods=['sm','cup','mitransfer','usdt','cash_cup','cash_usd'];
 function rsDlsRequestMarkup(g){
  if(rsDlsOffers===null&&!rsDlsLoading&&!rsDlsError){rsDlsLoading=true;void edgeRequest('rs10-api','/dls/requests/catalog',{auth:false}).then(x=>{rsDlsOffers=x.offers||[];s.rates={...s.rates,cashUsdCupRate:Number(x.cashUsdCupRate||0)};if(!rsDlsOffers.some(o=>o.id===rsDlsSelected))rsDlsSelected=rsDlsOffers[0]?.id||''}).catch(()=>{rsDlsError=true}).finally(()=>{rsDlsLoading=false;if(s.page==='detalle'&&s.detailId===g.id)render()});}
@@ -1232,7 +1234,7 @@ function modal(){
  html=modalTitle('¡Solicitud aceptada!','Dream League Soccer')+(req?'<div class="card panel"><p>El ADM ha aceptado tu solicitud del pedido.</p><p><strong>'+esc(req.offer_name)+'</strong></p><p>¿Deseas continuar con el pedido?</p><p class="helper">'+esc(rsDlsAvailability)+'</p><button class="btn primary full" data-action="rs-dls-continue">Sí, continuar</button><button class="btn secondary full" data-action="close">No, más tarde</button></div>':'<p class="helper">La solicitud ya no está disponible.</p>');break;
  }
  case 'rs-dls-await-payment':{
- html=modalTitle('Continuar pedido DLS','Consulta la disponibilidad del ADM')+'<div class="card panel"><p>'+esc(rsDlsAvailability)+'</p><p class="helper">El pago para esta solicitud todavía no está habilitado. No transfieras dinero ni generes códigos hasta que esté disponible.</p><button class="btn primary full" data-action="nav" data-page="pedidos">Ir a Mis pedidos</button></div>';break;
+ html=modalTitle('Continuar pedido DLS','Consulta la disponibilidad del ADM')+'<div class="card panel"><p>'+esc(rsDlsAvailability)+'</p><p class="helper">El pago para esta solicitud todavía no está habilitado. No transfieras dinero ni generes códigos hasta que esté disponible.</p><button class="btn secondary full" data-action="close">Cerrar</button></div>';break;
  }
  case 'install-guide':{
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
@@ -1594,8 +1596,8 @@ case 'rs-dls-select':if(rsDlsOffers?.some(o=>o.id===b.dataset.id)){rsDlsSelected
 case 'rs-dls-payments':s.modal='rs-dls-payments';modal();break;
 case 'rs-dls-payment':if(rsDlsMethods.includes(b.dataset.value)){rsDlsPayment=b.dataset.value;s.modal=null;modal();render();}break;
 case 'rs-dls-request':void rsDlsSend(b);break;
-case 'rs-dls-open':s.dlsPromptId=b.dataset.id;s.modal='rs-dls-accepted';modal();break;
-case 'rs-dls-continue':if(s.dlsOwner===s.user?.id&&(s.dlsRequests||[]).some(x=>x.id===s.dlsPromptId&&x.status==='accepted')){s.modal='rs-dls-await-payment';modal();}break;
+case 'rs-dls-open':s.dlsPromptId=b.dataset.id;rsDlsMarkSeen(b.dataset.id);s.modal='rs-dls-await-payment';modal();break;
+case 'rs-dls-continue':if(s.dlsOwner===s.user?.id&&(s.dlsRequests||[]).some(x=>x.id===s.dlsPromptId&&x.status==='accepted')){rsDlsMarkSeen(s.dlsPromptId);s.modal='rs-dls-await-payment';modal();}break;
 case 'choose-payment':changePayment(b.dataset.value);break;
 case 'offer-group':{const id=b.dataset.value,g=itemBy(s.detailId);if(!OFFER_TABS.some(t=>t[0]===id)||!g)break;const choice=sortedOffersForDisplay(g,id)[0];const first=choice?choice.index:-1;if(first<0){toast('Esta región no tiene productos de esa categoría.');break}s.offerGroup=id;s.selected=first;s.playerCheck=null;const pos=window.scrollY;render();window.scrollTo(0,pos);break;}
 case 'select-offer':{let pos=window.scrollY;s.selected=Number(b.dataset.index);s.playerCheck=null;rsPlayerVerifyGeneration++;render();window.scrollTo(0,pos);queuePlayerVerification();break;}
