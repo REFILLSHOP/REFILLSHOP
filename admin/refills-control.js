@@ -464,6 +464,11 @@ function adminOrderMessage(o){
   'Pago: '+paymentMethodLabel(o.method),'Estado: '+({'pending':'Pendiente','processing':'En proceso','completed':'Completado','rejected':'Rechazado','failed':'Fallido','refunded':'Reembolsado'}[o.status]||o.status||'Pendiente'),
   'https://refillshop.github.io/REFILLSHOP/'].join('\n');
 }
+function rsDlsAdminOrders(){
+ const rows=(S.cache.orders?.dlsRequests||[]).filter(o=>!S.search||[o.offer_name,o.customerName,o.customerPhone,o.id,'DLS'].join(' ').toLowerCase().includes(S.search.toLowerCase()));
+ const labels={pending:'Solicitud pendiente',accepted:'Aceptada · entrega pendiente de autorización',rejected:'Rechazada'};
+ return rows.length?'<section class="surface section"><div class="panel-head"><div><h2>Solicitudes DLS</h2><small>Sin cobro · separadas de los pedidos automáticos</small></div>'+ico('orders')+'</div><div class="list">'+rows.map(o=>'<div class="record"><div class="record-main"><div><h3>'+esc(o.offer_name)+'</h3><small>'+esc(o.customerName||o.customerPhone||o.user_id)+' · #'+esc(o.id.slice(0,8))+'</small><p>'+esc(o.method)+' · '+esc(money(o.amount)+' '+o.currency)+' · '+esc(labels[o.status]||o.status)+'</p></div></div><div class="row-actions">'+(o.status==='pending'?'<button class="btn primary small" data-action="dls-accept" data-id="'+esc(o.id)+'">Aceptar solicitud</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':'')+'</div></div>').join('')+'</div></section>':'';
+}
 function drawOrders(){
  const orders=[...(S.cache.orders?.orders||[])].sort((a,b)=>({'pending':0,'processing':1,'partially_completed':1,'uploading':2,'completed':3,'failed':4,'rejected':4,'refunded':5}[a.status]??6)-({'pending':0,'processing':1,'partially_completed':1,'uploading':2,'completed':3,'failed':4,'rejected':4,'refunded':5}[b.status]??6)||new Date(b.created)-new Date(a.created));
  const pending=orders.filter(o=>o.status==='pending');
@@ -476,6 +481,7 @@ function drawOrders(){
  const tabs=[['all','Todos',orders.length],['active','Por atender',pending.length+processing.length],['completed','Completados',complete.length],['failed','Incidencias',failed.length]];
  $('admin-view').innerHTML=
   '<div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div>'+
+  rsDlsAdminOrders()+
   '<section class="surface section rs-admin-order-simple"><div class="panel-head"><div><h2>Pedidos</h2><small>Confirma el ingreso real: las recargas elegibles se envían automáticamente a Central One.</small></div>'+ico('orders')+'</div>'+
   '<div class="rs-admin-orders-summary"><span><strong>'+pending.length+'</strong> por verificar</span><span><strong>'+processing.length+'</strong> en proveedor</span><span><strong>'+complete.length+'</strong> entregados</span></div>'+
   (refundReview.length?'<div class="rs-admin-order-warning" role="alert">'+refundReview.length+' pedido(s) pagados y fallidos requieren revisar el reembolso. No vuelvas a enviar la compra.</div>':'')+
@@ -720,6 +726,7 @@ async function runAction(action,el){
   if(phone.length<8)return flash('El cliente no tiene un número de WhatsApp válido.',true);
   window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');return;
  }
+ if(action==='dls-accept'||action==='dls-reject')return withBusy(async()=>{const status=action==='dls-accept'?'accepted':'rejected';if(!await modalConfirm(status==='accepted'?'¿Aceptar la solicitud DLS? El cobro seguirá bloqueado hasta contar con un método autorizado de entrega.':'¿Rechazar la solicitud DLS?'))return;await request('/admin/dls-request',{method:'POST',body:{id:el.dataset.id,status}});await load('orders');flash('Solicitud DLS actualizada.');});
  if(action==='refresh')return load();
  if(action==='mode-centralone'||action==='mode-manual'){S.offerTab='create';S.offerMode=action.split('-')[1];return drawOffers()}
  if(action==='save-game')return submitGameChanges();
