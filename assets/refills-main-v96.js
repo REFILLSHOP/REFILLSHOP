@@ -858,16 +858,18 @@ function openRegionGame(id,region=''){
  if(selected){s.selected=selected.i;s.offerGroup=offerGroup(selected.o)}
  render(true);history.replaceState(null,'','#producto/'+id);
 }
+function familyCatalogCard(name,g,action,identifier){
+ return '<article class="product product-horizontal product-clickable rs-family-card" data-action="'+esc(action)+'" '+(action==='open-item'?'data-id="':'data-value="')+esc(identifier)+'" role="button" tabindex="0" aria-label="Elegir región de '+esc(name)+'">'+
+ '<div class="product-cover">'+(g?'<img loading="lazy" decoding="async" src="'+esc(photo(g))+'" alt="'+esc(name)+'">':'')+'</div>'+
+ '<div class="product-info"><strong class="product-name">'+esc(name)+'</strong></div><div class="product-payment rs-family-arrow">'+I('arrow','tiny')+'</div></article>';
+}
 function catalogueFamilyCards(items){
  const seen=new Set(),result=[];
  for(const g of items){
   const family=g.category==='juegos'||g.category==='gift';const key=family?g.category+':'+gameFamilyKey(g):g.id;
   if(seen.has(key))continue;seen.add(key);
   if(!family){result.push(card(g));continue}
-  result.push('<article class="product product-horizontal product-clickable rs-family-card" data-action="open-item" data-id="'+esc(g.id)+'" role="button" tabindex="0" aria-label="Elegir región de '+esc(gameFamilyName(g))+'">'
-  +'<div class="product-cover"><img loading="lazy" decoding="async" src="'+photo(g)+'" alt="'+esc(gameFamilyName(g))+'"></div>'
-  +'<div class="product-info"><strong class="product-name">'+esc(gameFamilyName(g))+'</strong></div>'
-  +'<div class="product-payment rs-family-arrow">'+I('arrow','tiny')+'</div></article>');
+  result.push(familyCatalogCard(gameFamilyName(g),g,'open-item',g.id));
  }
  return result.join('');
 }
@@ -1637,7 +1639,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{if(e.target?.id==='wallet-amount'){const el=document.getElementById('wallet-deposit-preview');const est=document.getElementById('wallet-usdt-estimate');const curr=s.resellerDepositCurrency||'USDT';const v=Number(e.target.value);const sm=Number(s.resellerPortal?.rates?.buySmPerUsdt||0),cup=Number(s.resellerPortal?.rates?.cupPerSm||0);const usdt=curr==='USDT'?v:curr==='SM'?v/sm:v/(sm*cup);if(el)el.innerHTML=(Number.isFinite(v)&&v>0?v.toLocaleString('es-ES',{minimumFractionDigits:curr==='USDT'?2:0,maximumFractionDigits:curr==='USDT'?2:0}):'0.00')+' <small>'+curr+'</small>';if(est)est.textContent='Saldo estimado: '+(Number.isFinite(usdt)&&usdt>0?usdt.toFixed(2):'0.00')+' USDT';}
 if(e.target.id==='catalog-search'){s.search=e.target.value;refreshCatalog()}if(e.target.id==='player-input'){s.player=e.target.value;s.playerCheck=null;queuePlayerVerification()}if(e.target.matches('.rs-target-field')){const offer=itemBy(s.detailId)?.offers?.[s.selected];if(offer){s.playerTargets[offer.id]||={};s.playerTargets[offer.id][e.target.dataset.targetKey]=e.target.value;s.playerCheck=null;queuePlayerVerification()}}});
 document.addEventListener('change',e=>{if(e.target.id==='sort-catalog'){s.sort=e.target.value;refreshCatalog()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.modal){s.modal=null;modal()}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('brand')){e.preventDefault();navigate('inicio')}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('product-clickable')){e.preventDefault();openDetail(e.target.dataset.id)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.modal){s.modal=null;modal()}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('brand')){e.preventDefault();navigate('inicio')}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('product-clickable')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{rsUnlockNoticeSound();let b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='backdrop'&&e.target!==b)return;e.preventDefault();switch(action){
 case 'auth-mode':s.authMode=b.dataset.mode==='register'?'register':'login';s.authError='';render();break;
 case 'auth-logout':void signOutRefills();break;
@@ -1739,7 +1741,7 @@ function resellerPreviewPage(){
  const groups=new Map();for(const item of data?.offers||[]){const game=String(item.game||'Otros juegos'),region=String(item.region||'Global');if(!groups.has(game))groups.set(game,new Map());const g=groups.get(game);if(!g.has(region))g.set(region,[]);g.get(region).push(item);}
  const game=s.previewGame||'',region=s.previewRegion||'',regions=groups.get(game),offers=regions?.get(region)||[];
  const gameIcon=()=>{const g=ITEMS.find(x=>x.name===game||gameFamilyName(x)===game);return g?'<span class="offer-game-icon"><img src="'+esc(photo(g))+'" alt=""></span>':''};
- const tile=n=>{const g=ITEMS.find(x=>x.name===n||gameFamilyName(x)===n);return '<button type="button" class="product product-horizontal product-clickable rs-family-card" data-action="preview-game" data-value="'+esc(n)+'"><div class="product-cover">'+(g?'<img loading="lazy" decoding="async" src="'+esc(photo(g))+'" alt="'+esc(n)+'">':'')+'</div><div class="product-info"><strong class="product-name">'+esc(n)+'</strong></div><div class="product-payment rs-family-arrow">'+I('arrow','tiny')+'</div></button>'};
+ const tile=n=>{const g=ITEMS.find(x=>x.name===n||gameFamilyName(x)===n);return familyCatalogCard(n,g,'preview-game',n)};
  const regionRows=()=>'<div class="rs-region-list">'+[...(regions||new Map())].sort((a,b)=>a[0].localeCompare(b[0],'es')).map(([n,list])=>'<button type="button" class="rs-region-row" data-action="preview-region" data-value="'+esc(n)+'"><span><strong>'+esc(regionDisplayName(n))+'</strong><small>'+list.length+' ofertas</small>'+(regionDescription(n)?'<small>'+esc(regionDescription(n))+'</small>':'')+'</span><span>'+I('arrow','tiny')+'</span></button>').join('')+'</div>';
  const offerRows=()=>'<section class="card panel"><h2>'+esc(game)+' · '+esc(regionDisplayName(region))+'</h2><div class="payment-selector"><div><strong>Método de pago</strong></div><div class="pay-current"><span class="pay-current-copy"><small>MÉTODO DE PAGO</small><strong>Wallet propia USDT</strong></span></div></div><div class="offers-grid">'+[...offers].sort((a,b)=>Number(a.usdt)-Number(b.usdt)).map(o=>'<div class="offer-row rs-preview-offer">'+gameIcon()+'<span class="offer-info"><strong>'+esc(o.name)+'</strong><small>'+esc(regionDisplayName(region))+'</small><small class="offer-game-name">'+esc(game)+'</small></span><span class="offer-payment"><small>Wallet propia USDT</small><strong>'+Number(o.usdt||0).toFixed(2)+' USDT</strong></span></div>').join('')+'</div></section>';
  return '<div class="catalog-top rs-preview-catalog"><div class="eyebrow">REFILLS SHOP / CATÁLOGO</div><h1 class="page-title">'+esc(game||'Recargas')+'</h1><p class="page-lead">Modo revendedor · Vista previa · '+esc(name)+'</p><button class="btn ghost small" data-action="preview-back">'+I('back','tiny')+' '+(region?'Volver a regiones':game?'Volver al catálogo':'Volver a planes')+'</button><p class="rs-preview-note">Solo consulta · Wallet propia USDT · Compras desactivadas</p>'+(data===null?'<p class="helper">Cargando catálogo…</p>':data?.error?'<p class="helper">'+esc(data.error)+'</p>':region?offerRows():game?regionRows():'<div class="catalog-toolbar"><label class="searchbox">'+I('search')+'<input id="rs-preview-search" type="search" value="'+esc(s.previewSearch||'')+'" placeholder="Buscar juego o tarjeta..."></label></div><div class="section-head"><h2 id="rs-preview-count">'+groups.size+' productos disponibles</h2></div><div class="catalog-grid">'+[...groups].sort((a,b)=>a[0].localeCompare(b[0],'es')).filter(([n])=>n.toLowerCase().includes((s.previewSearch||'').toLowerCase())).map(([n])=>tile(n)).join('')+'</div>')+'</div>';
