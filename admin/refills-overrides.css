@@ -1,0 +1,17 @@
+/* Control Center keeps its own dense workspace language; it does not reuse customer cards. */
+#admin-view .surface{border-radius:14px;padding:18px;background:#0b1729;border-color:#24466f}
+#admin-view .section{margin-bottom:14px}
+#admin-view .record{border-radius:12px;padding:12px 14px;background:#0a1424;border-color:#203f64;gap:12px}
+#admin-view .record-main h3{font-size:15px;margin:0 0 3px;overflow-wrap:anywhere}
+#admin-view .record-main small,#admin-view .record-main p{overflow-wrap:anywhere}
+#admin-view .row-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+#admin-view .toolbar{gap:8px;align-items:end;flex-wrap:wrap}
+#admin-view .toolbar input,#admin-view .toolbar select{min-height:38px}
+#admin-view .rs-offer-list .list,#admin-view .rs-admin-order-list{display:grid;gap:7px}
+#admin-view .rs-admin-horizontal-order{display:block}
+#admin-view .rs-hor-row{display:grid;grid-template-columns:minmax(150px,1.5fr) minmax(110px,1fr) minmax(90px,.7fr) minmax(100px,.8fr) auto;align-items:center;gap:12px}
+#admin-view .rs-hor-primary,#admin-view .rs-hor-customer,#admin-view .rs-hor-money,#admin-view .rs-hor-state{min-width:0;display:grid;gap:3px}
+#admin-view .rs-hor-primary strong,#admin-view .rs-hor-primary small,#admin-view .rs-hor-customer span,#admin-view .rs-hor-customer small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#admin-view .rs-hor-money strong{color:#78c9ff;white-space:nowrap}
+#admin-view .rs-hor-expanded{padding-top:11px}
+@media(max-width:760px){#admin-view .rs-hor-row{grid-template-columns:1fr auto;gap:8px}.rs-hor-customer,.rs-hor-money,.rs-hor-state{grid-column:span 1}.rs-hor-toggle{grid-column:2;grid-row:1}.rs-hor-action-buttons{justify-content:flex-start}.rs-admin-order-simple{padding:12px!important}#admin-view .record{padding:11px}}
