@@ -12,7 +12,7 @@ test('refund is explicit',()=>assert.match(context.rsReceiptMarkup({...order,sta
 test('receipt escapes product and recipient strings',()=>{const html=context.rsReceiptMarkup({...order,offer:'<img src=x onerror=alert(1)>',player:'<script>'});assert.doesNotMatch(html,/<script>/);assert.match(html,/&lt;img/);});
 test('receipt text includes payment state and date',()=>{const text=context.orderSummaryText(order);assert.match(text,/Estado del pago: Sin confirmar/);assert.match(text,/29\/11\/2026/);});
 test('four purchase steps remain consistent',()=>{const html=context.rsPurchaseProgress(2);for(const label of ['Juego','Recarga','Pago','Listo'])assert.match(html,new RegExp(label));});
-test('download and return controls exist',()=>{const html=context.rsReceiptMarkup(order);assert.match(html,/save-receipt/);assert.match(html,/data-page="inicio"/);});
+test('receipt has only refresh and home actions',()=>{const html=context.rsReceiptMarkup(order);assert.match(html,/Actualizar pedido/);assert.match(html,/Ir al inicio/);assert.doesNotMatch(html,/save-receipt|copy-receipt/);});
 const helpSource=source.slice(source.indexOf('function rsHelpVisual('),source.indexOf('function rsHelpCenter('));
 vm.runInContext(helpSource,context);
 vm.runInContext(source.slice(source.indexOf('function rsDlsLinkFormat('),source.indexOf('function rsDlsLinkFields(')),vm.createContext({URL}));
