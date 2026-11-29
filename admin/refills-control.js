@@ -464,8 +464,8 @@ function adminOrderMessage(o){
   'Pago: '+paymentMethodLabel(o.method),'Estado: '+({'pending':'Pendiente','processing':'En proceso','completed':'Completado','rejected':'Rechazado','failed':'Fallido','refunded':'Reembolsado'}[o.status]||o.status||'Pendiente'),
   'https://refillshop.github.io/REFILLSHOP/'].join('\n');
 }
-function rsDlsAdminOrders(){
- const rows=(S.cache.orders?.dlsRequests||[]).filter(o=>!S.search||[o.offer_name,o.customerName,o.customerPhone,o.id,'DLS'].join(' ').toLowerCase().includes(S.search.toLowerCase()));
+function rsDlsAdminOrders(visibleIds=null){
+ const rows=(S.cache.orders?.dlsRequests||[]).filter(o=>(!visibleIds||visibleIds.has('dls:'+o.id))&&(!S.search||[o.offer_name,o.customerName,o.customerPhone,o.id,'DLS'].join(' ').toLowerCase().includes(S.search.toLowerCase())));
  const labels={pending:'Solicitud pendiente',accepted:'Aceptada · pendiente de entrega',rejected:'Rechazada',completed:'Completada'};
  return rows.length?'<section class="surface section"><div class="panel-head"><div><h2>Solicitudes DLS</h2><small>Recargas manuales · comprobar ingreso antes de completar</small></div>'+ico('orders')+'</div><div class="list">'+rows.map(o=>'<div class="record"><div class="record-main"><div><h3>'+esc(o.offer_name)+'</h3><small>'+esc(o.customerName||o.customerPhone||o.user_id)+' · #'+esc(o.id.slice(0,8))+'</small><p>Teléfono de contacto: <strong>'+esc(o.contact_phone||'No indicado')+'</strong></p><p>'+esc(o.method)+' · '+esc(money(o.amount)+' '+o.currency)+' · '+esc(labels[o.status]||o.status)+'</p></div></div><div class="row-actions">'+(o.status==='pending'?'<button class="btn primary small" data-action="dls-accept" data-id="'+esc(o.id)+'">Aceptar solicitud</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':o.status==='accepted'?'<button class="btn primary small" data-action="dls-remind" data-id="'+esc(o.id)+'">Volver a avisar al cliente</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':'')+(['pending','accepted'].includes(o.status)?'<button class="btn primary small" data-action="dls-complete" data-id="'+esc(o.id)+'">Marcar completada</button>':'')+'</div></div>').join('')+'</div></section>':'';
 }
@@ -478,16 +478,20 @@ function drawOrders(){
  const refundReview=orders.filter(o=>['rejected','failed'].includes(o.status)&&o.paymentStatus==='paid'&&!o.refundReference);
  const filter=S.orderFilter||'all';
  const filtered=orders.filter(o=>filter==='all'||(filter==='active'&&['pending','processing','partially_completed'].includes(o.status))||(filter==='completed'&&o.status==='completed')||(filter==='failed'&&['failed','rejected','refunded'].includes(o.status)));
+ const dls=(S.cache.orders?.dlsRequests||[]).filter(o=>filter==='all'||filter==='active'&&['pending','accepted'].includes(o.status)||filter==='completed'&&o.status==='completed'||filter==='failed'&&o.status==='rejected');
+ const combined=[...filtered.map(o=>({key:'order:'+o.id,time:o.created})),...dls.map(o=>({key:'dls:'+o.id,time:o.created_at}))].sort((a,b)=>new Date(b.time)-new Date(a.time));
+ const historyMode=!!S.ordersHistory||!!S.search;const visibleIds=new Set((historyMode?combined:combined.slice(0,5)).map(o=>o.key));
+ const visibleOrders=filtered.filter(o=>visibleIds.has('order:'+o.id)).sort((a,b)=>new Date(b.created)-new Date(a.created));
  const tabs=[['all','Todos',orders.length],['active','Por atender',pending.length+processing.length],['completed','Completados',complete.length],['failed','Incidencias',failed.length]];
  $('admin-view').innerHTML=
   '<div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div>'+
-  rsDlsAdminOrders()+
+  '<div class="toolbar"><strong>'+(historyMode?'Historial de pedidos':'Últimos 5 pedidos')+'</strong><button class="btn ghost small" data-action="orders-history">'+(historyMode?'Volver a recientes':'Ver todos los pedidos')+'</button></div>'+rsDlsAdminOrders(visibleIds)+
   '<section class="surface section rs-admin-order-simple"><div class="panel-head"><div><h2>Pedidos</h2><small>Confirma el ingreso real: las recargas elegibles se envían automáticamente a Central One.</small></div>'+ico('orders')+'</div>'+
   '<div class="rs-admin-orders-summary"><span><strong>'+pending.length+'</strong> por verificar</span><span><strong>'+processing.length+'</strong> en proveedor</span><span><strong>'+complete.length+'</strong> entregados</span></div>'+
   (refundReview.length?'<div class="rs-admin-order-warning" role="alert">'+refundReview.length+' pedido(s) pagados y fallidos requieren revisar el reembolso. No vuelvas a enviar la compra.</div>':'')+
   '<div class="rs-admin-order-tabs">'+tabs.map(t=>'<button type="button" class="'+(filter===t[0]?'active':'')+'" data-action="admin-order-filter" data-filter="'+t[0]+'">'+t[1]+' <b>'+t[2]+'</b></button>').join('')+'</div>'+
   '<div class="toolbar"><input type="search" id="filter-orders" placeholder="Buscar pedido, juego, teléfono…" value="'+esc(S.search)+'"><button class="btn secondary small" data-action="refresh">Actualizar ↻</button></div>'+
-  (filtered.length?'<div class="list rs-admin-order-list">'+filtered.map(o=>{
+  (visibleOrders.length?'<div class="list rs-admin-order-list">'+visibleOrders.map(o=>{
    const isCrypto=o.method==='usdt_wallet'||o.method==='usdt_bep20';
    const card=o.method==='card'||o.method==='wallet';
    const sm=o.method==='mobile';
@@ -522,7 +526,7 @@ function drawOrders(){
     '<div class="row-actions rs-hor-action-buttons">'+actions+'</div>'+
     '</div></article>';
   }).join('')+'</div>':empty('No hay pedidos en este filtro','Selecciona Todos o actualiza para consultar el historial.'))+
-  '</section>';
+  '<div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn ghost small" data-action="orders-history">'+(historyMode?'Volver a los últimos 5':'Ver todos los pedidos ('+combined.length+')')+'</button></div></section>';
 }
 function drawCustomers(){
  const list=S.cache.customers||[];
@@ -668,6 +672,7 @@ async function runAction(action,el){
  if(action==='refresh-store-pause')return withBusy(async()=>{const a=await rsAdminPresence();if(!a)throw Error('No se pudo consultar el estado de pagos.');});
  if(action==='toggle-store-pause')return withBusy(async()=>{const paused=S.cache.commerce?.availability?.paused!==true;if(!paused&&!await modalConfirm('¿Reactivar todos los pagos? Se podrán recibir pedidos las 24 horas.'))return;const a=await rsAdminPresence(paused);flash(a.paused?'Todos los pagos nuevos están pausados.':a.open?'Pagos activos.':'Pagos habilitados; se abrirán cuando se cumplan las condiciones.');});
  const id=el.dataset.id,code=el.dataset.code;
+ if(action==='orders-history'){S.ordersHistory=!(S.ordersHistory||S.search);S.search='';S.orderFilter='all';drawOrders();window.scrollTo(0,0);return}
  if(action==='offer-work-tab'){S.offerTab=el.dataset.value;drawOffers();return}
  if(action==='payment-work-tab'){S.paymentTab=el.dataset.value;for(const b of $('admin-view').querySelectorAll('[data-action="payment-work-tab"]'))b.classList.toggle('active',b.dataset.value===S.paymentTab);for(const p of $('admin-view').querySelectorAll('[data-payment-panel]'))p.hidden=p.dataset.paymentPanel!==S.paymentTab;return}
  if(action==='grant-plan'){const c=(S.cache.customers||[]).find(x=>x.id===id)||(S.cache.reseller?.memberships||[]).find(x=>x.userId===id);if(!c)return flash('Cliente no encontrado',true);const rid=crypto.randomUUID();return openModal('Conceder plan sin costo','<p>Cliente: <strong>'+esc(c.name||c.customerName)+'</strong> · '+esc(c.phone||c.customerPhone||'')+'</p><form id="grant-plan-form" class="form-grid"><input type="hidden" name="userId" value="'+esc(id)+'"><input type="hidden" name="requestId" value="'+esc(rid)+'"><label class="wide">Nivel<select name="tier" required><option value="free">Level 1 · Gratis, sin depósito inicial</option><option value="level2">Level 2 · 15 días gratis</option><option value="level3">Level 3 · 15 días gratis</option></select></label><div class="alert-note wide">No se descuenta saldo ni se simula un depósito. Se respetan los niveles superiores vigentes; un plan de pago activo del mismo nivel o inferior recibe 15 días adicionales.</div><button type="submit" class="btn primary wide">Activar sin cobrar</button></form>')}
@@ -831,7 +836,7 @@ document.addEventListener('input',e=>{
  const id=e.target.id;
  if(id==='filter-games'){S.search=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
  if(id==='filter-offers'){S.offerSearch=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
- if(id==='filter-orders'){S.search=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
+ if(id==='filter-orders'){S.search=e.target.value;S.ordersHistory=true;drawOrders();const f=$('filter-orders');if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch{}}filterVisibleRecords(S.search,$('admin-view'))}
  if(id==='filter-customers'){S.search=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
 });
 document.addEventListener('change',e=>{
