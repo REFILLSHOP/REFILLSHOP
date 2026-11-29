@@ -158,7 +158,7 @@ async function load(page=S.page){
    return current()?drawOffers():undefined;
   }
   if(page==='orders'){
-   const [x,sm,cup]=await Promise.all([request('/admin/orders'),request('/admin/refills-pay/events').catch(()=>null),request('/admin/refills-pay/cup-events').catch(()=>null)]);S.cache.orders=x;S.cache.orderPaymentMatches=[...(sm?.events||[]),...(cup?.events||[])];return current()?drawOrders():undefined;
+   const [x,sm,cup]=await Promise.all([request(adminHistoryPath()),request('/admin/refills-pay/events').catch(()=>null),request('/admin/refills-pay/cup-events').catch(()=>null)]);S.cache.orders=x;S.cache.orderPaymentMatches=[...(sm?.events||[]),...(cup?.events||[])];return current()?drawOrders():undefined;
   }
   if(page==='customers'){
    const x=await request('/admin/customers');S.cache.customers=x.clients||[];return current()?drawCustomers():undefined;
@@ -246,7 +246,7 @@ async function adminPollOrders(visibleStatus=false){
   if(added.length)flash('Llegaron '+added.length+' pedidos nuevos. Revisa Pedidos.');
   const current=oldState!==orders.map(o=>o.id+':'+o.status).join(',');
   if(S.page==='overview'&&$('rs-admin-order-alert-box'))$('rs-admin-order-alert-box').innerHTML=adminOrderAlertPanel();
-  if(S.page==='orders'&&!S.busy&&(current||Date.now()-Number(S.lastOrdersAutoRefresh||0)>30000)&&document.activeElement?.id!=='filter-orders'){const currentOrders=await request('/admin/orders');S.cache.orders=currentOrders;S.lastOrdersAutoRefresh=Date.now();drawOrders()}
+  if(S.page==='orders'&&!S.busy&&(current||Date.now()-Number(S.lastOrdersAutoRefresh||0)>30000)&&document.activeElement?.id!=='filter-orders'){const currentOrders=await request(adminHistoryPath());S.cache.orders=currentOrders;S.lastOrdersAutoRefresh=Date.now();drawOrders()}
   else if(S.page==='orders'){const el=$('rs-admin-pending-number');if(el)el.textContent=String(S.orderAlerts.pendingCount)}
   if(visibleStatus)flash('Pedidos sincronizados: '+S.orderAlerts.pendingCount+' pendientes.');
  }catch(error){if(visibleStatus)guarded(error);else console.warn('Avisos:',error?.message||error)}
@@ -467,8 +467,20 @@ function adminOrderMessage(o){
 function rsDlsAdminOrders(visibleIds=null){
  const rows=(S.cache.orders?.dlsRequests||[]).filter(o=>(!visibleIds||visibleIds.has('dls:'+o.id))&&(!S.search||[o.offer_name,o.customerName,o.customerPhone,o.id,'DLS'].join(' ').toLowerCase().includes(S.search.toLowerCase())));
  const labels={pending:'Solicitud pendiente',accepted:'Aceptada · pendiente de entrega',rejected:'Rechazada',completed:'Completada'};
- return rows.length?'<section class="surface section"><div class="panel-head"><div><h2>Solicitudes DLS</h2><small>Recargas manuales · comprobar ingreso antes de completar</small></div>'+ico('orders')+'</div><div class="list">'+rows.map(o=>'<div class="record"><div class="record-main"><div><h3>'+esc(o.offer_name)+'</h3><small>'+esc(o.customerName||o.customerPhone||o.user_id)+' · #'+esc(o.id.slice(0,8))+'</small><p>Teléfono de contacto: <strong>'+esc(o.contact_phone||'No indicado')+'</strong></p><p>'+esc(o.method)+' · '+esc(money(o.amount)+' '+o.currency)+' · '+esc(labels[o.status]||o.status)+'</p></div></div><div class="row-actions">'+(o.status==='pending'?'<button class="btn primary small" data-action="dls-accept" data-id="'+esc(o.id)+'">Aceptar solicitud</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':o.status==='accepted'?'<button class="btn primary small" data-action="dls-remind" data-id="'+esc(o.id)+'">Volver a avisar al cliente</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':'')+(['pending','accepted'].includes(o.status)?'<button class="btn primary small" data-action="dls-complete" data-id="'+esc(o.id)+'">Marcar completada</button>':'')+'</div></div>').join('')+'</div></section>':'';
+ return rows.length?'<section class="surface section"><div class="panel-head"><div><h2>Solicitudes DLS</h2><small>Recargas manuales · comprobar ingreso antes de completar</small></div>'+ico('orders')+'</div><div class="list">'+rows.map(o=>'<div class="record" data-order-key="dls:'+esc(o.id)+'"><div class="record-main"><div><h3>DLS · '+esc(o.offer_name)+'</h3><small>'+esc(o.customerName||o.customerPhone||o.user_id)+' · #'+esc(o.id.slice(0,8))+'</small><p>Teléfono de contacto: <strong>'+esc(o.contact_phone||'No indicado')+'</strong></p><p>'+esc(o.method)+' · '+esc(money(o.amount)+' '+o.currency)+' · '+esc(labels[o.status]||o.status)+'</p></div></div><div class="row-actions">'+(o.status==='pending'?'<button class="btn primary small" data-action="dls-accept" data-id="'+esc(o.id)+'">Aceptar solicitud</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':o.status==='accepted'?'<button class="btn primary small" data-action="dls-remind" data-id="'+esc(o.id)+'">Volver a avisar al cliente</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':'')+(['pending','accepted'].includes(o.status)?'<button class="btn primary small" data-action="dls-complete" data-id="'+esc(o.id)+'">Marcar completada</button>':'')+'</div></div>').join('')+'</div></section>':'';
 }
+
+function adminHistoryPath(){
+ const q=new URLSearchParams({limit:S.ordersHistory?'20':'5',offset:String(S.historyOffset||0),q:S.search||'',status:S.orderFilter||'all',game:S.historyGame||'',method:S.historyMethod||'',from:S.historyFrom||'',to:S.historyTo||''});return '/admin/orders?'+q;
+}
+function adminHistoryFilters(){
+ const option=(v,label,current)=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(label)+'</option>';
+ return '<div class="toolbar"><label>Juego<select id="history-game">'+option('','Todos',S.historyGame)+(S.cache.orders?.history?.games||[]).map(g=>option(g,g,S.historyGame)).join('')+'</select></label><label>Método<select id="history-method">'+[['','Todos'],['mobile','Saldo móvil'],['card','Transfermóvil'],['wallet','MiTransfer'],['usdt_wallet','USDT'],['cash_cup','CUP efectivo'],['cash_usd','USD efectivo']].map(([v,l])=>option(v,l,S.historyMethod)).join('')+'</select></label><label>Desde (Cuba)<input type="date" id="history-from" value="'+esc(S.historyFrom||'')+'"></label><label>Hasta (Cuba)<input type="date" id="history-to" value="'+esc(S.historyTo||'')+'"></label><button class="btn ghost small" data-action="history-clear">Limpiar filtros</button></div>';
+}
+function adminHistoryPager(){const h=S.cache.orders?.history;if(!S.ordersHistory||!h)return '';return '<div class="toolbar"><button class="btn secondary small" data-action="history-prev" '+(h.offset<=0?'disabled':'')+'>Anterior</button><span>'+Number(h.total)+' resultados · página '+(Math.floor(h.offset/h.limit)+1)+'</span><button class="btn secondary small" data-action="history-next" '+(h.offset+h.limit>=h.total?'disabled':'')+'>Siguiente</button></div>';}
+document.addEventListener('change',e=>{const key={'history-game':'historyGame','history-method':'historyMethod','history-from':'historyFrom','history-to':'historyTo'}[e.target.id];if(key){S[key]=e.target.value;S.ordersHistory=true;S.historyOffset=0;void load('orders');}});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(!['history-prev','history-next','history-clear'].includes(a))return;if(a==='history-clear'){S.search='';S.orderFilter='all';S.historyGame='';S.historyMethod='';S.historyFrom='';S.historyTo='';S.historyOffset=0;}else S.historyOffset=Math.max(0,(S.historyOffset||0)+(a==='history-next'?20:-20));void load('orders');});
+
 function drawOrders(){
  const orders=[...(S.cache.orders?.orders||[])].sort((a,b)=>({'pending':0,'processing':1,'partially_completed':1,'uploading':2,'completed':3,'failed':4,'rejected':4,'refunded':5}[a.status]??6)-({'pending':0,'processing':1,'partially_completed':1,'uploading':2,'completed':3,'failed':4,'rejected':4,'refunded':5}[b.status]??6)||new Date(b.created)-new Date(a.created));
  const pending=orders.filter(o=>o.status==='pending');
@@ -477,19 +489,19 @@ function drawOrders(){
  const failed=orders.filter(o=>['failed','rejected','refunded'].includes(o.status));
  const refundReview=orders.filter(o=>['rejected','failed'].includes(o.status)&&o.paymentStatus==='paid'&&!o.refundReference);
  const filter=S.orderFilter||'all';
- const filtered=orders.filter(o=>filter==='all'||(filter==='active'&&['pending','processing','partially_completed'].includes(o.status))||(filter==='completed'&&o.status==='completed')||(filter==='failed'&&['failed','rejected','refunded'].includes(o.status)));
- const dls=(S.cache.orders?.dlsRequests||[]).filter(o=>filter==='all'||filter==='active'&&['pending','accepted'].includes(o.status)||filter==='completed'&&o.status==='completed'||filter==='failed'&&o.status==='rejected');
+ const filtered=orders;
+ const dls=S.cache.orders?.dlsRequests||[];
  const combined=[...filtered.map(o=>({key:'order:'+o.id,time:o.created})),...dls.map(o=>({key:'dls:'+o.id,time:o.created_at}))].sort((a,b)=>new Date(b.time)-new Date(a.time));
  const historyMode=!!S.ordersHistory||!!S.search;const visibleIds=new Set((historyMode?combined:combined.slice(0,5)).map(o=>o.key));
  const visibleOrders=filtered.filter(o=>visibleIds.has('order:'+o.id)).sort((a,b)=>new Date(b.created)-new Date(a.created));
- const tabs=[['all','Todos',orders.length],['active','Por atender',pending.length+processing.length],['completed','Completados',complete.length],['failed','Incidencias',failed.length]];
+ const tabs=[['all','Todos'],['active','Por atender'],['pending','Pendientes'],['paid','Pagados'],['completed','Completados'],['failed','Fallidos / rechazados'],['refunded','Reembolsados']];
  $('admin-view').innerHTML=
   '<div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div>'+
-  '<div class="toolbar"><strong>'+(historyMode?'Historial de pedidos':'Últimos 5 pedidos')+'</strong><button class="btn ghost small" data-action="orders-history">'+(historyMode?'Volver a recientes':'Ver todos los pedidos')+'</button></div>'+rsDlsAdminOrders(visibleIds)+
+  '<div class="toolbar"><strong>'+(historyMode?'Historial de pedidos':'Últimos 5 pedidos')+'</strong><button class="btn ghost small" data-action="orders-history">'+(historyMode?'Volver a recientes':'Ver todos los pedidos')+'</button></div>'+'<div class="toolbar"><strong>'+Number(S.cache.orders?.history?.attention||0)+' pedidos requieren atención</strong></div>'+adminHistoryFilters()+rsDlsAdminOrders(visibleIds)+
   '<section class="surface section rs-admin-order-simple"><div class="panel-head"><div><h2>Pedidos</h2><small>Confirma el ingreso real: las recargas elegibles se envían automáticamente a Central One.</small></div>'+ico('orders')+'</div>'+
   '<div class="rs-admin-orders-summary"><span><strong>'+pending.length+'</strong> por verificar</span><span><strong>'+processing.length+'</strong> en proveedor</span><span><strong>'+complete.length+'</strong> entregados</span></div>'+
   (refundReview.length?'<div class="rs-admin-order-warning" role="alert">'+refundReview.length+' pedido(s) pagados y fallidos requieren revisar el reembolso. No vuelvas a enviar la compra.</div>':'')+
-  '<div class="rs-admin-order-tabs">'+tabs.map(t=>'<button type="button" class="'+(filter===t[0]?'active':'')+'" data-action="admin-order-filter" data-filter="'+t[0]+'">'+t[1]+' <b>'+t[2]+'</b></button>').join('')+'</div>'+
+  '<div class="rs-admin-order-tabs">'+tabs.map(t=>'<button type="button" class="'+(filter===t[0]?'active':'')+'" data-action="admin-order-filter" data-filter="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'+
   '<div class="toolbar"><input type="search" id="filter-orders" placeholder="Buscar pedido, juego, teléfono…" value="'+esc(S.search)+'"><button class="btn secondary small" data-action="refresh">Actualizar ↻</button></div>'+
   (visibleOrders.length?'<div class="list rs-admin-order-list">'+visibleOrders.map(o=>{
    const isCrypto=o.method==='usdt_wallet'||o.method==='usdt_bep20';
@@ -512,7 +524,7 @@ function drawOrders(){
     (o.paymentStatus==='paid'&&['rejected','failed'].includes(o.status)?'<button class="btn ghost small" data-action="refund-order" data-code="'+esc(o.code)+'">Registrar reembolso</button>':'')+
     '<button class="btn ghost small" data-action="copy-order-brief" data-id="'+esc(o.id)+'">Copiar resumen</button>'+
     (String(o.customerPhone||'').replace(/\D/g,'').length>=8?'<button class="btn ghost small" data-action="send-order-brief" data-id="'+esc(o.id)+'">WhatsApp</button>':'');
-   return '<article class="record rs-admin-horizontal-order">'+
+   return '<article class="record rs-admin-horizontal-order" data-order-key="order:'+esc(o.id)+'">'+
     '<div class="rs-hor-row">'+
     '<div class="rs-hor-primary"><span class="rs-hor-code">'+esc(o.code||'Pedido')+'</span><strong>'+esc(o.game||'Recarga')+'</strong><small title="'+esc(o.offer||'')+'">'+esc(o.offer||'')+'</small></div>'+
     '<div class="rs-hor-customer"><span>'+esc(o.customerName||'Cliente')+'</span><small>ID: '+esc(o.playerId||'PIN')+'</small></div>'+
@@ -526,7 +538,9 @@ function drawOrders(){
     '<div class="row-actions rs-hor-action-buttons">'+actions+'</div>'+
     '</div></article>';
   }).join('')+'</div>':empty('No hay pedidos en este filtro','Selecciona Todos o actualiza para consultar el historial.'))+
-  '<div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn ghost small" data-action="orders-history">'+(historyMode?'Volver a los últimos 5':'Ver todos los pedidos ('+combined.length+')')+'</button></div></section>';
+  '<div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn ghost small" data-action="orders-history">'+(historyMode?'Volver a los últimos 5':'Ver todos los pedidos ('+Number(S.cache.orders?.history?.total||0)+')')+'</button></div>'+adminHistoryPager()+'</section>';
+ // Keep DLS and normal orders interleaved in exact server chronology.
+ const list=document.createElement('div');list.className='list rs-admin-order-list';const container=document.querySelector('.rs-admin-order-simple');const nodes=new Map([...document.querySelectorAll('[data-order-key]')].map(el=>[el.dataset.orderKey,el]));const legacySection=document.querySelector('[data-order-key^="dls:"]')?.closest('section');for(const row of combined){const el=nodes.get(row.key);if(el)list.append(el);}container?.insertBefore(list,container.querySelector('.list')||container.querySelector('.empty')||container.lastElementChild);legacySection?.remove();if(nodes.size)container?.querySelector('.empty')?.remove();
 }
 function drawCustomers(){
  const list=S.cache.customers||[];
@@ -672,7 +686,7 @@ async function runAction(action,el){
  if(action==='refresh-store-pause')return withBusy(async()=>{const a=await rsAdminPresence();if(!a)throw Error('No se pudo consultar el estado de pagos.');});
  if(action==='toggle-store-pause')return withBusy(async()=>{const paused=S.cache.commerce?.availability?.paused!==true;if(!paused&&!await modalConfirm('¿Reactivar todos los pagos? Se podrán recibir pedidos las 24 horas.'))return;const a=await rsAdminPresence(paused);flash(a.paused?'Todos los pagos nuevos están pausados.':a.open?'Pagos activos.':'Pagos habilitados; se abrirán cuando se cumplan las condiciones.');});
  const id=el.dataset.id,code=el.dataset.code;
- if(action==='orders-history'){S.ordersHistory=!(S.ordersHistory||S.search);S.search='';S.orderFilter='all';drawOrders();window.scrollTo(0,0);return}
+ if(action==='orders-history'){S.ordersHistory=!(S.ordersHistory||S.search);S.search='';S.orderFilter='all';S.historyOffset=0;await load('orders');window.scrollTo(0,0);return}
  if(action==='offer-work-tab'){S.offerTab=el.dataset.value;drawOffers();return}
  if(action==='payment-work-tab'){S.paymentTab=el.dataset.value;for(const b of $('admin-view').querySelectorAll('[data-action="payment-work-tab"]'))b.classList.toggle('active',b.dataset.value===S.paymentTab);for(const p of $('admin-view').querySelectorAll('[data-payment-panel]'))p.hidden=p.dataset.paymentPanel!==S.paymentTab;return}
  if(action==='grant-plan'){const c=(S.cache.customers||[]).find(x=>x.id===id)||(S.cache.reseller?.memberships||[]).find(x=>x.userId===id);if(!c)return flash('Cliente no encontrado',true);const rid=crypto.randomUUID();return openModal('Conceder plan sin costo','<p>Cliente: <strong>'+esc(c.name||c.customerName)+'</strong> · '+esc(c.phone||c.customerPhone||'')+'</p><form id="grant-plan-form" class="form-grid"><input type="hidden" name="userId" value="'+esc(id)+'"><input type="hidden" name="requestId" value="'+esc(rid)+'"><label class="wide">Nivel<select name="tier" required><option value="free">Level 1 · Gratis, sin depósito inicial</option><option value="level2">Level 2 · 15 días gratis</option><option value="level3">Level 3 · 15 días gratis</option></select></label><div class="alert-note wide">No se descuenta saldo ni se simula un depósito. Se respetan los niveles superiores vigentes; un plan de pago activo del mismo nivel o inferior recibe 15 días adicionales.</div><button type="submit" class="btn primary wide">Activar sin cobrar</button></form>')}
@@ -722,7 +736,7 @@ async function runAction(action,el){
   el.setAttribute('aria-expanded',String(!extra.hidden));
   return;
  }
- if(action==='admin-order-filter'){S.orderFilter=el.dataset.filter||'all';return drawOrders();}
+ if(action==='admin-order-filter'){S.orderFilter=el.dataset.filter||'all';S.ordersHistory=true;S.historyOffset=0;return load('orders');}
  if(action==='copy-order-brief'||action==='send-order-brief'){
   const o=(S.cache.orders?.orders||[]).find(row=>row.id===id);if(!o)return flash('Pedido no encontrado',true);
   const message=adminOrderMessage(o);
@@ -836,7 +850,7 @@ document.addEventListener('input',e=>{
  const id=e.target.id;
  if(id==='filter-games'){S.search=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
  if(id==='filter-offers'){S.offerSearch=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
- if(id==='filter-orders'){S.search=e.target.value;S.ordersHistory=true;drawOrders();const f=$('filter-orders');if(f){f.focus();try{f.setSelectionRange(f.value.length,f.value.length)}catch{}}filterVisibleRecords(S.search,$('admin-view'))}
+ if(id==='filter-orders'){S.search=e.target.value;S.ordersHistory=true;S.historyOffset=0;clearTimeout(S.historySearchTimer);S.historySearchTimer=setTimeout(()=>void load('orders'),450);}
  if(id==='filter-customers'){S.search=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
 });
 document.addEventListener('change',e=>{

@@ -1,0 +1,27 @@
+--- rs10-api/index.ts
++++ rs10-api/index.ts
+@@ -875,15 +875,19 @@
+     return respond({ok:true,status},200,cors);
+    }
+    if(action==='/admin/orders'&&req.method==='GET'){
+-    const q=String(url.searchParams.get('q')||'').slice(0,60);
+-    const clause=q?'&code=ilike.*'+encodeURIComponent(q.replace(/[%*,]/g,''))+'*':'';
+-    const orders=await service<any[]>('/rest/v1/rs5_orders?select=id,user_id,code,game_name,offer_name,player_id,zone_id,target_payload,method,source_phone,payment_reference,payment_tx_hash,refund_reference,amount,currency,status,payment_status,payment_confirmed_at,admin_note,created_at,receipt_path,offer_id&or=(status.neq.uploading,and(method.eq.mobile,source_phone.not.is.null))&order=created_at.desc&limit=150'+clause);
++    const query=String(url.searchParams.get('q')||'').slice(0,80),status=String(url.searchParams.get('status')||''),game=String(url.searchParams.get('game')||'').slice(0,150),method=String(url.searchParams.get('method')||'');
++    const dateFrom=url.searchParams.get('from')||null,dateTo=url.searchParams.get('to')||null;
++    if([dateFrom,dateTo].some(d=>d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)))return respond({error:'Fecha inválida'},400,cors);
++    const offset=Math.max(0,Math.min(1000000,Number(url.searchParams.get('offset'))||0)),limit=Math.max(1,Math.min(50,Number(url.searchParams.get('limit'))||20));
++    const history=await service<any>('/rest/v1/rpc/rs_admin_order_history','POST',{p_query:query,p_status:status,p_game:game,p_method:method,p_from:dateFrom,p_to:dateTo,p_offset:offset,p_limit:limit});
++    const orderIds=(history.rows||[]).filter(r=>r.kind==='order').map(r=>r.id),dlsIds=(history.rows||[]).filter(r=>r.kind==='dls').map(r=>r.id);
++    const orders=orderIds.length?await service<any[]>('/rest/v1/rs5_orders?select=id,user_id,code,game_name,offer_name,player_id,zone_id,target_payload,method,source_phone,payment_reference,payment_tx_hash,refund_reference,amount,currency,status,payment_status,payment_confirmed_at,admin_note,created_at,receipt_path,offer_id&id=in.('+orderIds.join(',')+')&order=created_at.desc'):[];
+     const pinIds=new Set((await service<any[]>('/rest/v1/rs5_offers?select=id&delivery_kind=eq.pin&limit=2000')).map(x=>x.id));
+-    const dlsRequests=await service<any[]>('/rest/v1/rs22_dls_requests?select=id,user_id,offer_name,method,amount,currency,status,contact_phone,created_at,updated_at&order=created_at.desc&limit=150');
++    const dlsRequests=dlsIds.length?await service<any[]>('/rest/v1/rs22_dls_requests?select=id,user_id,offer_name,method,amount,currency,status,contact_phone,created_at,updated_at&id=in.('+dlsIds.join(',')+')&order=created_at.desc'):[];
+     const ids=[...new Set([...orders,...dlsRequests].map(o=>String(o.user_id||'')).filter(id=>/^[a-f0-9-]{36}$/i.test(id)))];
+     const profiles=ids.length?await service<any[]>('/rest/v1/rs5_profiles?select=user_id,full_name,phone&user_id=in.('+ids.join(',')+')'):[];
+     const byUser=new Map(profiles.map(p=>[p.user_id,p]));
+-    return respond({dlsRequests:dlsRequests.map(o=>({...o,customerName:byUser.get(o.user_id)?.full_name||'',customerPhone:byUser.get(o.user_id)?.phone||''})),orders:orders.map(o=>{
++    return respond({history:{total:history.total,attention:history.attention,games:history.games,offset,limit,rows:history.rows},dlsRequests:dlsRequests.map(o=>({...o,customerName:byUser.get(o.user_id)?.full_name||'',customerPhone:byUser.get(o.user_id)?.phone||''})),orders:orders.map(o=>{
+      const profile=byUser.get(o.user_id);
+      return {kind:pinIds.has(o.offer_id)?'pin':'topup',id:o.id,code:o.code,game:o.game_name,offer:o.offer_name,customerName:profile?.full_name||'',customerPhone:profile?.phone||'',playerId:o.player_id,zoneId:o.zone_id||'',targetPayload:o.target_payload||{},method:o.method,sourcePhone:o.source_phone||'',paymentReference:o.payment_reference||'',paymentTxHash:o.payment_tx_hash||'',refundReference:o.refund_reference||'',amount:Number(o.amount),currency:o.currency,status:o.status,paymentStatus:o.payment_status||'unpaid',paymentConfirmedAt:o.payment_confirmed_at||null,note:o.admin_note||'',created:o.created_at,receiptAvailable:!!o.receipt_path};
+     })},200,cors);

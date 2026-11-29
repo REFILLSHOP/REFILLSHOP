@@ -1,0 +1,12 @@
+
+/* Checkout refinements: retain the established Refills Shop palette. */
+.rs-before-pay,.rs-help-center{margin:12px 0;padding:12px;border:1px solid #24466c;border-radius:12px;min-width:0}
+.rs-before-pay summary,.rs-help-center summary{cursor:pointer;font-weight:650;font-size:14px}
+.rs-help-topic{border-top:1px solid #233750;padding:12px 0}
+.rs-help-topic[hidden]{display:none}
+.rs-guide-example{padding:12px;background:#081426;border-radius:10px;color:#b7c9df;font-size:13px}
+.rs-guide-focus{border:2px solid #389cff;padding:10px;margin:10px 0;border-radius:8px}
+.rs-help-center .field{margin:10px 0;width:100%}
+.summary-panel{position:sticky;top:90px;align-self:start}
+@media(max-width:700px){.summary-panel{position:static}.detail-layout{gap:12px}.detail-head{margin-bottom:12px}.offers-grid{gap:8px}.summary-panel .btn{min-height:42px}.rs-before-pay{padding:10px}.rs-help-center{margin-bottom:90px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
