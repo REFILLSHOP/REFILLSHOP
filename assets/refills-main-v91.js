@@ -1020,6 +1020,14 @@ function detail(){
  <button class="btn primary full" style="margin-top:17px" data-action="checkout" ${!methodAvailable?'disabled':''}>${I('credit','tiny')} Continuar con el pago</button>
  <button class="btn ghost full" style="margin-top:9px" data-action="add-cart" ${cashMinimum?'disabled':''}>${I('cart','tiny')} Añadir al carrito</button></aside></div>`;
 }
+function rsReceiptMarkup(o,ref){
+ if(!o)return '<div class="card panel"><h2>Consultando pedido</h2><p class="helper">Estamos obteniendo el estado del servidor. No repitas el pago.</p><button class="btn secondary full" data-action="refresh-orders">Actualizar estado</button></div>';
+ const st=clientOrderStatus(o.status),paid=o.paymentStatus==='paid',complete=st.key==='complete'&&paid,failed=st.key==='rejected',color=complete?'#43dfa0':failed?'#ff828c':'#61b8ff',g=itemBy(o.gameId)||ITEMS.find(x=>x.name===o.gameName);
+ const headline=complete?'Entregado correctamente':failed?'Pedido con incidencia':st.key==='refunded'?'Pedido reembolsado':paid?'Pago confirmado · entrega pendiente':'Pedido registrado · verificando pago';
+ const field=(label,value)=>'<div style="min-width:0;padding:12px;border:1px solid #28405c;background:#080f1d;border-radius:12px"><small style="display:block;color:#a3b4cc;margin-bottom:6px">'+esc(label)+'</small><strong style="overflow-wrap:anywhere">'+esc(value||'—')+'</strong></div>';
+ return '<article class="card" style="overflow:hidden;border:1px solid #244c7b;border-radius:22px;background:#080f1d"><div style="padding:22px 16px;text-align:center;background:radial-gradient(ellipse at 50% 45%,#164a66 0%,#0b1b38 48%,#091223 100%)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left"><strong>REFILLS <span style="color:#48baff">SHOP</span></strong><span class="order-status-v4 '+st.key+'">'+esc(st.label)+'</span></div><div style="margin:24px auto 14px;width:90px;height:90px;display:grid;place-items:center;position:relative">'+(g?'<img src="'+esc(photo(g))+'" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:20px">':'<span style="font-size:52px;color:'+color+'">'+I('game')+'</span>')+'</div><p style="letter-spacing:2px;font-size:12px;color:#b2c5df">'+esc(o.gameName||'Compra digital')+'</p><h2 style="font-size:26px;margin:8px 0;overflow-wrap:anywhere">'+esc(o.offer||'Pedido')+'</h2><p style="font-weight:700;color:'+color+'">'+esc(headline)+'</p></div><div style="border-top:1px dashed #314866;padding:16px;display:grid;gap:12px"><div style="padding:16px;border:1px solid #304e72;background:#101c30;border-radius:14px"><small style="color:#9fb3cf;letter-spacing:1px">'+(paid?'TOTAL PAGADO':'IMPORTE DEL PEDIDO')+'</small><div style="font-size:29px;font-weight:800;margin-top:5px">'+esc(o.totalText||fmtMoney(o.total)+' '+o.currency)+'</div></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">'+field('ID / destino',o.player)+field('Estado del pago',paid?'Confirmado':o.paymentStatus==='refunded'?'Reembolsado':'Sin confirmar')+field('Fecha',o.date)+field('Método',o.payment)+'</div><div style="border-top:1px dashed #314866;padding-top:14px"><small style="color:#9fb3cf">N.º DE ORDEN</small><strong style="display:block;overflow-wrap:anywhere;margin-top:5px">'+esc(o.ref)+'</strong></div><p class="helper" style="margin:0">'+(complete?'Entrega confirmada por Refills Shop.':failed?'Consulta el estado y contacta soporte si el pago fue confirmado.':paid?'No necesitas volver a pagar. Estamos gestionando la entrega.':'Tu solicitud no equivale a un pago confirmado. Conserva el comprobante y espera la verificación.')+'</p>'+(o.kind==='pin'&&complete?'<button class="btn primary full" data-action="reveal-order-pin" data-ref="'+esc(o.ref)+'">Mostrar código</button><div id="rs-code-output"></div>':'')+rsReserveActions(o)+'</div></article><div style="display:grid;gap:8px;margin-top:12px"><button class="btn secondary full" data-action="refresh-orders">Actualizar estado</button><button class="btn ghost full" data-action="copy-order-summary" data-ref="'+esc(o.ref)+'">Copiar comprobante</button><button class="btn primary full" data-action="nav" data-page="pedidos">Mis pedidos</button></div>';
+}
+function rsOpenReceipt(ref){navigate('pedidos');if(ref){s.selectedOrder=ref;s.modal='order';modal();void loadCustomerOrders();}}
 function orderSummaryText(o){
  if(!o)return '';
  const amount=o.totalText||fmtMoney(o.total)+' '+(o.currency||'');
@@ -1432,15 +1440,7 @@ case 'checkout':
   }
   case 'order':{
   const current=s.orders.find(x=>x.ref===s.selectedOrder);
-  const st=clientOrderStatus(current?.status);
-  html=modalTitle('Pedido #'+esc(current?.ref||''),'Tu compra y estado de entrega')+(st.key==='complete'?'<div class="rs-complete-screen"><div class="rs-complete-icon">'+I('check')+'</div><h2>¡Recarga completada!</h2><p>Tu producto ha sido entregado correctamente.</p></div>':'')+
-   (current?'<div class="rs-order-modal-head"><div><strong>'+esc(current.gameName||'Compra digital')+'</strong><small>'+esc(current.offer||'Paquete')+'</small></div><span class="order-status-v4 '+st.key+'">'+esc(st.label)+'</span></div>'+
-    '<div class="rs-order-modal-total">'+esc(current.totalText||fmtMoney(current.total)+' '+(current.currency||'CUP'))+'</div>'+
-    '<div class="rs-order-modal-fields"><div><span>ID / destino</span><strong>'+esc(current.player||'—')+'</strong></div><div><span>Pago</span><strong>'+esc(current.payment||'—')+'</strong></div><div><span>Fecha</span><strong>'+esc(current.date||'—')+'</strong></div></div>'+
-    (current.kind==='pin'?'<div class="rs-code-box"><strong>Código digital</strong>'+(st.key==='complete'&&current.paymentStatus==='paid'?'<button class="btn primary full" data-action="reveal-order-pin" data-ref="'+esc(current.ref)+'">Mostrar código</button><div id="rs-code-output"></div>':'<small>Disponible después de verificar el pago y entregar el código.</small>')+'</div>':'')+rsReserveActions(current)+'<div class="rs-order-modal-actions"><button class="btn secondary" data-action="copy-order-summary" data-ref="'+esc(current.ref)+'">Copiar resumen</button><button class="btn ghost" data-action="refresh-orders">Actualizar estado</button></div>'+
-    '<p class="rs-order-modal-hint">'+(st.key==='complete'?'Central One o administración confirmó la entrega.':st.key==='processing'?'Tu pedido sigue en proceso; consultaremos Central One automáticamente.':'El pedido está en revisión. Consulta el estado aquí.')+'</p>':
-    '<div class="empty">No se encontró el pedido. Actualiza la lista.</div>');
-  break;
+  html=modalTitle('Comprobante','REFILLS SHOP · Estado del pedido')+rsReceiptMarkup(current,s.selectedOrder);break;
  }
  }
  modalRoot.innerHTML=`<div class="overlay" data-action="backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(s.modal)}"><div class="sheet-grabber" aria-hidden="true"></div>${html}</section></div>`;
@@ -1792,7 +1792,7 @@ if(a==='submit-reserved'){
    receipt=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=()=>reject(Error('No se pudo leer el archivo'));rd.readAsDataURL(f);});
   }
   await edgeRequest('rs10-api','/orders',{method:'POST',auth:true,body:{gameId:o.gameId,offerId:o.offerId,clientRequestId:o.requestId,method:o.method,playerId:o.player,targetPayload:o.targetPayload,quotedAmount:o.total,quotedCurrency:o.currency,sourcePhone,paymentReference,receipt}});
-  s.modal=null;await loadCustomerOrders();render();toast('Pago registrado. Consulta el estado en Mis pedidos.');
+  s.modal=null;await loadCustomerOrders();rsOpenReceipt(o.ref);
  }catch(err){toast(err.message);b.disabled=false;}return;
 }
 if(a==='copy-usdt-address'){await copyPaymentValue(s.usdtPayment?.address,b);return;}
@@ -1808,7 +1808,7 @@ if(a==='verify-usdt-payment'){
  try{
   const result=await edgeRequest('rs10-api','/usdt-wallet/verify',{method:'POST',auth:true,body:{code,txHash}});
   s.usdtPayment={...s.usdtPayment,txHash,message:result.message||''};
-  if(result.status==='confirmed'){s.modal=null;await loadCustomerOrders();navigate('pedidos');toast('Pago USDT confirmado automáticamente.');}
+  if(result.status==='confirmed'){s.modal=null;await loadCustomerOrders();rsOpenReceipt(code);}
   else{modal();toast(result.message||'El pago todavía está pendiente de confirmación.')}
  }catch(err){toast(err?.message||'No se pudo verificar el hash.')}
  finally{delete b.dataset.busy;b.disabled=false;b.textContent='Verificar pago automáticamente';if(s.modal==='usdt-wallet-pay')void syncPaymentClock()}
@@ -1863,7 +1863,7 @@ if(a==='send-order'){
    }
   }
   if(!result?.ok&&!result?.order)throw Error('El servidor no confirmó el pedido.');
-  s.checkoutSession=null;s.modal=null;s.orderJustSent=String(result?.order?.code||'');if(s.orderJustSent)rsAddNotice('order','Pedido registrado','Solicitud '+s.orderJustSent+' recibida. Consulta su entrega en Mis pedidos.','silent');await loadCustomerOrders();navigate('pedidos');toast('Pedido recibido. Consulta el estado en Mis pedidos.');
+  s.checkoutSession=null;s.modal=null;s.orderJustSent=String(result?.order?.code||'');if(s.orderJustSent)rsAddNotice('order','Pedido registrado','Solicitud '+s.orderJustSent+' recibida. Consulta su entrega en Mis pedidos.','silent');await loadCustomerOrders();if(s.payment==='balance'){navigate('pedidos');toast('Pedido de revendedor registrado. Consulta su estado en tu cuenta.');}else rsOpenReceipt(s.orderJustSent);
  }catch(err){toast(err?.message||'No se pudo registrar la compra.');}
  finally{b.disabled=false;b.textContent=s.payment==='sm'?'Ya pagué':'Enviar solicitud de compra';}
  return;
@@ -1972,7 +1972,7 @@ function rsUpdateCycle(force=false){
   void Promise.resolve().then(work).catch(error=>console.warn('Sincronización:',error?.message||error)).finally(()=>rsPollActive.delete(key));
  };
  if(s.user){
-  due('orders',s.page==='pedidos'?27000:50000,()=>loadCustomerOrders());
+  due('orders',s.modal==='order'?8000:s.page==='pedidos'?27000:50000,()=>loadCustomerOrders());
   due('changes',90000,()=>loadPublicChanges(true));
   if(s.member)due('reseller',110000,()=>rsPollResellerEvents());
  }
