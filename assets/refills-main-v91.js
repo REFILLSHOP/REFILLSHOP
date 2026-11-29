@@ -988,7 +988,7 @@ function rsDlsRequestMarkup(g){
 }
 async function rsDlsSend(button){
  if(!s.user){s.page='login';render(true);toast('Inicia sesión para solicitar la recarga.');return;}
- const contactPhone=(document.getElementById('rs-dls-contact-phone')?.value||'').trim().replace(/[\s()-]/g,'');if(!/^\+?[0-9]{8,15}$/.test(contactPhone)){toast('Escribe un número de teléfono válido.');return;}
+ const contactPhone=(document.getElementById('rs-dls-contact-phone')?.value||s.dlsContactPhone||'').trim().replace(/[\s()-]/g,'');if(!/^\+?[0-9]{8,15}$/.test(contactPhone)){toast('Escribe un número de teléfono válido.');return;}
  const offerId=rsDlsSelected,method=rsDlsPayment,o=rsDlsOffers?.find(o=>o.id===offerId),q=priceFor(o,method);
  if(!o||!q||q.amount<=0||(method==='cash_usd'&&q.amount<10)){toast('Selecciona una oferta disponible.');return;}
  button.disabled=true;
@@ -1234,7 +1234,11 @@ function modal(){
  html=modalTitle('¡Solicitud aceptada!','Dream League Soccer')+(req?'<div class="card panel"><p>El ADM ha aceptado tu solicitud del pedido.</p><p><strong>'+esc(req.offer_name)+'</strong></p><p>¿Deseas continuar con el pedido?</p><p class="helper">'+esc(rsDlsAvailability)+'</p><button class="btn primary full" data-action="rs-dls-continue">Sí, continuar</button><button class="btn secondary full" data-action="close">No, más tarde</button></div>':'<p class="helper">La solicitud ya no está disponible.</p>');break;
  }
  case 'rs-dls-contact':{
- html=modalTitle('Contacto para tu recarga DLS','Recarga manual')+'<div class="card panel"><p>Cuando el administrador confirme el ingreso, se pondrá en contacto contigo para coordinar la recarga manualmente.</p><label class="sheet-label" for="rs-dls-contact-phone">Número de teléfono de contacto</label><input id="rs-dls-contact-phone" class="field" type="tel" autocomplete="tel" maxlength="16" placeholder="Ej. +5351234567"><p class="helper">Escribe el número donde deseas recibir el contacto. No compartas contraseñas ni códigos de acceso. Consulta si el ADM está activo antes de realizar el pago.</p><button class="btn primary full" data-action="rs-dls-contact-submit">Continuar al pago</button></div>';break;
+ html=modalTitle('Contacto para tu recarga DLS','Recarga manual')+'<div class="card panel"><p>Cuando el administrador confirme el ingreso, se pondrá en contacto contigo para coordinar la recarga manualmente.</p><label class="sheet-label" for="rs-dls-contact-phone">Número de teléfono de contacto</label><input id="rs-dls-contact-phone" class="field" type="tel" autocomplete="tel" maxlength="16" placeholder="Ej. +5351234567" value="'+esc(s.dlsContactPhone||'')+'"><p class="helper">Escribe el número donde deseas recibir el contacto. No compartas contraseñas ni códigos de acceso. Consulta si el ADM está activo antes de realizar el pago.</p><button class="btn primary full" data-action="rs-dls-contact-submit">Ver resumen de compra</button></div>';break;
+ }
+ case 'rs-dls-summary':{
+ const game=itemBy('dreamleaguesoccer')||itemBy(s.detailId),offer=rsDlsOffers?.find(x=>x.id===rsDlsSelected),q=priceFor(offer,rsDlsPayment),amount=q?formatPriceValue(q.amount,q.currency):'Pendiente';
+ html=modalTitle('Resumen de compra')+'<aside class="card summary-panel"><div class="summary-product">'+(game?'<img src="'+photo(game)+'" alt="">':'')+'<strong>Dream League Soccer<div class="muted" style="margin-top:5px;font-weight:500">'+esc(offer?.name||'Por seleccionar')+'</div></strong></div><div class="summary-list"><div class="summary-row"><span>Destino</span><strong>'+esc(s.dlsContactPhone||'Por indicar')+'</strong></div><div class="summary-row"><span>Pago</span><strong>'+esc(PAYMENT_METHODS[rsDlsPayment].name)+'</strong></div><div class="summary-row"><span>Precio</span><strong>'+esc(amount)+'</strong></div></div><div class="divider"></div><div class="summary-row"><span>Total</span><strong class="summary-total">'+esc(amount)+'</strong></div><button class="btn primary full" style="margin-top:17px" data-action="rs-dls-confirm-summary" '+(!q?'disabled':'')+'>'+I('credit','tiny')+' Continuar con el pago</button><button class="btn ghost full" style="margin-top:9px" data-action="rs-dls-request">Cambiar teléfono</button><details style="margin-top:12px"><summary>Antes de pagar</summary><p class="helper">La recarga es manual. Consulta la disponibilidad del administrador. Tras verificar el ingreso te contactará al número indicado. No pagues dos veces.</p></details></aside>';break;
  }
  case 'rs-dls-await-payment':{
  const d=s.dlsPayData;
@@ -1504,7 +1508,7 @@ if(rsNativeVersion)void rsCheckAppRelease();
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();rsDeferredInstall=event;});
 window.addEventListener('appinstalled',()=>{rsDeferredInstall=null;toast('Refills Shop instalada correctamente.');});
 if('serviceWorker' in navigator&&location.protocol==='https:'){
- const registerRefillsWorker=()=>navigator.serviceWorker.register('/REFILLSHOP/sw.js?v=16',{scope:'/REFILLSHOP/',updateViaCache:'none'}).catch(error=>console.warn('PWA Refills Shop:',error?.message||error));
+ const registerRefillsWorker=()=>navigator.serviceWorker.register('/REFILLSHOP/sw.js?v=17',{scope:'/REFILLSHOP/',updateViaCache:'none'}).catch(error=>console.warn('PWA Refills Shop:',error?.message||error));
  if(document.readyState==='complete')void registerRefillsWorker();
  else window.addEventListener('load',()=>{void registerRefillsWorker()},{once:true});
 }
@@ -1604,7 +1608,8 @@ case 'rs-dls-select':if(rsDlsOffers?.some(o=>o.id===b.dataset.id)){rsDlsSelected
 case 'rs-dls-payments':s.modal='rs-dls-payments';modal();break;
 case 'rs-dls-payment':if(rsDlsMethods.includes(b.dataset.value)){rsDlsPayment=b.dataset.value;s.modal=null;modal();render();}break;
 case 'rs-dls-request':s.modal='rs-dls-contact';modal();break;
-case 'rs-dls-contact-submit':void rsDlsSend(b);break;
+case 'rs-dls-contact-submit':{const phone=(document.getElementById('rs-dls-contact-phone')?.value||'').trim().replace(/[\s()-]/g,'');if(!/^\+?[0-9]{8,15}$/.test(phone)){toast('Escribe un número de teléfono válido.');break;}s.dlsContactPhone=phone;s.modal='rs-dls-summary';modal();break;}
+case 'rs-dls-confirm-summary':void rsDlsSend(b);break;
 case 'rs-dls-open':void rsDlsOpenPayment(b.dataset.id);break;
 case 'rs-dls-continue':if(s.dlsOwner===s.user?.id&&(s.dlsRequests||[]).some(x=>x.id===s.dlsPromptId&&x.status==='accepted')){void rsDlsOpenPayment(s.dlsPromptId);}break;
 case 'choose-payment':changePayment(b.dataset.value);break;
