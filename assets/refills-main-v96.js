@@ -1337,13 +1337,13 @@ case 'checkout':
    ${checkoutPaymentInstructions()}
    ${Array.isArray(o?.targetSchema)&&o.targetSchema.length?'<div class="rs-checkout-confirmed"><strong>Datos de jugador guardados</strong>'+Object.entries(playerTargetData(o)).map(([key,value])=>'<span>'+esc((o.targetSchema.find(f=>f.key===key)||{}).label||key)+': <b>'+esc(value)+'</b></span>').join('')+'<small>Se tomaron de la pantalla anterior. Para cambiarlos, cierra el pago y vuelve al juego.</small></div>':''}
    ${s.payment==='sm'?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-source-phone">2. Tu línea de origen (guardada)</label><input id="payment-source-phone" class="field" type="tel" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="8 dígitos" value="'+esc(s.checkoutSession?.sourcePhone||'')+'" '+(s.checkoutSession?.sourcePhone?'readonly':'')+' required><small>Confirma solo después de transferir el importe exacto.</small></div>':''}
-   ${s.payment==='cup'?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-proof">2. Adjunta la captura del pago</label><input id="payment-proof" class="field rs-proof-input" type="file" accept="image/png,image/jpeg,image/webp" required><small>JPG, PNG o WEBP · máximo 5 MB.</small><label class="sheet-label" for="payment-reference">Número de confirmación de la transferencia</label><input id="payment-reference" class="field" type="text" autocomplete="off" minlength="4" maxlength="80" placeholder="Código que aparece en Transfermóvil" required><small>Es obligatorio para identificar y revisar el pago.</small></div>':s.payment==='mitransfer'?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-proof">2. Adjunta la captura del pago</label><input id="payment-proof" class="field rs-proof-input" type="file" accept="image/png,image/jpeg,image/webp" required><small>JPG, PNG o WEBP · máximo 5 MB.</small><label class="sheet-label" for="payment-reference">Número de transacción (obligatorio)</label><input id="payment-reference" class="field" type="text" autocomplete="off" maxlength="80" placeholder="Código que aparece en MiTransfer" required><small>Confirmaremos que el importe llegó a la cuenta receptora.</small></div>':''}
+   ${s.payment==='cup'?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-proof">2. Adjunta la captura del pago</label><input id="payment-proof" class="field rs-proof-input" type="file" accept="image/png,image/jpeg,image/webp" required><small>JPG, PNG o WEBP · máximo 5 MB.</small><label class="sheet-label" for="payment-reference">Número de confirmación de la transferencia</label><input id="payment-reference" class="field" type="text" autocomplete="off" minlength="4" maxlength="80" placeholder="Código que aparece en Transfermóvil" required><small>Es obligatorio para identificar y revisar el pago.</small></div>':s.payment==='mitransfer'?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-reference">Número de transacción (obligatorio)</label><input id="payment-reference" class="field" type="text" autocomplete="off" maxlength="80" placeholder="Código que aparece en MiTransfer" required><small>Confirmaremos que el importe llegó a la cuenta receptora.</small></div>':''}
 
    ${['sm','cup','mitransfer'].includes(s.payment)?'<p class="helper">¿Ya transferiste antes de crear este pedido? No pagues de nuevo. Completa los datos de tu transferencia original y envía el pedido para comprobar el ingreso.</p>':''}
    ${s.payment==='usdt'?'<div class="rs-checkout-safe">Primero registra el pedido para reservar su identificador. Después envía USDT y pega el hash en la siguiente pantalla. No transfieras antes de crear el pedido.</div>':''}
    ${s.payment==='balance'?'<div class="rs-checkout-safe">Solo revendedores con suscripción activa y saldo suficiente pueden utilizar esta opción.</div>':''}
    <button class="btn primary full rs-checkout-submit" data-action="send-order">${I('check','tiny')} ${s.payment==='usdt'?'Crear pedido y continuar al hash':s.payment==='balance'?'Confirmar compra con saldo':s.payment==='sm'?'Ya pagué':'Ya pagué · enviar comprobante'}</button>
-   <p class="rs-checkout-footnote">${s.payment==='usdt'?'La recarga comenzará cuando la blockchain confirme el pago.':s.payment==='balance'?'El servidor verificará tu saldo disponible.':s.payment==='sm'?'Comprobaremos que recibimos el saldo antes de entregar la recarga.':'Enviar la captura no significa que el pago esté aprobado.'}</p>
+   <p class="rs-checkout-footnote">${s.payment==='usdt'?'La recarga comenzará cuando la blockchain confirme el pago.':s.payment==='balance'?'El servidor verificará tu saldo disponible.':s.payment==='sm'?'Comprobaremos que recibimos el saldo antes de entregar la recarga.':s.payment==='mitransfer'?'Verificaremos el ingreso mediante el número de transacción.':'Enviar la captura no significa que el pago esté aprobado.'}</p>
   </div>`;
   break;
  case 'usdt-wallet-pay':{
@@ -1483,7 +1483,7 @@ case 'checkout':
    if(!rsReserved(current)){html=modalTitle('Pedido actualizado','Consulta el estado en Mis pedidos');break;}
    const method=current.method,recipient=method==='mobile'?s.paymentConfig.smReceiver:method==='card'?s.paymentConfig.cupCard:s.paymentConfig.mitransferPhone;
    html=modalTitle('Continuar pago','Reserva '+esc(current.ref))+'<div class="rs-checkout-simple"><div class="rs-payment-deadline"><span>TIEMPO RESTANTE</span><strong data-reserve-clock="'+esc(current.ref)+'">'+rsReserveTime(current)+'</strong><small>Usa el importe reservado. No repitas un pago ya enviado.</small></div><div class="rs-checkout-total"><div><span>IMPORTE EXACTO</span><strong>'+esc(current.totalText)+'</strong></div><small>'+esc(current.gameName)+' · '+esc(current.offer)+'</small></div><div class="rs-pay-copy-card"><h3>Cuenta receptora</h3><div class="rs-pay-dest-value"><code>'+esc(recipient||'No disponible')+'</code><button class="btn secondary small" data-action="copy-resume-recipient">Copiar</button></div></div>'+
-   (method==='mobile'?'<label class="rs-coupon-label">Línea desde la que transferiste<input id="resume-source-phone" class="field" type="tel" maxlength="8" inputmode="numeric" value="'+esc(current.sourcePhone||'')+'" '+(current.sourcePhone?'readonly':'')+'></label>':'<label class="rs-coupon-label">Comprobante<input id="resume-proof" class="field" type="file" accept="image/png,image/jpeg,image/webp"></label><label class="rs-coupon-label">Número de transacción<input id="resume-reference" class="field" maxlength="80"></label>')+
+   (method==='mobile'?'<label class="rs-coupon-label">Línea desde la que transferiste<input id="resume-source-phone" class="field" type="tel" maxlength="8" inputmode="numeric" value="'+esc(current.sourcePhone||'')+'" '+(current.sourcePhone?'readonly':'')+'></label>':(method==='card'?'<label class="rs-coupon-label">Comprobante<input id="resume-proof" class="field" type="file" accept="image/png,image/jpeg,image/webp"></label>':'')+'<label class="rs-coupon-label">Número de transacción<input id="resume-reference" class="field" maxlength="80"></label>')+
    '<button class="btn primary full" data-action="submit-reserved">Ya pagué</button><button class="btn ghost full" data-action="cancel-reserved" data-ref="'+esc(current.ref)+'">Cancelar reserva</button></div>';
    break;
   }
@@ -1549,7 +1549,7 @@ const RS_HELP=[
  ['Realizar una recarga','Selecciona juego y región, elige oferta y método, introduce los datos de la cuenta y revisa el resumen. Confirma los datos, realiza el pago exacto y pulsa Ya pagué. Sigue el estado en Mis pedidos.'],
  ['Transferir saldo móvil','Indica tu línea de ocho dígitos, comenzando por 5 o 6. Debe ser la misma que envía y distinta de la receptora. Copia por separado el importe y el número de Refills Shop. Realiza la transferencia con tu servicio habitual y confirma solo después de enviar.'],
  ['Pagar por Transfermóvil','En la pantalla de pago copia la tarjeta, el importe y el número de confirmación indicado. Realiza la transferencia en Transfermóvil. Conserva el comprobante, adjúntalo y escribe su número de transacción. Nunca compartas tu PIN bancario.'],
- ['Pagar por MiTransfer','Usa el teléfono receptor de MiTransfer que muestra el pedido y transfiere el importe exacto en CUP. Adjunta la captura y la referencia de esa operación. No lo confundas con una transferencia de saldo móvil.'],
+ ['Pagar por MiTransfer','Usa el teléfono receptor de MiTransfer que muestra el pedido y transfiere el importe exacto en CUP. Introduce únicamente el número de transacción de esa operación. No lo confundas con una transferencia de saldo móvil.'],
  ['Encontrar el número de transacción','Abre el comprobante o mensaje de confirmación de la transferencia. Copia el identificador de operación completo. No es tu teléfono, la tarjeta ni el PIN.'],
  ['Pagar con USDT','Crea el pedido antes de transferir. Comprueba la red, el token, la dirección y el importe en la pantalla. Usa únicamente la red indicada y pega el hash de la transacción. La confirmación depende de la blockchain.'],
  ['Comprar en DLS','Primero, si tu cuenta de Google Play es de EE. UU., activa una VPN de EE. UU. y verifica la región de Play; la VPN no cambia la región de tu cuenta. Abre DLS, elige la oferta y comprueba el precio en USD. En Google Play toca «Solicitar que otra persona pague» y luego «Compartir enlace de pago». Copia ese enlace en Refills Shop. Vence a las 24 horas y quien paga debe usar la misma región. No envíes dinero hasta que la solicitud esté verificada. No compartas contraseñas ni códigos de vinculación.'],
@@ -1567,7 +1567,7 @@ function rsHelpVisual(title){
  'Realizar una recarga':['Juego y región','Oferta y destinatario','Revisar → Pagar'],
  'Transferir saldo móvil':['Confirma tu línea','Copia importe y receptor','Transfiere → Ya pagué'],
  'Pagar por Transfermóvil':['Copia tarjeta e importe','Realiza la transferencia','Captura + referencia'],
- 'Pagar por MiTransfer':['Copia teléfono e importe','Transfiere los CUP','Captura + referencia'],
+ 'Pagar por MiTransfer':['Copia teléfono e importe','Transfiere los CUP','Número de transacción'],
  'Encontrar el número de transacción':['Abre el comprobante','Busca Transacción / Referencia','Copia el código completo'],
  'Pagar con USDT':['Comprueba red e importe','Transfiere a la dirección','Pega el hash'],
  'Comprar en DLS':['VPN de EE. UU. si tu cuenta de Play es de EE. UU.','DLS: elige la oferta y verifica USD','Google Play: solicitar a otra persona','Compartir → Copiar enlace'],
@@ -1918,8 +1918,10 @@ if(a==='submit-reserved'){
   if(o.method!=='mobile'){
    paymentReference=String(document.getElementById('resume-reference')?.value||'').trim();
    if(!paymentReference)throw Error('Introduce el número de transacción.');
+   if(o.method==='card'){
    const f=document.getElementById('resume-proof')?.files?.[0];if(!f||f.size>5242880||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error('Adjunta una captura válida de hasta 5 MB.');
    receipt=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=()=>reject(Error('No se pudo leer el archivo'));rd.readAsDataURL(f);});
+   }
   }
   await edgeRequest('rs10-api','/orders',{method:'POST',auth:true,body:{gameId:o.gameId,offerId:o.offerId,clientRequestId:o.requestId,method:o.method,playerId:o.player,targetPayload:o.targetPayload,quotedAmount:o.total,quotedCurrency:o.currency,sourcePhone,paymentReference,receipt}});
   s.modal=null;await loadCustomerOrders();rsOpenReceipt(o.ref);
@@ -1981,7 +1983,7 @@ if(a==='send-order'){
    if(['card','wallet'].includes(method)&&!paymentReference)throw Error('Escribe el número de transacción del comprobante.');
    if(paymentReference&&!/^[A-Za-z0-9][A-Za-z0-9._/-]{3,79}$/.test(paymentReference))throw Error('La referencia del comprobante contiene caracteres no válidos.');
    let receipt='';
-   if(['card','wallet'].includes(method)){
+   if(method==='card'){
     const file=document.getElementById('payment-proof')?.files?.[0];
     if(!file)throw Error('Adjunta la captura del pago realizado.');
     if(file.size>5242880||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('La captura debe ser JPG, PNG o WEBP y pesar como máximo 5 MB.');
