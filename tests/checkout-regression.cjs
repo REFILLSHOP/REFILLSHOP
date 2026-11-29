@@ -13,3 +13,11 @@ test('receipt escapes product and recipient strings',()=>{const html=context.rsR
 test('receipt text includes payment state and date',()=>{const text=context.orderSummaryText(order);assert.match(text,/Estado del pago: Sin confirmar/);assert.match(text,/29\/11\/2026/);});
 test('four purchase steps remain consistent',()=>{const html=context.rsPurchaseProgress(2);for(const label of ['Juego','Recarga','Pago','Listo'])assert.match(html,new RegExp(label));});
 test('download and return controls exist',()=>{const html=context.rsReceiptMarkup(order);assert.match(html,/save-receipt/);assert.match(html,/data-page="inicio"/);});
+const helpSource=source.slice(source.indexOf('function rsHelpVisual('),source.indexOf('function rsHelpCenter('));
+vm.runInContext(helpSource,context);
+vm.runInContext(source.slice(source.indexOf('function rsDlsLinkFormat('),source.indexOf('function rsDlsLinkFields(')),vm.createContext({URL}));
+test('visual guides are labelled as illustrations',()=>{const html=context.rsHelpVisual('Pagar por MiTransfer');assert.match(html,/no es una captura real/);assert.match(html,/Copia teléfono/);});
+test('unknown help topics do not invent steps',()=>assert.equal(context.rsHelpVisual('Unknown'),''));
+const linkContext=vm.createContext({URL});vm.runInContext(source.slice(source.indexOf('function rsDlsLinkFormat('),source.indexOf('function rsDlsLinkFields(')),linkContext);
+test('Google link format rejects lookalikes, credentials, HTTP and scripts',()=>{for(const url of ['https://play.google.com.evil.test/path','https://evil.test/play.google.com','https://user@play.google.com/path','http://play.google.com/path','javascript:alert(1)','https://play.google.com/'])assert.equal(linkContext.rsDlsLinkFormat(url),false,url);});
+test('Google link format is preliminary URL screening only',()=>assert.equal(linkContext.rsDlsLinkFormat('https://play.google.com/example-request'),true));
