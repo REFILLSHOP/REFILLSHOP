@@ -16,4 +16,15 @@
 
 @media(max-width:700px){body[data-rs-page="detalle"] #rs-cart-dock{display:none!important}}
 
+/* La compra se controla desde el resumen; no duplicar acciones flotantes. */
+.rs-mobile-purchase{display:none!important}
+/* Los accesos de ayuda se mantienen fuera del flujo principal hasta que exista un diseño definitivo. */
+.rs-help-center,.rs-context-help,.rs-before-pay,.rs-guide-example,.rs-payment-reference-help{display:none!important}
+.rs-ready-receipt{max-width:620px;margin:0 auto;border:1px solid #245183;border-radius:20px;overflow:hidden;background:#081426;box-shadow:0 12px 35px #0004}
+.rs-ready-head{padding:18px 18px 20px;background:radial-gradient(circle at 50% 45%,#164b69,#0b1b38 62%,#081426);position:relative}
+.rs-ready-brand{display:flex;align-items:center;gap:10px;font-size:18px}.rs-ready-brand span{color:#4ebaff}.rs-ready-head>.order-status-v4{position:absolute;right:16px;top:21px}
+.rs-ready-game{display:flex;align-items:center;gap:14px;margin-top:24px}.rs-ready-game img{width:70px;height:70px;border-radius:16px;object-fit:cover}.rs-ready-game small{color:#9eb6d2;letter-spacing:1.3px}.rs-ready-game h2{margin:5px 0 0;font-size:24px;line-height:1.15}.rs-ready-message{margin:18px 0 0;font-weight:800;text-align:center}
+.rs-ready-body{padding:16px}.rs-ready-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.rs-ready-field{padding:12px;border:1px solid #284b73;border-radius:12px;background:#0b1a2e;min-width:0}.rs-ready-field small{display:block;color:#9db3ce;margin-bottom:6px}.rs-ready-field strong{display:block;overflow-wrap:anywhere}.rs-ready-actions{display:grid;gap:8px;margin:12px auto 0;max-width:620px}
+@media(max-width:520px){.rs-ready-head{padding:15px}.rs-ready-head>.order-status-v4{position:static;display:inline-block;margin-top:12px}.rs-ready-game h2{font-size:20px}.rs-ready-grid{grid-template-columns:1fr}.rs-ready-body{padding:13px}}
+
 .rs-visual-guide{margin:12px 0;padding:14px;border:1px solid #294e76;background:#09182b;border-radius:12px}.rs-visual-guide figcaption{font-size:11px;color:#9fb2cd;margin-bottom:14px}.rs-visual-step{display:flex;align-items:center;gap:10px;position:relative;border:1px solid #389bff;border-radius:9px;padding:10px;margin-bottom:24px;font-size:13px}.rs-visual-step:last-child{margin-bottom:0}.rs-visual-step>b{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#197bdd;color:white;flex-shrink:0}.rs-guide-arrow{position:absolute;bottom:-23px;left:50%;color:#5bb7ff;font-size:20px}
