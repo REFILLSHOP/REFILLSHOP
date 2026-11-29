@@ -1018,7 +1018,7 @@ function detail(){
  <aside class="card summary-panel"><h2>Resumen de compra</h2><div class="summary-product"><img src="${photo(g)}" alt=""><strong>${esc(g.name)}<div class="muted" style="margin-top:5px;font-weight:500">${esc(o.title)}</div></strong></div><div class="summary-list"><div class="summary-row"><span>Destino</span><strong>${esc(s.player||'Por indicar')}</strong></div><div class="summary-row"><span>Pago</span><strong>${esc(paymentName())}</strong></div><div class="summary-row"><span>Precio</span><strong>${selectedPrice}</strong></div></div><div class="divider"></div><div class="summary-row"><span>Total</span><strong class="summary-total">${selectedPrice}</strong></div>
  ${!methodAvailable?`<p class="helper">${cashMinimum?(cashUsdRateCents()<=0?'La tasa USD efectivo todavía no está configurada.':'Elige una oferta con precio final de al menos 10 USD.'):s.payment==='balance'?(resellerHasPlan()?'Esta oferta no tiene costo de proveedor configurado para el pago con wallet.':'Activa uno de los tres planes de revendedor para usar el saldo de la web.'):'Este método todavía no está habilitado.'}</p>`:''}
  <details class="rs-before-pay"><summary>Antes de pagar</summary><p class="helper">Comprueba la región, el destinatario, la oferta y el importe. No repitas una transferencia ya enviada. Una captura o pulsar Ya pagué no confirma el ingreso.</p></details><button class="btn primary full" style="margin-top:17px" data-action="checkout" ${!methodAvailable?'disabled':''}>${I('credit','tiny')} Continuar con el pago</button>
- <button class="btn ghost full" style="margin-top:9px" data-action="add-cart" ${cashMinimum?'disabled':''}>${I('cart','tiny')} Añadir al carrito</button></aside></div>`;
+ <button class="btn ghost full" style="margin-top:9px" data-action="add-cart" ${cashMinimum?'disabled':''}>${I('cart','tiny')} Añadir al carrito</button></aside></div><div class="rs-mobile-purchase"><span><small>${esc(o.title)}</small><strong>${selectedPrice}</strong></span><button class="btn secondary" data-action="add-cart" aria-label="Añadir al carrito" ${cashMinimum?'disabled':''}>${I('cart','tiny')}</button><button class="btn primary" data-action="checkout" ${!methodAvailable?'disabled':''}>Pagar</button></div>`;
 }
 function rsReceiptMarkup(o,ref){
  if(!o)return '<div class="card panel"><h2>Consultando pedido</h2><p class="helper">Estamos obteniendo el estado del servidor. No repitas el pago.</p><button class="btn secondary full" data-action="refresh-orders">Actualizar estado</button></div>';
@@ -1486,7 +1486,7 @@ if(rsNativeVersion)void rsCheckAppRelease();
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();rsDeferredInstall=event;});
 window.addEventListener('appinstalled',()=>{rsDeferredInstall=null;toast('Refills Shop instalada correctamente.');});
 if('serviceWorker' in navigator&&location.protocol==='https:'){
- const registerRefillsWorker=()=>navigator.serviceWorker.register('/REFILLSHOP/sw.js?v=18',{scope:'/REFILLSHOP/',updateViaCache:'none'}).catch(error=>console.warn('PWA Refills Shop:',error?.message||error));
+ const registerRefillsWorker=()=>navigator.serviceWorker.register('/REFILLSHOP/sw.js?v=19',{scope:'/REFILLSHOP/',updateViaCache:'none'}).catch(error=>console.warn('PWA Refills Shop:',error?.message||error));
  if(document.readyState==='complete')void registerRefillsWorker();
  else window.addEventListener('load',()=>{void registerRefillsWorker()},{once:true});
 }

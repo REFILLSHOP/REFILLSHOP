@@ -158,7 +158,7 @@ async function load(page=S.page){
    return current()?drawOffers():undefined;
   }
   if(page==='orders'){
-   const [x,sm,cup]=await Promise.all([request(adminHistoryPath()),request('/admin/refills-pay/events').catch(()=>null),request('/admin/refills-pay/cup-events').catch(()=>null)]);S.cache.orders=x;S.cache.orderPaymentMatches=[...(sm?.events||[]),...(cup?.events||[])];return current()?drawOrders():undefined;
+   const [x,sm,cup]=await Promise.all([request(adminHistoryPath()),request('/admin/refills-pay/events').catch(()=>null),request('/admin/refills-pay/cup-events').catch(()=>null)]);if(!current())return;S.cache.orders=x;S.cache.orderPaymentMatches=[...(sm?.events||[]),...(cup?.events||[])];return current()?drawOrders():undefined;
   }
   if(page==='customers'){
    const x=await request('/admin/customers');S.cache.customers=x.clients||[];return current()?drawCustomers():undefined;
@@ -465,7 +465,7 @@ function adminOrderMessage(o){
   'https://refillshop.github.io/REFILLSHOP/'].join('\n');
 }
 function rsDlsAdminOrders(visibleIds=null){
- const rows=(S.cache.orders?.dlsRequests||[]).filter(o=>(!visibleIds||visibleIds.has('dls:'+o.id))&&(!S.search||[o.offer_name,o.customerName,o.customerPhone,o.id,'DLS'].join(' ').toLowerCase().includes(S.search.toLowerCase())));
+ const rows=(S.cache.orders?.dlsRequests||[]).filter(o=>(!visibleIds||visibleIds.has('dls:'+o.id)));
  const labels={pending:'Solicitud pendiente',accepted:'Aceptada · pendiente de entrega',rejected:'Rechazada',completed:'Completada'};
  return rows.length?'<section class="surface section"><div class="panel-head"><div><h2>Solicitudes DLS</h2><small>Recargas manuales · comprobar ingreso antes de completar</small></div>'+ico('orders')+'</div><div class="list">'+rows.map(o=>'<div class="record" data-order-key="dls:'+esc(o.id)+'"><div class="record-main"><div><h3>DLS · '+esc(o.offer_name)+'</h3><small>'+esc(o.customerName||o.customerPhone||o.user_id)+' · #'+esc(o.id.slice(0,8))+'</small><p>Teléfono de contacto: <strong>'+esc(o.contact_phone||'No indicado')+'</strong></p><p>'+esc(o.method)+' · '+esc(money(o.amount)+' '+o.currency)+' · '+esc(labels[o.status]||o.status)+'</p></div></div><div class="row-actions">'+(o.status==='pending'?'<button class="btn primary small" data-action="dls-accept" data-id="'+esc(o.id)+'">Aceptar solicitud</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':o.status==='accepted'?'<button class="btn primary small" data-action="dls-remind" data-id="'+esc(o.id)+'">Volver a avisar al cliente</button><button class="btn danger small" data-action="dls-reject" data-id="'+esc(o.id)+'">Rechazar</button>':'')+(['pending','accepted'].includes(o.status)?'<button class="btn primary small" data-action="dls-complete" data-id="'+esc(o.id)+'">Marcar completada</button>':'')+'</div></div>').join('')+'</div></section>':'';
 }
