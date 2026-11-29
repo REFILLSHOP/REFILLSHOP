@@ -353,7 +353,7 @@ async function validAuthSession(){
  return session;
 }
 async function edgeRequest(service,path,{method='GET',body,auth=true}={}){
- const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement'})[service];
+ const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews'})[service];
  if(!base)throw Error('Servicio de Refills Shop no reconocido.');
  const headers={apikey:RS_SUPABASE_KEY,Accept:'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
@@ -788,6 +788,10 @@ function rsReadReferral(){try{const u=new URL(location.href),code=u.searchParams
 function rsClearReferral(){s.pendingReferral=null;try{sessionStorage.removeItem('rs_pending_referral')}catch{}}
 async function rsApplyReferral(){const code=s.pendingReferral;if(!code||!s.user)return '';try{await edgeRequest('rs15-engagement','/referral',{method:'POST',body:{code}});rsClearReferral();return 'Invitación registrada correctamente.'}catch(err){if([400,409].includes(err.status))rsClearReferral();return err.message||'No se pudo registrar la invitación. Puedes introducir el código desde tu perfil.'}}
 function rsStoreStatusBanner(){const a=s.storeAvailability||{},open=a.open===true;return '<div class="rs-store-hours" role="status" style="grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid '+(open?'#257762':'#886842')+';border-radius:12px;background:#0b1a30;color:#e0edff;margin:12px 0"><span style="width:9px;height:9px;border-radius:50%;flex:none;background:'+(open?'#42d6a0':'#ffbd72')+'"></span><div><strong style="font-size:13px">'+(open?'Tienda abierta':'Tienda cerrada temporalmente')+'</strong><small style="display:block;color:#a9c0dd;font-size:11px;margin-top:3px">Atención: 10 AM – 10 PM · Hora de Cuba'+(open?'':' · No realices pagos por ahora')+'</small></div></div>'}
+let rsPublicReviews=null,rsReviewsLoading=false,rsMyReviews=[];
+async function rsLoadReviews(){if(rsReviewsLoading)return;rsReviewsLoading=true;try{const data=await edgeRequest('rs23-reviews','/public',{auth:false});rsPublicReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='inicio'&&!s.modal)render()}catch{rsPublicReviews=[]}finally{rsReviewsLoading=false}}
+async function rsLoadMyReviews(){if(!s.user)return;const uid=s.user.id;try{const data=await edgeRequest('rs23-reviews','/mine',{auth:true});if(s.user?.id===uid){rsMyReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='pedidos'&&!s.modal)render()}}catch{}}
+function rsReviewsMarkup(){if(rsPublicReviews===null&&!rsReviewsLoading)void rsLoadReviews();const rows=rsPublicReviews||[];return '<section class="rs-review-section"><div class="section-head"><h2>Reseñas de clientes</h2><small>Compras completadas y verificadas</small></div>'+(rows.length?'<div class="rs-review-list">'+rows.slice(0,5).map(x=>'<article class="card rs-review"><div><strong>'+esc(x.display_name)+'</strong><span aria-label="'+esc(x.rating)+' de 5 estrellas">'+ '★'.repeat(Math.max(0,Math.min(5,Number(x.rating)||0)))+'</span></div><small>'+esc(x.game_name)+' · '+esc(formatShopDateTime(x.created_at))+'</small><p>'+esc(x.comment)+'</p></article>').join('')+'</div>':'<p class="helper">Las reseñas de compras verificadas aparecerán aquí cuando se publiquen.</p>')+'</section>'}
 function home(){
  const greeting=s.user?.name||s.nickname||'Invitado';
  const hasPlan=resellerHasPlan();
@@ -813,6 +817,7 @@ function home(){
  ${sectionMini('Juegos disponibles',ITEMS.filter(g=>g.category==='juegos').sort((a,b)=>Number(b.featured)-Number(a.featured)||a.sortOrder-b.sortOrder||a.name.localeCompare(b.name)).slice(0,4).map(g=>g.id),'recargas')}
  ${rsSocialChannels()}
  ${recentTopupsMarkup()}
+ ${rsReviewsMarkup()}
  <section class="card home-howto"><div class="live">REFILLS SHOP</div><h2>Una compra sencilla, desde tu móvil</h2><div class="feature-row"><div class="feature">${I('search')} Busca tu juego</div><div class="feature">${I('diamond')} Elige una oferta</div><div class="feature">${I('credit')} Revisa tu pedido</div></div><button class="btn secondary full" data-action="nav" data-page="recargas">Empezar ahora ${I('arrow','tiny')}</button></section>`;
 }
 function payPills(){
@@ -1105,7 +1110,7 @@ function orders(){
      const st=clientOrderStatus(o.status),total=o.totalText||fmtMoney(o.total)+' '+(o.currency||'CUP');
      return '<article class="card rs-order-compact-card"><div class="rs-order-compact-top"><div><small>#'+esc(o.ref||'—')+' · '+esc(o.date||'')+'</small><h2>'+esc(o.gameName||'Compra digital')+'</h2></div><span class="order-status-v4 '+st.key+'">'+esc(st.label)+'</span></div>'+
       '<p class="rs-order-compact-package">'+esc(o.offer||'Oferta')+'</p>'+rsReserveActions(o)+
-      '<div class="rs-order-compact-bottom"><strong>'+esc(total)+'</strong><div><button class="btn secondary small" data-action="order-details" data-ref="'+esc(o.ref)+'">Ver pedido</button></div></div></article>';
+      '<div class="rs-order-compact-bottom"><strong>'+esc(total)+'</strong><div><button class="btn secondary small" data-action="order-details" data-ref="'+esc(o.ref)+'">Ver pedido</button>'+(st.key==='complete'&&o.paymentStatus==='paid'?(rsMyReviews.some(r=>r.order_id===o.id)?'<small class="rs-reviewed-label">Reseña enviada</small>':'<button class="btn ghost small" data-action="review-order" data-id="'+esc(o.id)+'">Valorar</button>'):'')+'</div></div></article>';
     }).join('')+'</div>')+
   '<p class="rs-order-help">Los pedidos con Central One se comprueban automáticamente. Un pago confirmado no significa que el paquete ya esté entregado.</p></div>';
 }
@@ -1469,6 +1474,10 @@ case 'checkout':
    const promos=s.promoData,drops=(s.changes||[]).filter(e=>e.kind==='price_down');
    html=modalTitle('Ofertas y novedades','Promociones vigentes y bajadas de precio')+'<div class="rs-checkout-simple"><h3>Cupones disponibles</h3>'+(promos===null?'<p>Cargando promociones…</p>':!Array.isArray(promos)?'<button class="btn secondary full" data-action="open-promos">Consultar promociones</button>':promos.length?promos.map(p=>'<section class="card panel"><h3>'+esc(p.percent)+'% de descuento · '+(p.first_purchase_only?'Primera compra':'Oferta relámpago')+'</h3><small>Vence '+esc(formatShopDateTime(p.expires_at))+'</small><div class="summary-row"><code>'+esc(p.code)+'</code><button class="btn secondary small" data-action="copy-reward" data-code="'+esc(p.code)+'">Copiar</button></div></section>').join(''):'<p class="helper">No hay promociones aplicables en este momento.</p>')+'<h3>Bajadas de precio · últimas 24 h</h3>'+(drops.length?drops.map(e=>'<section class="card panel"><h3>'+esc(e.title)+'</h3><p>'+esc(e.detail)+'</p><small>'+esc(formatShopDateTime(e.createdAt))+'</small></section>').join(''):'<p class="helper">No hay bajadas registradas en las novedades recientes.</p>')+'<button class="btn primary full" data-action="modal-nav" data-page="recargas">Explorar catálogo</button></div>';break;
   }
+ case 'review-order':{
+  const o=s.orders.find(x=>x.id===s.reviewOrderId);
+  html=modalTitle('Valora tu recarga',o?o.gameName+' · '+o.offer:'Compra completada')+'<div class="rs-checkout-simple"><p class="helper">Solo se publican reseñas de pedidos pagados y entregados. Tu ID no se mostrará.</p><label class="sheet-label" for="rs-review-rating">Calificación</label><select class="field" id="rs-review-rating"><option value="5">★★★★★ · Excelente</option><option value="4">★★★★☆ · Muy buena</option><option value="3">★★★☆☆ · Buena</option><option value="2">★★☆☆☆ · Mejorable</option><option value="1">★☆☆☆☆ · Mala</option></select><label class="sheet-label" for="rs-review-comment">Tu experiencia</label><textarea id="rs-review-comment" class="field" maxlength="400" rows="4" placeholder="Cuéntanos cómo fue tu recarga (mínimo 10 caracteres)"></textarea><button class="btn primary full" data-action="submit-review">Enviar reseña</button><small class="helper">La reseña aparecerá tras la revisión del administrador.</small></div>';break;
+ }
   case 'resume-reserved':{
    const current=s.orders.find(x=>x.ref===s.resumeOrderRef);
    if(!rsReserved(current)){html=modalTitle('Pedido actualizado','Consulta el estado en Mis pedidos');break;}
@@ -1618,7 +1627,7 @@ modal();if(scroll)window.scrollTo({top:0,behavior:'instant'})}
 function navigate(page){
  if(!s.user&&page!=='login'){s.afterAuthPage=page;s.authMode='login';s.page='login';s.modal=null;render(true);toast('Inicia sesión o crea tu cuenta para continuar.');return}
  if(page==='admin'&&s.role!=='admin'){s.page='inicio';render(true);toast('Esta sección requiere permisos de administrador.');return}
- s.modal=null;if(page!=='detalle')s.search='';s.filter='todos';s.showFavs=false;s.page=page;render(true);history.replaceState(null,'','#'+page);if(page==='inicio')void loadRecentTopups(true);if(page==='pedidos')void loadCustomerOrders();if(page==='perfil'){void loadMyRewards();void loadCustomerOrders();}
+ s.modal=null;if(page!=='detalle')s.search='';s.filter='todos';s.showFavs=false;s.page=page;render(true);history.replaceState(null,'','#'+page);if(page==='inicio')void loadRecentTopups(true);if(page==='pedidos'){void loadCustomerOrders();void rsLoadMyReviews()}if(page==='perfil'){void loadMyRewards();void loadCustomerOrders();}
  if(page==='revendedores'&&!s.resellerPortal)void loadResellerPortal(false,true);
 }
 function openDetail(id){let g=itemBy(id);if(!g)return;const regions=gameRegionOptions(g);if((g.category==='juegos'||g.category==='gift')&&regions.length){s.regionPickGame=id;s.modal='region-picker';modal();return}openRegionGame(id,regions[0]?.region||'')}
@@ -1722,6 +1731,8 @@ case 'remove-cart':{s.cart.splice(Number(b.dataset.index),1);save('cart',s.cart)
 case 'cart-first':case 'cart-pick':{const c=s.cart[Number(b.dataset.index||0)];if(!c)return;if(c.orderRef){rsOpenReceipt(c.orderRef);return;}openRegionGame(c.id,c.region||'');const game=itemBy(c.id),index=game?.offers?.findIndex(o=>o.id===c.offerId);s.selected=index>=0?index:c.offer;s.player=String(c.player||'');const offer=game?.offers?.[s.selected],offerId=c.offerId||offer?.id;if(offerId)s.playerTargets[offerId]={...(c.targets||{})};if(!offer){toast('Esta oferta guardada ya no está disponible.');render();return}s.offerGroup=offerGroup(offer);s.playerCheck=null;s.modal=null;render(true);toast(offer.kind==='pin'?'Revisa la oferta y confirma la compra.':'Revisa y valida tu ID antes de continuar al pago.');break;}
 case 'save-profile':{const name=(document.getElementById('profile-name')?.value||'').trim();if(!name){toast('Escribe un nombre');return}s.nickname=name.slice(0,32);save('nickname',s.nickname);render();toast('Nombre guardado');break;}
 case 'order-details':s.selectedOrder=b.dataset.ref;s.modal='order';modal();void loadCustomerOrders();break;
+case 'review-order':{const o=s.orders.find(x=>x.id===b.dataset.id);if(!o||o.status!=='completed'||o.paymentStatus!=='paid'){toast('Solo puedes reseñar una compra entregada y pagada.');break}s.reviewOrderId=o.id;s.modal='review-order';modal();break;}
+case 'submit-review':{const id=s.reviewOrderId,rating=Number(document.getElementById('rs-review-rating')?.value),comment=String(document.getElementById('rs-review-comment')?.value||'').trim();if(comment.length<10||comment.length>400){toast('Escribe al menos 10 caracteres.');break}b.disabled=true;void (async()=>{try{await edgeRequest('rs23-reviews','/submit',{method:'POST',auth:true,body:{orderId:id,rating,comment}});s.modal=null;modal();await rsLoadMyReviews();toast('Reseña recibida. Aparecerá tras revisión.')}catch(err){toast(err.message||'No se pudo guardar la reseña.')}finally{b.disabled=false}})();break;}
 case 'orders-filter':s.orderFilter=b.dataset.filter||'all';render();break;
 case 'copy-order-summary':{const item=s.orders.find(x=>x.ref===b.dataset.ref);if(item){void navigator.clipboard.writeText(orderSummaryText(item)).then(()=>toast('Resumen copiado'),()=>toast('No se pudo copiar.'));}break;}
 case 'save-receipt':void rsSaveReceipt(b.dataset.ref);break;

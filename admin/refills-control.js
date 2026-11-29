@@ -25,8 +25,8 @@ check:'<path d="m4 12 5 5 11-11"/>',
 alert:'<path d="M12 2 2 21h20z"/><path d="M12 9v5M12 17h.01"/>'
 };
 const ico=(name)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.shield)+'</svg>';
-const MENU=[['overview','Resumen','overview','Indicadores y accesos'],['games','Juegos','games','Tu catálogo'],['offers','Ofertas','offers','Precios y productos'],['orders','Pedidos','orders','Compras y entregas'],['customers','Clientes','customers','Cuentas y seguridad'],['resellers','Revendedores','resellers','Planes y depósitos'],['payments','Pagos y tasas','payments','Configuración comercial'],['centralone','Central One','centralone','Integración proveedor'],['rewards','Promociones','offers','Cupones, descuentos y primera compra'],['partnerapi','API de socios','centralone','Claves y documentación de integración'],['tickets','Soporte','customers','Solicitudes de clientes'],['sales','Ganancias','payments','Ventas y margen estimado']];
-const GROUPS=[['overview','Inicio','overview',['overview']],['games','Catálogo','games',['games','offers','rewards']],['orders','Pedidos','orders',['orders']],['customers','Clientes','customers',['customers','tickets','resellers']],['payments','Finanzas','payments',['payments','sales']],['centralone','Integraciones','centralone',['centralone','partnerapi']]];
+const MENU=[['overview','Resumen','overview','Indicadores y accesos'],['games','Juegos','games','Tu catálogo'],['offers','Ofertas','offers','Precios y productos'],['orders','Pedidos','orders','Compras y entregas'],['customers','Clientes','customers','Cuentas y seguridad'],['resellers','Revendedores','resellers','Planes y depósitos'],['payments','Pagos y tasas','payments','Configuración comercial'],['centralone','Central One','centralone','Integración proveedor'],['rewards','Promociones','offers','Cupones, descuentos y primera compra'],['partnerapi','API de socios','centralone','Claves y documentación de integración'],['tickets','Soporte','customers','Solicitudes de clientes'],['reviews','Reseñas','customers','Opiniones verificadas'],['sales','Ganancias','payments','Ventas y margen estimado']];
+const GROUPS=[['overview','Inicio','overview',['overview']],['games','Catálogo','games',['games','offers','rewards']],['orders','Pedidos','orders',['orders']],['customers','Clientes','customers',['customers','tickets','reviews','resellers']],['payments','Finanzas','payments',['payments','sales']],['centralone','Integraciones','centralone',['centralone','partnerapi']]];
  const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
 function flash(message,error=false){
@@ -40,7 +40,7 @@ function phoneAlias(value){
  return (digits.startsWith('53')&&digits.length===10?'cu':'tel')+digits+'@refillshop.pages.dev';
 }
 async function request(path,options={}){
- const service=options.service==='reseller'?'rs12-reseller':options.service==='engagement'?'rs15-engagement':'rs10-api';
+ const service=options.service==='reseller'?'rs12-reseller':options.service==='engagement'?'rs15-engagement':options.service==='reviews'?'rs23-reviews':'rs10-api';
  const session=(await S.client.auth.getSession()).data.session;
  if(!session?.access_token)throw Error('Tu sesión terminó. Inicia sesión otra vez.');
  const headers={'Accept':'application/json','apikey':KEY,'Authorization':'Bearer '+session.access_token};
@@ -172,6 +172,7 @@ async function load(page=S.page){
   }
   if(page==='rewards'||page==='partnerapi'){S.cache.rewards=await request('/admin/rewards');if(current())return drawRewards();return;}
    if(page==='tickets'){S.cache.tickets=await request('/admin/tickets',{service:'engagement'});return current()?drawTickets():undefined;}
+   if(page==='reviews'){S.cache.reviews=await request('/admin',{service:'reviews'});return current()?drawReviews():undefined;}
    if(page==='sales'){S.cache.sales=await request('/admin/stats',{service:'engagement'});return current()?drawSales():undefined;}
   if(page==='centralone'){
    const [central,orderStatus,commerce]=await Promise.all([request('/admin/centralone/status'),request('/admin/centralone/orders/status'),request('/admin/commerce/settings')]);
@@ -264,6 +265,10 @@ function startAdminOrderAlerts(){
 function drawTickets(){
  const rows=S.cache.tickets?.tickets||[];
  $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Tickets de soporte</h2><small>'+rows.filter(t=>t.status==='open').length+' pendientes · últimos 100</small></div>'+ico('customers')+'</div>'+(rows.length?rows.map(t=>'<div class="record"><div style="min-width:0"><h3>'+esc(t.subject)+'</h3><small>'+date(t.created_at)+' · '+esc(t.user_id)+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(t.message)+'</p>'+(t.reply?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>Respuesta:</strong> '+esc(t.reply)+'</p>':'')+'</div><div class="row-actions">'+tag(t.status==='open'?'Pendiente':t.status==='answered'?'Respondido':'Cerrado')+'<button class="btn secondary small" data-action="reply-ticket" data-id="'+esc(t.id)+'">Responder</button></div></div>').join(''):empty('Sin tickets','Las solicitudes de tus clientes aparecerán aquí.'))+'</section>';
+}
+function drawReviews(){
+ const rows=S.cache.reviews?.reviews||[];
+ $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Reseñas por revisar</h2><small>'+rows.length+' pendientes · solo compras pagadas y completadas</small></div>'+ico('customers')+'</div>'+(rows.length?rows.map(r=>'<article class="record"><div style="min-width:0"><h3>'+esc(r.display_name)+' · '+esc(r.game_name)+'</h3><small>'+date(r.created_at)+' · '+esc(r.rating)+'/5 ★</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.comment)+'</p></div><div class="row-actions"><button class="btn secondary small" data-action="reject-review" data-id="'+esc(r.id)+'">Rechazar</button><button class="btn primary small" data-action="approve-review" data-id="'+esc(r.id)+'">Publicar</button></div></article>').join(''):empty('Sin reseñas pendientes','Cuando un cliente valore una compra, aparecerá aquí.'))+'</section>';
 }
 function drawSales(){
  const x=S.cache.sales||{};
@@ -749,6 +754,7 @@ async function runAction(action,el){
  if(action==='dls-remind')return withBusy(async()=>{if(!await modalConfirm('¿Volver a avisar al cliente para coordinar la recarga? No se realizará ningún cobro.'))return;await request('/admin/dls-request',{method:'POST',body:{id:el.dataset.id,status:'remind'}});await load('orders');flash('Aviso actualizado para el cliente.');});
  if(action==='dls-accept'||action==='dls-reject')return withBusy(async()=>{const status=action==='dls-accept'?'accepted':'rejected';if(!await modalConfirm(status==='accepted'?'¿Aceptar la solicitud DLS? Comprueba el ingreso antes de realizar la recarga.':'¿Rechazar la solicitud DLS? Si ya recibiste dinero, resuelve la devolución antes de rechazar.'))return;await request('/admin/dls-request',{method:'POST',body:{id:el.dataset.id,status}});await load('orders');flash('Solicitud DLS actualizada.');});
  if(action==='refresh')return load();
+ if(action==='approve-review'||action==='reject-review')return withBusy(async()=>{const publish=action==='approve-review';if(!await modalConfirm(publish?'¿Publicar esta reseña de una compra verificada?':'¿Rechazar esta reseña?'))return;await request('/admin/moderate',{service:'reviews',method:'POST',body:{id,status:publish?'approved':'rejected'}});await load('reviews');flash(publish?'Reseña publicada.':'Reseña rechazada.');});
  if(action==='mode-centralone'||action==='mode-manual'){S.offerTab='create';S.offerMode=action.split('-')[1];return drawOffers()}
  if(action==='save-game')return submitGameChanges();
  if(action==='reconcile-order')return withBusy(async()=>{const r=await request('/admin/reconcile-order',{method:'POST',body:{orderId:id}});flash('Estado del proveedor: '+(r.providerStatus||'desconocido')+'. Pedido: '+(r.orderStatus||'en revisión')+'.');await load('orders')});
