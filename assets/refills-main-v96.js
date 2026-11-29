@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 62356)
-Total output lines: 2110
-
 /* Refills Shop v50 — frontend, pedidos y catálogo sin datos de demostración */
 
 
@@ -1087,7 +1084,342 @@ function orders(){
 async function loadMyRewards(){if(!s.user)return;const uid=s.user.id;try{const x=await edgeRequest('rs10-api','/rewards/me',{auth:true});if(s.user?.id!==uid)return;s.rewardCoupons=x.coupons||[];s.rewardsLoaded=true;if(s.page==='perfil'&&!s.modal)render()}catch{if(s.user?.id===uid){s.rewardsLoaded=false;if(s.page==='perfil'&&!s.modal)render()}}}
 function profile(){
  const name=s.user?.name||'Mi cuenta',phone=s.user?.phone||'Sin teléfono registrado',role=s.role==='admin'?'Administrador':s.role==='reseller'?'Revendedor':'Cliente',plan=resellerHasPlan(),wallet=s.reseller?.wallet||{},initial=String(name).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'RS';
- const orders=s.orders||[],done=orders.filter(o=>o.status==='completed…12356 tokens truncated… '<div class="rs-cart-v50-empty"><span class="rs-cart-v50-empty-symbol">'+I('cart')+'</span><h3>Tu carrito está vacío</h3><p>Guarda las recargas que te interesen y revísalas cuando quieras.</p><button type="button" class="btn primary" data-action="modal-nav" data-page="recargas">Explorar catálogo</button></div>')+
+ const orders=s.orders||[],done=orders.filter(o=>o.status==='completed'&&o.paymentStatus==='paid').length,pending=orders.filter(o=>['pending','processing'].includes(o.status)).length,coupons=s.rewardCoupons||[];
+ const active=['activity','benefits','settings'].includes(s.profileTab)?s.profileTab:'activity';
+ const row=(icon,title,subtitle,attrs)=>'<button type="button" class="rs-account-link" '+attrs+'><span class="rs-account-icon">'+I(icon)+'</span><span class="rs-account-link-copy"><strong>'+esc(title)+'</strong><small>'+esc(subtitle)+'</small></span>'+I('arrow','tiny')+'</button>';
+ const section=(title,body)=>'<section class="rs-account-section"><h2>'+esc(title)+'</h2><div class="rs-account-panel">'+body+'</div></section>';
+ const walletBlock=plan?'<section class="rs-account-wallet"><div><small>MONEDERO · '+esc(s.reseller.plan)+'</small><strong>'+Number(wallet.USDT||0).toFixed(2)+' <em>USDT</em></strong><span>Saldo disponible</span></div><div class="rs-account-wallet-actions"><button class="btn primary" data-action="home-wallet-deposit">'+I('plus','tiny')+' Depositar</button><button class="btn secondary" data-action="home-wallet-movements">'+I('file','tiny')+' Movimientos</button></div></section>':section('Cuenta mayorista',row('wallet','Planes de revendedores','Accede a precios mayoristas y wallet','data-action="nav" data-page="revendedores"'));
+ let body='';
+ if(active==='activity'){
+ const recent=orders.slice(0,3),fav=s.favorites.map(itemBy).filter(Boolean);
+ body=section('Mis compras',row('file','Historial de pedidos','Consulta estados, códigos y comprobantes','data-action="nav" data-page="pedidos"')+(recent.length?'<div class="rs-account-recent">'+recent.map(o=>{const st=clientOrderStatus(o.status);return '<button type="button" class="rs-account-order" data-action="order-details" data-ref="'+esc(o.ref)+'"><span><strong>'+esc(o.gameName||'Pedido')+'</strong><small>'+esc(o.offer||o.ref||'')+'</small></span><span><b>'+esc(o.totalText||'')+'</b><small class="order-status-v4 '+st.key+'">'+esc(st.label)+'</small></span></button>'}).join('')+'</div>':'<p class="rs-account-empty">Todavía no hay pedidos recientes.</p>'))+walletBlock+section('Mis favoritos',fav.length?'<div class="rs-account-favorites">'+fav.map(minitile).join('')+'</div>':row('star','Explorar juegos','Encuentra tus recargas favoritas','data-action="nav" data-page="recargas"'));
+ }
+ if(active==='benefits'){
+ body=section('Programa de beneficios',row('star','Referidos y puntos','Consulta tus puntos y comparte tu código','data-action="open-rewards"')+row('gift','Promociones y novedades','Cupones de bienvenida y ofertas relámpago','data-action="open-promos"')+row('spark','Ranking semanal','Consulta los clientes destacados','data-action="nav" data-page="inicio"'))+section('Mis cupones',(coupons.length?coupons.map(c=>'<div class="rs-account-coupon"><span><strong>−'+esc(c.percent)+'%</strong><small>Vence '+esc(formatShopDateTime(c.expiresAt))+'</small><code>'+esc(c.code)+'</code></span><button class="btn secondary small" data-action="copy-reward" data-code="'+esc(c.code)+'">Copiar</button></div>').join(''):'<p class="rs-account-empty">'+(s.rewardsLoaded?'No tienes cupones personales disponibles.':'No se han consultado tus cupones todavía.')+'</p>')+'<button type="button" class="rs-account-refresh" data-action="refresh-rewards">Actualizar cupones</button>');
+ }
+ if(active==='settings'){
+ body=section('Datos de mi cuenta','<div class="rs-account-data"><span>Nombre</span><strong>'+esc(name)+'</strong></div><div class="rs-account-data"><span>Teléfono</span><strong>'+esc(phone)+'</strong></div><div class="rs-account-data"><span>Tipo de cuenta</span><strong>'+esc(role)+'</strong></div>')+section('Preferencias',row('bell','Notificaciones y sonidos','Personaliza los avisos de la tienda','data-action="modal" data-modal="alerts"')+row('settings','Rendimiento','Comprueba la fluidez de la web','data-action="rs-test-fps"'))+(s.role==='admin'?section('Administración','<a class="rs-account-link" href="/REFILLSHOP/admin/"><span class="rs-account-icon">'+I('shield')+'</span><span class="rs-account-link-copy"><strong>Administración</strong><small>Centro de control privado</small></span>'+I('arrow','tiny')+'</a>'):'')+'<button class="rs-account-logout" data-action="auth-logout">Cerrar sesión</button>';
+ }
+ return '<div class="rs-account-v64"><section class="rs-account-hero"><div class="rs-account-hero-top"><span>MI CUENTA</span><button type="button" aria-label="Configuración de cuenta" class="rs-account-gear" data-action="profile-tab" data-value="settings">'+I('settings')+'</button></div><div class="rs-account-identity"><div class="rs-account-avatar">'+esc(initial)+'</div><div><span class="rs-account-role">'+esc(role)+(plan?' · '+esc(s.reseller.plan):'')+'</span><h1>'+esc(name)+'</h1><small>'+esc(phone)+'</small></div></div><div class="rs-account-stats"><button data-action="nav" data-page="pedidos"><strong>'+done+'</strong><small>Entregadas</small></button><button data-action="nav" data-page="pedidos"><strong>'+pending+'</strong><small>En curso</small></button><button data-action="profile-tab" data-value="benefits"><strong>'+coupons.length+'</strong><small>Cupones</small></button></div></section><div class="rs-account-quick"><button data-action="open-rewards">'+I('star')+'<span>Mis puntos</span></button><button data-action="open-promos">'+I('gift')+'<span>Ofertas</span></button><button data-action="open-tickets">'+I('headset')+'<span>Soporte</span></button></div><nav class="rs-account-tabs" aria-label="Secciones de perfil">'+[['activity','Actividad'],['benefits','Beneficios'],['settings','Ajustes']].map(([id,label])=>'<button type="button" data-action="profile-tab" data-value="'+id+'" class="'+(active===id?'active':'')+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav><div class="rs-account-body">'+body+'</div>'+rsSocialChannels()+'<p class="rs-account-foot">REFILLS SHOP · TU CUENTA DIGITAL</p></div>';
+}
+async function rsEngage(action,button){
+ if(!s.user){toast('Inicia sesión para continuar.');return}
+ const uid=s.user.id;
+ if(button)button.disabled=true;
+ try{
+  if(action==='open-promos'){s.modal='news';s.promoData=null;modal();const [x]=await Promise.all([edgeRequest('rs15-engagement','/promos'),loadPublicChanges(true)]);if(s.user?.id===uid&&s.modal==='news'){s.promoData=x.promos||[];modal()}}
+  if(action==='open-rewards'){s.modal='engagement';s.engageData=null;modal();const x=await edgeRequest('rs15-engagement','/me');if(s.user?.id===uid&&s.modal==='engagement'){s.engageData=x;modal()}}
+  if(action==='claim-referral'){const code=String(document.getElementById('rs-referral-code')?.value||'').trim();await edgeRequest('rs15-engagement','/referral',{method:'POST',body:{code}});toast('Referido registrado.');if(s.user?.id===uid&&s.modal==='engagement')await rsEngage('open-rewards')}
+  if(action==='open-tickets'){s.modal='tickets';s.ticketData=null;modal();const x=await edgeRequest('rs15-engagement','/tickets');if(s.user?.id===uid&&s.modal==='tickets'){s.ticketData=x.tickets||[];modal()}}
+  if(action==='create-ticket'){const subject=String(document.getElementById('rs-ticket-subject')?.value||'').trim(),message=String(document.getElementById('rs-ticket-message')?.value||'').trim();if(subject.length<3||message.length<5)throw Error('Completa el asunto y el mensaje.');await edgeRequest('rs15-engagement','/tickets',{method:'POST',body:{subject,message}});toast('Solicitud enviada a soporte.');if(s.user?.id===uid&&s.modal==='tickets')await rsEngage('open-tickets')}
+ }catch(e){toast(e.message||'No se pudo consultar el servicio.');if(s.user?.id===uid&&['engagement','tickets'].includes(s.modal)){if(s.modal==='engagement'&&!s.engageData)s.engageData={error:true};if(s.modal==='tickets'&&s.ticketData===null)s.ticketData={error:true};if(action.startsWith('open-'))modal()}if(s.user?.id===uid&&s.modal==='news'&&action==='open-promos'){s.promoData={error:true};modal()}}
+ finally{if(button)button.disabled=false}
+}
+function modalTitle(title,desc=''){return `<div class="modal-title"><div><h2>${title}</h2>${desc?`<p>${desc}</p>`:''}</div><button class="xbtn" data-action="close" aria-label="Cerrar">${I('close')}</button></div>`}
+
+let rsCheckoutClockTimer=null;
+function paymentClock(expiresAt,serverNow,receivedAt=performance.now()){
+ const end=Date.parse(expiresAt),now=Date.parse(serverNow);
+ if(!Number.isFinite(end)||!Number.isFinite(now))return null;
+ return {expiresAt,deadlineMono:receivedAt+Math.max(0,end-now)};
+}
+function paymentRemaining(clock,now=performance.now()){
+ return Number.isFinite(clock?.deadlineMono)?Math.max(0,Math.ceil((clock.deadlineMono-now)/1000)):null;
+}
+function activePaymentClock(){return s.modal==='usdt-wallet-pay'?s.usdtPayment:s.checkoutSession;}
+let rsClockSync=null;
+async function syncPaymentClock(){
+ const current=activePaymentClock();if(!current?.code||!['checkout','usdt-wallet-pay'].includes(s.modal)||rsClockSync)return;
+ rsClockSync=(async()=>{
+  try{
+   const data=await edgeRequest('rs10-api','/orders/clock?code='+encodeURIComponent(current.code),{auth:true});
+   if(activePaymentClock()!==current)return;
+   const clock=paymentClock(data.expiresAt,data.serverNow);
+   if(clock)Object.assign(current,clock);
+   if(data.hashRegistered&&s.modal==='usdt-wallet-pay')current.hashRegistered=true;
+   if(['failed','rejected','refunded','completed'].includes(data.status)||data.paymentStatus==='paid')current.closed=true;
+   startCheckoutCountdown();
+  }catch(error){if(paymentRemaining(current)===null){const t=document.getElementById('rs-deadline-clock');if(t)t.textContent='Sin conexión';}}
+ })().finally(()=>{rsClockSync=null});
+ return rsClockSync;
+}
+function startCheckoutCountdown(){
+ if(rsCheckoutClockTimer){clearInterval(rsCheckoutClockTimer);rsCheckoutClockTimer=null}
+ const clock=document.getElementById('rs-deadline-clock');
+ if(!clock||s.payment==='balance'&&s.modal==='checkout')return;
+ function updateClock(){
+  const target=document.getElementById('rs-deadline-clock');
+  if(!target){clearInterval(rsCheckoutClockTimer);rsCheckoutClockTimer=null;return}
+  const current=activePaymentClock();const remaining=current?.closed?0:paymentRemaining(current);
+  if(remaining===null){target.textContent='Sincronizando…';for(const action of ['send-order','verify-usdt-payment']){const button=modalRoot.querySelector('[data-action="'+action+'"]');if(button){if(!button.disabled)button.dataset.clockBlocked="true";button.disabled=true}}return}
+  if(current?.hashRegistered&&!current.closed&&s.modal==='usdt-wallet-pay'){target.textContent='Registrado';const small=target.closest('.rs-payment-deadline')?.querySelector('small');if(small)small.textContent='El hash ya está registrado. Puedes consultar sus confirmaciones.';const button=modalRoot.querySelector('[data-action="verify-usdt-payment"]');if(button&&!button.dataset.busy)button.disabled=false;return}
+  target.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+  const panel=target.closest('.rs-payment-deadline');
+  panel?.classList.toggle('is-urgent',remaining>0&&remaining<=120);
+  panel?.classList.toggle('is-expired',remaining===0);
+  if(remaining>0){const retry=panel?.querySelector('[data-action="restart-expired-order"]');if(retry){retry.remove();const small=panel?.querySelector('small');if(small)small.textContent='Confirma el envío antes de que termine el plazo.';}for(const action of ['send-order','verify-usdt-payment']){const button=modalRoot.querySelector('[data-action="'+action+'"]');if(button&&button.dataset.clockBlocked==='true'){button.disabled=false;delete button.dataset.clockBlocked;}}}
+  if(remaining<=0){
+   for(const action of ['send-order','verify-usdt-payment']){const button=modalRoot.querySelector('[data-action="'+action+'"]');if(button){if(!button.disabled)button.dataset.clockBlocked="true";button.disabled=true}}
+   clearInterval(rsCheckoutClockTimer);rsCheckoutClockTimer=null;
+   const small=panel?.querySelector('small');if(small)small.textContent='Reserva vencida. No envíes dinero. Si ya pagaste, contacta soporte antes de repetir el pago.';if(panel&&!panel.querySelector('[data-action="restart-expired-order"]')){const retry=document.createElement('button');retry.type='button';retry.className='btn primary full';retry.dataset.action='restart-expired-order';retry.textContent='Iniciar otro pedido';panel.appendChild(retry);}
+  }
+ }
+ updateClock();const current=activePaymentClock();if(paymentRemaining(current)===null&&!current?.closed){void syncPaymentClock();return}if(rsCheckoutClockTimer===null&&!current?.closed&&paymentRemaining(current)>0)rsCheckoutClockTimer=setInterval(updateClock,1000);
+}
+async function startPaymentReservation(button){
+ const g=itemBy(s.detailId),o=g?.offers?.[s.selected],player=String(s.player||'').trim();
+ if(!s.user||!g||!o){toast('Selecciona una recarga válida.');return}
+ if(!s.salesEnabled||!o.purchasable||!o.inStock){toast('La tienda todavía no acepta compras. No transfieras dinero.');return}
+ if(o.kind!=='pin'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===player)){toast('Valida el ID antes de pagar.');return}
+ if(s.payment==='balance'){s.modal='checkout';modal();return}
+ if(['cash_cup','cash_usd'].includes(s.payment)){const quote=currentPrice(o);if(s.payment==='cash_usd'&&!cashUsdEligible(o)){toast('El pedido debe ser de al menos 10 USD.');return}let targetPayload;try{targetPayload=playerTargetData(o,true)}catch(err){toast(err.message);return}button.disabled=true;try{const key=g.id+'|'+o.id+'|'+s.payment+'|'+JSON.stringify(targetPayload);if(s.cashRequest?.key!==key)s.cashRequest={key,id:newRequestId()};const result=await edgeRequest('rs10-api','/orders',{method:'POST',auth:true,body:{gameId:g.id,offerId:o.id,clientRequestId:s.cashRequest.id,method:s.payment,playerId:player||'PIN',targetPayload,quotedAmount:quote.amount,quotedCurrency:quote.currency}});if(!result?.order?.code)throw Error('No se confirmó el pedido');s.cashRequest=null;s.cashOrder={code:result.order.code,amount:result.amount??quote.amount,currency:result.currency||quote.currency};await loadCustomerOrders();s.modal='cash-confirmed';modal()}catch(err){toast(err.message||'No se pudo registrar el pedido');button.disabled=false}return}
+ const method=s.payment==='sm'?'mobile':s.payment==='cup'?'card':s.payment==='mitransfer'?'wallet':s.payment==='usdt'?'usdt_wallet':null;
+ if(!method){toast('El método de pago no está disponible.');return}
+ const amount=Number(method==='mobile'?o.sm:method==='card'?o.card:method==='wallet'?o.cup:o.usdt);
+ const currency=method==='mobile'?'SM':method==='usdt_wallet'?'USDT':'CUP';
+ if(!Number.isFinite(amount)||amount<=0){toast('El precio no está disponible.');return}
+ let targetPayload;
+ try{targetPayload=playerTargetData(o,true)}catch(err){toast(err.message);return}
+ const requestId=newRequestId();
+ const sourcePhone=method==='mobile'?String(document.getElementById('rs-sm-source-reserve')?.value||'').trim():'';
+ if(method==='mobile'&&!/^[56][0-9]{7}$/.test(sourcePhone)){toast('Escribe los 8 dígitos de la línea que enviará el saldo.');return;}
+ if(method==='mobile'&&sourcePhone===String(s.paymentConfig.smReceiver||'').replace(/\D/g,'').slice(-8)){toast('Ese es el número receptor. Escribe el número desde el que enviarás el saldo.');return;}
+ button.disabled=true;button.textContent='Preparando pago seguro…';
+ try{
+  const result=await edgeRequest('rs10-api','/orders/start',{method:'POST',auth:true,body:{
+    gameId:g.id,offerId:o.id,clientRequestId:requestId,method,playerId:player||'PIN',
+    targetPayload,quotedAmount:amount,quotedCurrency:currency,sourcePhone,couponCode:String(document.getElementById('rs-coupon-input')?.value||'').trim().toUpperCase()
+  }});
+  if(!result?.order?.code||!result?.expiresAt)throw Error('No se confirmó el plazo de pago en el servidor.');
+  const timing=paymentClock(result.expiresAt,result.serverNow);if(!timing)throw Error('No se pudo sincronizar el plazo. No realices transferencias.');
+  s.checkoutSession={requestId,code:result.order.code,...timing,method,offerId:o.id,gameId:g.id,player,amount:Number(result.amount??amount),currency:result.currency||currency,couponCode:result.couponCode||null,sourcePhone};
+  if(method==='usdt_wallet'){
+   s.usdtPayment={code:result.order.code,amount:Number(result.payment?.amount??result.amount??amount),
+     address:result.payment?.address||s.paymentConfig.usdtAddress||'',network:'BEP-20',
+     txHash:'',message:'',...timing};
+   s.modal='usdt-wallet-pay';
+  }else{s.modal='checkout'}
+  modal();
+ }catch(err){toast(err?.message||'No se pudo reservar el pedido. No realices transferencias.');button.disabled=false;button.textContent='Confirmar y continuar al pago'}
+}
+
+function openDepositCheckout(){
+ if(s.salesEnabled!==true){toast('Tienda cerrada temporalmente. No realices pagos.');return}
+ // Select one of the configured deposit channels; all approved deposits credit USDT.
+ s.resellerDepositStage='methods';
+ s.modal='wallet';
+ modal();
+}
+
+async function copyPaymentValue(value,button){
+ const text=String(value??'').trim();if(!text){toast('No hay datos disponibles para copiar.');return}
+ let copied=false;
+ try{await navigator.clipboard.writeText(text);copied=true}catch{
+  const input=document.createElement('textarea');input.value=text;input.readOnly=true;input.style.cssText='position:fixed;left:-9999px;top:0;';document.body.appendChild(input);
+  try{input.select();input.setSelectionRange(0,text.length);copied=document.execCommand('copy')}catch{}finally{input.remove()}
+ }
+ if(!copied){toast('Mantén pulsado el dato para copiarlo.');return}
+ if(button){const old=button.textContent;button.textContent='Copiado';button.classList.add('rs-copied');clearTimeout(button.rsCopyTimer);button.rsCopyTimer=setTimeout(()=>{button.textContent=old==='Copiado'?'Copiar':old;button.classList.remove('rs-copied')},1600)}
+}
+function rsPurchaseProgress(step,failed=false){const names=['Juego','Recarga','Pago','Listo'];return '<div role="group" aria-label="Progreso de compra" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 18px">'+names.map((n,i)=>'<div style="text-align:center;min-width:0"><div style="height:4px;border-radius:8px;margin-bottom:7px;background:'+(i<step?'#24aaff':'#263d5c')+'"></div><small style="color:'+(i<step?'#76ccff':'#92a4bd')+'">'+(i<step-1?'✓ ':i===step-1?String(step)+'. ':'')+esc(failed&&i===3?'Incidencia':n)+'</small></div>').join('')+'</div>';}
+function checkoutPaymentInstructions(){
+ const method=s.payment;
+ const data=method==='cup'?{name:'Tarjeta receptora · Transfermóvil',value:s.paymentConfig.cupCard,type:'Tarjeta CUP'}:
+ method==='mitransfer'?{name:'Teléfono receptor · MiTransfer',value:s.paymentConfig.mitransferPhone,type:'Teléfono CUP'}:
+ method==='sm'?{name:'Línea que recibe saldo móvil',value:s.paymentConfig.smReceiver,type:'Saldo móvil'}:
+ method==='usdt'?{name:'Dirección USDT BEP-20',value:s.paymentConfig.usdtAddress,type:'BNB Smart Chain'}:
+ {name:'Saldo de tu cuenta Refills Shop',value:'',type:'Wallet revendedor'};
+ const explanation=method==='sm'?'Copia el número receptor y el importe exacto. Envía desde la línea que confirmaste en el paso anterior. Vuelve aquí y pulsa Ya pagué solo después de transferir.':
+ method==='cup'?'Transfiere el importe exacto a la tarjeta indicada. El número de confirmación es un dato adicional de Transfermóvil, no otra tarjeta. Adjunta el comprobante; verificaremos el ingreso antes de entregar.':
+ method==='mitransfer'?'Envía CUP a este teléfono mediante MiTransfer. Indica el número de la operación para localizarla. Se verificará la recepción antes de entregar.':
+ method==='usdt'?'Primero crearemos el pedido y luego verás esta dirección y el campo de hash. Usa solo USDT BEP-20; el servidor comprobará token, importe y confirmaciones.':
+ 'El importe se descontará del saldo de tu wallet de revendedor después de validar disponibilidad.';
+ return '<section class="rs-pay-destination" aria-label="Datos para realizar el pago">'
+  +'<div class="rs-pay-dest-head"><span>1. DATOS PARA TRANSFERIR</span><span class="rs-pay-dest-mode">'+(method==='sm'||(method==='cup'&&s.paymentConfig.transfermovilAutoEnabled)||(method==='mitransfer'&&s.paymentConfig.mitransferAutoEnabled)?'VERIFICACIÓN AUTOMÁTICA':(['cup','mitransfer'].includes(method)?'EN REVISIÓN':'VERIFICACIÓN AUTOMÁTICA'))+'</span></div>'
+  +'<div class="rs-pay-copy-card"><h3>'+esc(data.name)+'</h3>'
+  +(data.value?'<div class="rs-pay-dest-value"><code>'+esc(data.value)+'</code><button class="btn secondary small" type="button" data-action="copy-pay-recipient">'+(method==='cup'?'Copiar tarjeta':method==='usdt'?'Copiar dirección':'Copiar número')+'</button></div>':'<div class="rs-pay-dest-value rs-pay-wallet-info">Pago desde tu saldo disponible</div>')+'</div>'
+  +(method==='cup'?'<div class="rs-cup-confirm-data rs-pay-copy-card"><h3>Número de confirmación de Transfermóvil</h3>'
+     +(s.paymentConfig.cupConfirmPhone?'<div class="rs-pay-dest-value"><code>'+esc(s.paymentConfig.cupConfirmPhone)+'</code><button class="btn secondary small" type="button" data-action="copy-pay-confirmation">Copiar número</button></div>':'<p class="rs-cup-confirm-warning">El número de confirmación todavía no está disponible. Contacta soporte antes de realizar la transferencia.</p>')
+     +'</div>':'')
+  +'<p>'+esc(explanation)+'</p></section>';
+}
+function modal(){
+ if(!s.modal){modalRoot.innerHTML='';document.body.classList.remove('modal-open');return}
+ document.body.classList.add('modal-open');
+ let html='';const g=itemBy(s.detailId),o=g?.offers[s.selected]||g?.offers[0],p=o?currentPrice(o):null;
+ const total=p?{...p,amount:s.modal==='checkout'&&s.checkoutSession?Number(s.checkoutSession.amount??p.amount*s.qty):p.amount*s.qty}:null;
+ switch(s.modal){
+ case 'rs-dls-accepted':{
+ const req=s.dlsOwner===s.user?.id&&(s.dlsRequests||[]).find(x=>x.id===s.dlsPromptId&&x.status==='accepted');
+ html=modalTitle('¡Solicitud aceptada!','Dream League Soccer')+(req?'<div class="card panel"><p>El ADM ha aceptado tu solicitud del pedido.</p><p><strong>'+esc(req.offer_name)+'</strong></p><p>¿Deseas continuar con el pedido?</p><p class="helper">'+esc(rsDlsAvailability)+'</p><button class="btn primary full" data-action="rs-dls-continue">Sí, continuar</button><button class="btn secondary full" data-action="close">No, más tarde</button></div>':'<p class="helper">La solicitud ya no está disponible.</p>');break;
+ }
+ case 'rs-dls-contact':{
+ html=modalTitle('Contacto para tu recarga DLS','Recarga manual')+'<div class="card panel"><p>Cuando el administrador confirme el ingreso, se pondrá en contacto contigo para coordinar la recarga manualmente.</p><label class="sheet-label" for="rs-dls-contact-phone">Número de teléfono de contacto</label><input id="rs-dls-contact-phone" class="field" type="tel" autocomplete="tel" maxlength="16" placeholder="Ej. +5351234567" value="'+esc(s.dlsContactPhone||'')+'"><p class="helper">Escribe el número donde deseas recibir el contacto. No compartas contraseñas ni códigos de acceso. Consulta si el ADM está activo antes de realizar el pago.</p><button class="btn primary full" data-action="rs-dls-contact-submit">Ver resumen de compra</button></div>';break;
+ }
+ case 'rs-dls-summary':{
+ const game=itemBy('dreamleaguesoccer')||itemBy(s.detailId),offer=rsDlsOffers?.find(x=>x.id===rsDlsSelected),q=priceFor(offer,rsDlsPayment),amount=q?formatPriceValue(q.amount,q.currency):'Pendiente';
+ html=modalTitle('Resumen de compra')+'<aside class="card summary-panel"><div class="summary-product">'+(game?'<img src="'+photo(game)+'" alt="">':'')+'<strong>Dream League Soccer<div class="muted" style="margin-top:5px;font-weight:500">'+esc(offer?.name||'Por seleccionar')+'</div></strong></div><div class="summary-list"><div class="summary-row"><span>Destino</span><strong>'+esc(s.dlsContactPhone||'Por indicar')+'</strong></div><div class="summary-row"><span>Pago</span><strong>'+esc(PAYMENT_METHODS[rsDlsPayment].name)+'</strong></div><div class="summary-row"><span>Precio</span><strong>'+esc(amount)+'</strong></div></div><div class="divider"></div><div class="summary-row"><span>Total</span><strong class="summary-total">'+esc(amount)+'</strong></div><button class="btn primary full" style="margin-top:17px" data-action="rs-dls-confirm-summary" '+(!q?'disabled':'')+'>'+I('credit','tiny')+' Continuar con el pago</button><button class="btn ghost full" style="margin-top:9px" data-action="rs-dls-request">Cambiar teléfono</button></aside>';break;
+ }
+ case 'rs-dls-await-payment':{
+ const d=s.dlsPayData;
+ html=modalTitle('Realizar pago DLS','Recarga manual · comprobación por el administrador')+'<div class="card panel">'+(d?'<p class="helper">Consulta si el ADM está activo. Si ya pagaste, no repitas la transferencia.</p><div class="summary-row"><span>Importe exacto</span><strong class="summary-total">'+esc(formatPriceValue(d.amount,d.currency))+'</strong></div><p>'+esc(PAYMENT_METHODS[d.method]?.name||d.method)+'</p><p class="helper">'+(d.method==='usdt'?'Red BNB Smart Chain (BEP-20)':'Datos del destinatario')+'</p><div class="rs-pay-dest-value"><code style="overflow-wrap:anywhere">'+esc(d.recipient)+'</code></div>'+(d.confirmation?'<p>Número de confirmación: '+esc(d.confirmation)+'</p>':'')+'<p>Conserva el comprobante. Cuando el administrador compruebe el ingreso te contactará al teléfono indicado para coordinar la recarga.</p><button class="btn primary full" data-action="close">Entendido</button>':'<p class="helper">'+esc(s.dlsPayError||'Consultando disponibilidad…')+'</p>')+'</div>';break;
+ }
+ case 'install-guide':{
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
+  const android=/Android/i.test(navigator.userAgent);
+  const isChrome=android&&/Chrome\//.test(navigator.userAgent);
+  html=modalTitle(rsNativeVersion?'Actualizar app':'Instalar app','Refills Shop')+'<div class="card panel rs-install-help rs-app-install-panel">'+(rsAppRelease?'<a class="btn primary full" href="'+esc(rsAppRelease.url)+'" target="_blank" rel="noopener noreferrer">'+(rsNativeVersion?'Descargar actualización APK':'Descargar APK Android')+'</a>':'<p class="helper">'+(rsAppChecked?'La APK oficial firmada todavía no está disponible.':'Comprobando la versión de Android…')+'</p>')+(!rsNativeVersion?'<button class="btn secondary full" data-action="install-pwa">Instalar aplicación web</button>':'')+(rsNativeVersion?'<button class="btn secondary full" data-action="enable-native-notices">Activar notificaciones de pedidos</button>':'')+(ios?'<p>En Safari, toca Compartir y luego Añadir a pantalla de inicio.</p>':'<p>Abre el menú ⋮ de tu navegador y selecciona Instalar aplicación o Añadir a pantalla de inicio.</p>')+'<p class="helper">Si no aparece Instalar, puedes crear un acceso directo.</p></div>';
+  break;
+ }
+ case 'region-picker':{
+  const g=itemBy(s.regionPickGame),regions=gameRegionOptions(g);
+  html=modalTitle('Elige la región',g?.category==='gift'?'Selecciona la región compatible con tu tarjeta de regalo':'Selecciona la región que corresponde a tu cuenta')+
+   '<div class="rs-region-list">'+regions.map(region=>'<button type="button" class="rs-region-row" data-action="choose-region" data-id="'+esc(region.id)+'" data-region="'+esc(region.region)+'"><span><strong>'+esc(region.region)+'</strong><small>'+region.offerCount+' '+(region.offerCount===1?'oferta':'ofertas')+'</small></span><span>'+I('arrow','tiny')+'</span></button>').join('')+'</div><p class="rs-region-tip">Cada región tiene sus propias ofertas. Confirma la región antes de continuar.</p>';
+  break;
+ }
+ case 'payment-methods':
+  html=modalTitle('Cambiar método de pago','Selecciona cómo quieres pagar tu compra')+
+  paymentChoiceList();
+  break;
+ case 'cash-confirmed':{
+ const c=s.cashOrder||{};html=modalTitle('Pedido registrado','Pago en efectivo · pendiente de coordinación')+'<div class="rs-checkout-simple"><div class="rs-checkout-total"><div><span>CÓDIGO DE PEDIDO</span><strong>'+esc(c.code||'')+'</strong><button class="btn secondary full" data-action="copy-reward" data-code="'+esc(c.code||'')+'">Copiar código</button></div><div><small>Importe: '+esc(formatPriceValue(c.amount||0,c.currency||'CUP'))+'</small></div></div><p>La Habana, Guanabacoa, reparto Vía Blanca. Administración te contactará para acordar la entrega del efectivo. Conserva el código. La recarga se realiza después de confirmar el cobro.</p><button class="btn primary full" data-action="nav" data-page="pedidos">Mis pedidos</button></div>';break;
+ }
+ case 'purchase-confirm':{
+ html=modalTitle('Confirma tu recarga','Revisa los datos antes de continuar')+rsPurchaseProgress(2)+
+  '<div class="rs-purchase-confirm"><div class="rs-confirm-info"><small>JUEGO / REGIÓN</small><strong>'+esc(gameFamilyName(g||{}))+' · '+esc(o?.region||'Global')+'</strong>'
+  +'<small>PAQUETE</small><strong>'+esc(o?.title||'Recarga')+'</strong>'
+  +'<small>DESTINATARIO</small><strong>'+esc(o?.kind==='pin'?'Código digital':s.player||'Sin ID')+'</strong>'
+  +'<small>MÉTODO</small><strong>'+esc(paymentName())+'</strong>'
+  +'<small>TOTAL</small><strong class="rs-confirm-total">'+(total?formatPriceValue(total.amount,total.currency):'No disponible')+'</strong></div>'
+  + (s.payment==='sm'?'<label class="rs-coupon-label">1. ¿Desde qué número enviarás el saldo?<input id="rs-sm-source-reserve" class="field" type="tel" inputmode="numeric" maxlength="8" placeholder="8 dígitos" required></label><small class="rs-rank-note">Escribe los 8 dígitos de TU línea, sin +53. No pongas el número de Refills Shop. Usamos este dato para localizar el ingreso.</small>':'')
+  + (['balance','cash_cup','cash_usd'].includes(s.payment)?'':'<label class="rs-coupon-label">Cupón de descuento (opcional)<input id="rs-coupon-input" class="field" maxlength="40" autocomplete="off" placeholder="Introduce tu código"></label><small class="rs-rank-note">El servidor comprueba el cupón y muestra el total definitivo antes de pagar.</small>')+(['cash_cup','cash_usd'].includes(s.payment)?'<p class="rs-confirm-warning">La Habana, Guanabacoa, reparto Vía Blanca. Te contactaremos para coordinar el efectivo. Conserva el código de pedido.</p>':'<p class="rs-confirm-warning">Después de confirmar tendrás 30 minutos para registrar el envío del pago. Si no lo haces, el pedido pasará a fallido.</p>')
+  +'<button class="btn primary full" data-action="start-payment">Confirmar y continuar al pago</button><button class="btn ghost full" data-action="close">Corregir datos</button></div>';
+ break;
+}
+case 'checkout':
+  html=modalTitle('Completa tu pago',s.payment==='balance'?'Confirmación con saldo de revendedor':s.payment==='sm'?'Transfiere el saldo y confirma el envío dentro de 30 minutos':'Envía el comprobante dentro del plazo de 30 minutos')+rsPurchaseProgress(3)+
+  `<div class="rs-checkout-simple"><div class="rs-payment-deadline" ${s.payment==='balance'?'hidden':''}><span>TIEMPO RESTANTE</span><strong id="rs-deadline-clock">--:--</strong><small>${s.payment==='sm'?'Si no confirmas el envío, la solicitud vencerá automáticamente.':'Si no envías el comprobante, la solicitud vencerá automáticamente.'}</small></div>
+   <div class="rs-checkout-total"><div><span>ENVÍA EXACTAMENTE</span><strong>${total?formatPriceValue(total.amount,total.currency):'No disponible'}</strong>${total&&s.payment!=='balance'?'<button class="btn secondary small" type="button" data-action="copy-pay-amount">Copiar importe</button>':''}</div><div><small>${esc(g?.name||'Recarga')} · ${esc(o?.title||'Paquete')}</small><small>Destino: ${esc(s.player||'Según producto')}</small>${s.checkoutSession?.couponCode?'<small>Cupón aplicado: '+esc(s.checkoutSession.couponCode)+'</small>':''}</div></div>
+   <div class="rs-checkout-method"><span>${paymentVisual(s.payment)}<strong>${esc(paymentName())}</strong></span><span class="rs-payment-fixed">CONFIRMADO</span></div>
+   ${checkoutPaymentInstructions()}
+   ${Array.isArray(o?.targetSchema)&&o.targetSchema.length?'<div class="rs-checkout-confirmed"><strong>Datos de jugador guardados</strong>'+Object.entries(playerTargetData(o)).map(([key,value])=>'<span>'+esc((o.targetSchema.find(f=>f.key===key)||{}).label||key)+': <b>'+esc(value)+'</b></span>').join('')+'<small>Se tomaron de la pantalla anterior. Para cambiarlos, cierra el pago y vuelve al juego.</small></div>':''}
+   ${s.payment==='sm'?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-source-phone">2. Tu línea de origen (guardada)</label><input id="payment-source-phone" class="field" type="tel" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="8 dígitos" value="'+esc(s.checkoutSession?.sourcePhone||'')+'" '+(s.checkoutSession?.sourcePhone?'readonly':'')+' required><small>Confirma solo después de transferir el importe exacto.</small></div>':''}
+   ${s.payment==='cup'?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-proof">2. Adjunta la captura del pago</label><input id="payment-proof" class="field rs-proof-input" type="file" accept="image/png,image/jpeg,image/webp" required><small>JPG, PNG o WEBP · máximo 5 MB.</small><label class="sheet-label" for="payment-reference">Número de confirmación de la transferencia</label><input id="payment-reference" class="field" type="text" autocomplete="off" minlength="4" maxlength="80" placeholder="Código que aparece en Transfermóvil" required><small>Es obligatorio para identificar y revisar el pago.</small></div>':s.payment==='mitransfer'?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-proof">2. Adjunta la captura del pago</label><input id="payment-proof" class="field rs-proof-input" type="file" accept="image/png,image/jpeg,image/webp" required><small>JPG, PNG o WEBP · máximo 5 MB.</small><label class="sheet-label" for="payment-reference">Número de transacción (obligatorio)</label><input id="payment-reference" class="field" type="text" autocomplete="off" maxlength="80" placeholder="Código que aparece en MiTransfer" required><small>Confirmaremos que el importe llegó a la cuenta receptora.</small></div>':''}
+
+   ${['sm','cup','mitransfer'].includes(s.payment)?'<p class="helper">¿Ya transferiste antes de crear este pedido? No pagues de nuevo. Completa los datos de tu transferencia original y envía el pedido para comprobar el ingreso.</p>':''}
+   ${s.payment==='usdt'?'<div class="rs-checkout-safe">Primero registra el pedido para reservar su identificador. Después envía USDT y pega el hash en la siguiente pantalla. No transfieras antes de crear el pedido.</div>':''}
+   ${s.payment==='balance'?'<div class="rs-checkout-safe">Solo revendedores con suscripción activa y saldo suficiente pueden utilizar esta opción.</div>':''}
+   <button class="btn primary full rs-checkout-submit" data-action="send-order">${I('check','tiny')} ${s.payment==='usdt'?'Crear pedido y continuar al hash':s.payment==='balance'?'Confirmar compra con saldo':s.payment==='sm'?'Ya pagué':'Ya pagué · enviar comprobante'}</button>
+   <p class="rs-checkout-footnote">${s.payment==='usdt'?'La recarga comenzará cuando la blockchain confirme el pago.':s.payment==='balance'?'El servidor verificará tu saldo disponible.':s.payment==='sm'?'Comprobaremos que recibimos el saldo antes de entregar la recarga.':'Enviar la captura no significa que el pago esté aprobado.'}</p>
+  </div>`;
+  break;
+ case 'usdt-wallet-pay':{
+  const pay=s.usdtPayment||{};
+  html=modalTitle('Pagar con USDT BEP-20','Envía el importe exacto desde tu wallet')+rsPurchaseProgress(3)+
+   `<div class="usdt-wallet-pay-v1"><div class="rs-payment-deadline"><span>TIEMPO PARA REGISTRAR EL HASH</span><strong id="rs-deadline-clock">--:--</strong><small>El pedido vencerá si no envías el hash a tiempo.</small></div>
+    <div class="usdt-pay-order"><small>PEDIDO</small><strong>${esc(pay.code||'—')}</strong></div>
+    <div class="usdt-pay-amount"><small>IMPORTE EXACTO</small><strong>${Number(pay.amount||0).toFixed(2)} USDT</strong><button class="btn secondary small" data-action="copy-pay-amount">Copiar importe</button></div>
+    <div class="usdt-pay-network"><span>Red</span><strong>BNB Smart Chain · BEP-20</strong></div>
+    <label class="sheet-label" for="usdt-wallet-address">Wallet receptora</label><textarea id="usdt-wallet-address" class="field" rows="2" readonly>${esc(pay.address||'')}</textarea>
+    <button class="btn secondary full" data-action="copy-usdt-address">Copiar dirección</button>
+    <label class="sheet-label" for="usdt-tx-hash">Hash de la transacción</label><input id="usdt-tx-hash" class="field" inputmode="text" autocomplete="off" placeholder="0x…" value="${esc(pay.txHash||'')}">
+    <p class="helper">El servidor comprobará el token USDT auténtico, la dirección, el importe y las confirmaciones. No envíes por TRC-20, ERC-20 ni otra red.</p>
+    ${pay.message?`<div class="warn">${esc(pay.message)}</div>`:''}
+    <button class="btn primary full" data-action="verify-usdt-payment">Verificar pago automáticamente</button>
+   </div>`;
+  break;
+ }
+ case 'wallet':{
+  if(!resellerHasPlan()&&!s.resellerPortal?.membership?.activationRequired){
+   html=modalTitle('Wallet de revendedor','Activa un plan para utilizar la wallet')+
+    '<div class="empty"><p>La billetera y sus recargas están disponibles para revendedores con un plan activo.</p><button class="btn primary" data-action="modal-nav" data-page="revendedores">Ver planes</button></div>';
+   break;
+  }
+  const settings=s.resellerPortal?.paymentInstructions||{};
+  const activationRequired=!!s.resellerPortal?.membership?.activationRequired;
+  const smRate=Number(s.resellerPortal?.rates?.buySmPerUsdt||0),cupRate=Number(s.resellerPortal?.rates?.cupPerSm||0);
+  let currency=['USDT','CUP','SM'].includes(s.resellerDepositCurrency)?s.resellerDepositCurrency:'USDT';
+  const method=s.resellerDepositMethod||'USDT';
+  const options={
+   USDT:{currency:'USDT',title:'USDT · BEP-20',subtitle:'Verificación automática en BNB Smart Chain',name:'Wallet receptora · USDT BEP-20',recipient:String(settings.USDT?.address||''),network:String(settings.USDT?.network||'BEP-20'),visual:paymentVisual('usdt'),note:'Envía el importe exacto en USDT BEP-20 a esta dirección. Después pega el hash de la transacción: la web comprobará automáticamente la red, el token, el importe y las confirmaciones antes de acreditar tu wallet.'},
+   SM:{currency:'SM',title:'Saldo móvil ETECSA',subtitle:'Captura y número de origen · Revisión manual',name:'Número receptor · Saldo móvil',recipient:String(settings.SM?.destination||''),network:'SM',visual:paymentVisual('sm'),note:'Envía el saldo a la línea indicada, adjunta una captura e introduce el número desde el que realizaste la transferencia.'},
+   CARD:{currency:'CUP',title:'Tarjeta · Transfermóvil',subtitle:'Transferencia a tarjeta · Revisión manual',name:'Tarjeta receptora',recipient:String(settings.CARD?.destination||''),confirmPhone:String(settings.CARD?.confirmPhone||''),visual:paymentVisual('cup'),note:'Transfiere CUP a la tarjeta indicada y adjunta el comprobante. El abono se convierte a USDT al tipo de cambio configurado.'},
+   MITRANSFER:{currency:'CUP',title:'MiTransfer',subtitle:'Transferencia a teléfono · Revisión manual',name:'Teléfono receptor · MiTransfer',recipient:String(settings.MITRANSFER?.destination||''),visual:paymentVisual('mitransfer'),note:'Envía CUP mediante MiTransfer al teléfono indicado y adjunta el comprobante. El abono se convierte a USDT al tipo de cambio configurado.'}
+  };
+  let current=options[method];currency=current.currency;s.resellerDepositCurrency=currency;
+  if(s.resellerDepositStage==='details'&&!current.recipient)s.resellerDepositStage='methods'
+  if(s.resellerDepositStage!=='details'){
+   html=modalTitle('Depositar en wallet','Elige cómo deseas recargar tu cuenta de revendedor')+
+    '<div class="rs-checkout-simple rs-wallet-deposit-ui"><div class="rs-checkout-total"><div><span>TU SALDO DISPONIBLE</span><strong>'+
+    Number(s.reseller.wallet?.USDT||0).toFixed(2)+' <small>USDT</small></strong></div><div><small>Recarga con USDT, saldo móvil, tarjeta o MiTransfer. Todo se convierte a USDT y se acredita tras verificar el pago.</small></div></div>'+
+    '<div class="rs-wallet-stage-head"><strong>Selecciona un método de depósito</strong><small>Los datos para pagar aparecerán en el siguiente paso.</small></div>'+
+    '<div class="payment-choice-list">'+Object.entries(options).map(([code,item])=>{
+     const available=!!item.recipient;
+     return '<button type="button" class="payment-choice rs-wallet-method" data-action="wallet-select-currency" data-currency="'+code+'" '+(!available?'disabled':'')+'>'+
+       '<span class="payment-choice-icon">'+item.visual+'</span><span class="payment-choice-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(available?item.subtitle:'Método sin cuenta receptora configurada')+'</small></span><span class="payment-choice-arrow">'+I('arrow','tiny')+'</span></button>';
+    }).join('')+'</div>'+
+    '<div class="rs-wallet-review-note">Todos los depósitos se convierten y acreditan en USDT después de verificar la transferencia. No compartas datos de tu cuenta con terceros.</div></div>';
+   break;
+  }
+  const balance=Number(s.reseller.wallet?.USDT||0),minimumDeposit=currency==='USDT'?5:currency==='SM'?Math.ceil(5*smRate):Math.ceil(5*smRate*cupRate);
+  html=modalTitle('Depositar en wallet',activationRequired?'Activa Gratis con un depósito verificado':'Datos para transferir y enviar comprobante')+
+   '<div class="rs-checkout-simple rs-wallet-deposit-ui"><div class="rs-checkout-total"><div><span>IMPORTE A DEPOSITAR</span><strong id="wallet-deposit-preview">0.00 <small>'+currency+'</small></strong><small id="wallet-usdt-estimate">Saldo estimado: 0.00 USDT</small></div><div><small>Saldo actual: '+balance.toFixed(2)+' USDT</small><small>USDT: acreditación automática al confirmar la transferencia en la red.</small></div></div>'+
+   '<div class="rs-checkout-method"><span>'+current.visual+'<strong>'+esc(current.title)+'</strong></span><button type="button" class="btn ghost small" data-action="wallet-change-currency">Cambiar</button></div>'+
+   '<div class="rs-checkout-inputs rs-wallet-amount-field"><label class="sheet-label" for="wallet-amount">¿Cuánto deseas depositar? ('+currency+')</label>'+
+    '<input id="wallet-amount" class="field" type="number" inputmode="decimal" min="'+(activationRequired?minimumDeposit:(currency==='USDT'?'0.01':'1'))+'" step="'+(currency==='USDT'?'0.01':'1')+'" autocomplete="off" placeholder="'+(activationRequired?minimumDeposit.toLocaleString('es-ES'):(currency==='USDT'?'Ejemplo: 5.00':'Ejemplo: 500'))+'" required>'+
+    '<small>'+(activationRequired?'Para activar Gratis, deposita al menos '+minimumDeposit.toLocaleString('es-ES')+' '+currency+' (equivalente a 5 USDT). Se activa cuando administración apruebe el ingreso.':'Envía exactamente el importe que indicas aquí.')+'</small><input id="wallet-currency" type="hidden" value="'+currency+'"><input id="wallet-payment-method" type="hidden" value="'+method+'"></div>'+
+   '<section class="rs-pay-destination"><div class="rs-pay-dest-head"><span>DATOS PARA PAGAR</span><span class="rs-pay-dest-mode">EN REVISIÓN</span></div>'+
+    '<h3>'+esc(current.name)+'</h3>'+
+    '<div class="rs-pay-dest-value">'+(current.recipient?
+      '<code>'+esc(current.recipient)+'</code><button type="button" class="btn secondary small" data-action="wallet-copy-recipient">Copiar</button>':
+      '<span class="rs-wallet-missing">No hay datos receptores configurados. No envíes dinero.</span>')+'</div>'+
+    (currency==='USDT'?'<div class="rs-wallet-network">RED · '+esc(current.network)+'</div>':'')+
+    
+    '<p>'+esc(current.note)+'</p></section>'+
+   '<div class="rs-checkout-inputs rs-wallet-evidence">'+
+   (currency==='USDT'?'<label class="sheet-label" for="wallet-txhash">Hash de transacción (obligatorio para acreditar)</label><input id="wallet-txhash" class="field" type="text" autocomplete="off" placeholder="0x…" required><small>La acreditación se realiza automáticamente tras 40 confirmaciones en BNB Smart Chain.</small>':'')+
+   (method==='SM'?'<label class="sheet-label" for="wallet-sender">Número desde el que transferiste</label><input id="wallet-sender" class="field" type="tel" inputmode="numeric" maxlength="20" placeholder="Número de la línea emisora" required>':'')+
+   (currency==='USDT'?'':'<label class="sheet-label" for="wallet-proof">Captura del comprobante (obligatoria)</label><input id="wallet-proof" class="field rs-proof-input" type="file" accept="image/png,image/jpeg,image/webp" required><small>JPG, PNG o WEBP · tamaño máximo 5 MB.</small>')+'</div>'+
+   '<button class="btn primary full rs-checkout-submit" data-action="reseller-deposit-submit" '+(!current.recipient?'disabled':'')+'>'+
+     I('check','tiny')+' Enviar solicitud de depósito</button>'+
+   '<p class="rs-checkout-footnote">La captura o el hash no significan que el dinero ya esté acreditado. Consulta su estado en Movimientos.</p></div>';
+  break;
+ }
+ case 'reseller-deposit':
+  openDepositCheckout();return;
+ case 'reseller-ledger':
+  if(!resellerHasPlan()){html=modalTitle('Movimientos de wallet','Disponible con un plan de revendedor')+`<div class="empty"><p>Activa un plan para consultar los movimientos de tu wallet.</p><button class="btn primary" data-action="modal-nav" data-page="revendedores">Ver planes</button></div>`}
+  else{
+   const deposits=(s.resellerDeposits||[]).slice(0,15),orders=(s.resellerOrders||[]).slice(0,15);
+   html=modalTitle('Movimientos de wallet','Recargas, compras y suscripciones registradas')+
+    `<div class="section-head"><h3>Recargas</h3></div>${deposits.length?deposits.map(d=>`<div class="summary-row"><span>${esc(d.payment_method||d.method||'Recarga')} · ${esc(d.status||'pendiente')}<small style="display:block;color:var(--muted)">${formatShopDateTime(d.created_at||d.createdAt||Date.now())} · Acreditación: ${fmtMoney(d.creditedUsdt||0)} USDT</small></span><strong>${fmtMoney(d.amount)} ${esc(d.currency||'')}</strong></div>`).join(''):`<div class="reseller-v7-empty">No tienes recargas registradas.</div>`}
+    <div class="section-head"><h3>Compras mayoristas</h3></div>${orders.length?orders.map(o=>`<div class="summary-row"><span>${esc(o.game_name||o.gameName||'Compra')} · ${esc(o.code||'')}<small style="display:block;color:var(--muted)">${esc(o.status||'Pendiente')}</small></span><strong>${fmtMoney(o.wallet_amount)} ${esc(o.wallet_currency||'')}</strong></div>`).join(''):`<div class="reseller-v7-empty">No tienes compras mayoristas registradas.</div>`}`;
+  }
+  break;
+ case 'cart':{
+  const entries=s.cart.map((c,index)=>{
+   const game=itemBy(c.id);
+   const off=game?.offers?.find(o=>o.id===c.offerId)||game?.offers?.[c.offer];
+   const p=off?currentPrice(off):null;
+   return game&&off?{c,index,game,off,price:p}:null;
+  }).filter(Boolean);
+  const amountValid=entries.length>0&&entries.every(e=>e.price&&Number.isFinite(Number(e.price.amount))&&Number(e.price.amount)>=0&&e.price.currency===entries[0].price.currency);
+  const totalAmount=amountValid?entries.reduce((sum,e)=>sum+Number(e.price.amount),0):0;
+  const subtotal=amountValid?(entries[0].price.currency==='USDT'?totalAmount.toFixed(2):totalAmount.toLocaleString('es-ES',{maximumFractionDigits:2}))+' '+entries[0].price.currency:null;
+  html=modalTitle('Mi carrito','Tus productos guardados en Refills Shop')+
+  '<div class="rs-cart-v50"><div class="payment-selector">'+payPills()+'</div>'+
+   (entries.length?
+    '<div class="rs-cart-v50-head"><span>'+entries.length+' '+(entries.length===1?'producto':'productos')+'</span><span>Confirma cada recarga por separado</span></div>'+
+    '<div class="rs-cart-v50-items">'+entries.map(e=>
+     '<article class="rs-cart-v50-item">'+
+      '<img loading="lazy" decoding="async" src="'+esc(photo(e.game))+'" alt="">'+
+      '<div class="rs-cart-v50-details">'+(e.c.orderRef?'<small>'+esc(clientOrderStatus(s.orders.find(o=>o.ref===e.c.orderRef)?.status).label)+' · '+esc(e.c.orderRef)+'</small>':'')+'<strong>'+esc(e.game.name)+'</strong><span>'+esc(e.off.title||'Oferta')+'</span><small>ID: '+esc(e.c.player||'Por confirmar')+' · '+esc(e.c.region||e.off.region||'Global')+'</small><b>'+(e.price?esc(displayPrice(e.off)):'Precio no disponible')+'</b></div>'+
+      '<div class="rs-cart-v50-actions"><button type="button" class="rs-cart-v50-open" data-action="cart-pick" data-index="'+e.index+'">'+(e.c.orderRef?'Ver pedido':'Revisar')+'</button><button type="button" class="rs-cart-v50-remove" data-action="remove-cart" data-index="'+e.index+'" aria-label="Quitar '+esc(e.off.title||'oferta')+' del carrito">'+I('trash','tiny')+'</button></div>'+
+     '</article>').join('')+'</div>'+
+    '<div class="rs-cart-v50-total"><span>Subtotal orientativo<small>Se confirma antes de cada pago</small></span><strong>'+(subtotal||'Consultar precios')+'</strong></div>'+
+    '<p class="rs-cart-v50-hint">Por seguridad, cada artículo se revisa y se paga individualmente. Nunca se envían compras automáticas desde el carrito.</p>'+
+    '<button type="button" class="btn primary full rs-cart-v50-main" data-action="cart-pick" data-index="'+entries[0].index+'">Revisar primer producto '+I('arrow','tiny')+'</button>':
+    '<div class="rs-cart-v50-empty"><span class="rs-cart-v50-empty-symbol">'+I('cart')+'</span><h3>Tu carrito está vacío</h3><p>Guarda las recargas que te interesen y revísalas cuando quieras.</p><button type="button" class="btn primary" data-action="modal-nav" data-page="recargas">Explorar catálogo</button></div>')+
   '</div>';
   break;
  }
