@@ -50,7 +50,7 @@ function rsNoticeAccount(){
  rsNotice.uid=uid;
  let data={};
  try{data=JSON.parse(localStorage.getItem(rsNoticeStoreKey(uid))||'{}')||{}}catch{}
- rsNotice.items=Array.isArray(data.items)?data.items.filter(x=>x&&typeof x.title==='string'&&Number.isFinite(Number(x.ts))).slice(0,55):[];
+ rsNotice.items=Array.isArray(data.items)?data.items.filter(x=>x&&['completed','warning','payment','wallet'].includes(x.kind)&&typeof x.title==='string'&&Number.isFinite(Number(x.ts))).slice(0,55):[];
  rsNotice.seenAt=Number(data.seenAt||0);
  rsNotice.orderState=data.orderState&&typeof data.orderState==='object'?data.orderState:{};
  rsNotice.orderReady=Object.keys(rsNotice.orderState).length>0;
@@ -65,9 +65,7 @@ function rsSaveNotices(){
  }))}catch{}
 }
 function rsUnreadNotices(){
- const personal=rsNotice.items.filter(x=>Number(x.ts)>rsNotice.seenAt).length;
- const publicCount=(s.changes||[]).filter(e=>Number(e.id||0)>Number(s.changesLastSeen||0)).length;
- return personal+publicCount;
+ return rsNotice.items.filter(x=>Number(x.ts)>rsNotice.seenAt).length;
 }
 function rsMarkNoticesRead(){
  const now=Date.now();rsNotice.seenAt=now;
@@ -122,8 +120,9 @@ function rsSystemNotice(title,detail,id,kind='order'){
 }
 function rsAddNotice(kind,title,detail,sound='message'){
  if(!s.user)return;
+ // La campana y los sonidos se reservan para pagos, entregas e incidencias.
+ if(!['completed','warning','payment','wallet'].includes(kind))return;
  rsNoticeAccount();
- if(kind==='order'||kind==='payment'||kind==='membership'||kind==='store')sound='silent';
  const ts=Date.now(),id=String(ts)+'-'+(++rsNotice.sequence);
  const notice={id,kind:String(kind||'store').slice(0,30),title:String(title||'Refills Shop').slice(0,120),
   detail:String(detail||'').slice(0,230),ts};
@@ -133,7 +132,7 @@ function rsAddNotice(kind,title,detail,sound='message'){
  updateChangeBadge();
  if(s.modal==='alerts'&&document.activeElement?.tagName!=='BUTTON')modal();
  if(sound!=='silent')rsPlayNoticeSound(sound);
- if(sound!=='silent'&&['completed','warning','wallet'].includes(kind))rsSystemNotice(notice.title,notice.detail,id,kind);
+ if(sound!=='silent')rsSystemNotice(notice.title,notice.detail,id,kind);
  if(kind==='completed')toast(notice.title+' · '+notice.detail);
 }
 function rsTrackOrders(list){
@@ -154,10 +153,9 @@ function rsTrackOrders(list){
     try{window.RefillsAndroid?.orderEvent('completed')}catch{}rsAddNotice('completed','Recarga completada',game+' · Pedido '+code,'completed');shown++;if(s.page==='pedidos'&&!s.modal){s.selectedOrder=code;s.modal='order';}
    }else if(['failed','rejected','cancelled','refunded'].includes(current.status)){
     rsAddNotice('warning','Revisa tu pedido',game+' · Pedido '+code+' · '+clientOrderStatus(current.status).label,'warning');shown++;
-   }else if(current.status==='processing'){
-    try{window.RefillsAndroid?.orderEvent('processing')}catch{}rsAddNotice('order','Pedido en proceso',game+' · Pedido '+code,'silent');shown++;
    }
-  }else if(previous.payment!==current.payment&&current.payment==='paid'){
+  }
+  if(previous.payment!==current.payment&&current.payment==='paid'&&current.status!=='completed'&&shown<4){
    try{window.RefillsAndroid?.orderEvent('payment')}catch{}rsAddNotice('payment','Pago confirmado',game+' · Pedido '+code,'message');shown++;
   }
  }
@@ -187,13 +185,7 @@ function rsTrackReseller(orders=[],deposits=[],wallet=null,plan=''){
     else if(['rejected','failed'].includes(b)){rsAddNotice('warning','Depósito no aprobado','Revisa tu solicitud de depósito.','warning');shown++}
    }
   }
-  if(last.plan&&next.plan&&last.plan!==next.plan&&shown<4)rsAddNotice('membership','Plan de revendedor actualizado','Tu cuenta ahora tiene el plan '+next.plan+'.','message');
-  const grew=Object.keys(next.wallet||{}).filter(currency=>{
-   const before=Number(last.wallet?.[currency]);
-   const after=Number(next.wallet[currency]);
-   return Number.isFinite(before)&&before>=0&&Number.isFinite(after)&&after-before>.01;
-  });
-  if(grew.length&&shown===0)rsAddNotice('wallet','Saldo de la wallet actualizado','Tienes saldo nuevo en '+grew.slice(0,3).join(', ')+'.','message');
+  // Los depósitos confirmados ya generan su propio aviso; no duplicar por saldo.
  }
  rsNotice.resellerState=next;rsNotice.resellerReady=true;rsSaveNotices();
 }
@@ -232,14 +224,10 @@ async function rsRequestSystemNotices(){
  if(s.modal==='alerts')modal();
 }
 function rsNotificationModal(){
- const publicEvents=(s.changes||[]).map(e=>({
-  id:'public-'+e.id,kind:e.kind||'store',title:e.title||'Noticia de la tienda',detail:e.detail||'',
-  ts:Date.parse(e.createdAt||'')||0,category:'Tienda'
- }));
  const personal=rsNotice.items.map(n=>({...n,category:['completed','order','payment'].includes(n.kind)?'Mis pedidos':['wallet','membership'].includes(n.kind)?'Mi cuenta':'Aviso'}));
- const items=[...personal,...publicEvents].sort((a,b)=>b.ts-a.ts).slice(0,45);
+ const items=personal.sort((a,b)=>b.ts-a.ts).slice(0,45);
  const permission=typeof Notification==='undefined'?'unsupported':Notification.permission;
- return modalTitle('Notificaciones','Pedidos, pagos, revendedores y novedades de la tienda')+
+ return modalTitle('Notificaciones','Solo pagos, entregas e incidencias importantes')+
   '<section class="rs-notify-center">'+
    '<div class="rs-notify-controls">'+
     '<button type="button" class="btn secondary small" data-action="rs-notice-sound">'+I(rsNotice.soundEnabled?'bell':'settings','tiny')+' Sonidos: '+(rsNotice.soundEnabled?'Sí':'No')+'</button>'+
@@ -247,13 +235,13 @@ function rsNotificationModal(){
     '<button type="button" class="btn ghost small" data-action="rs-notice-refresh">Actualizar</button>'+
     '<button type="button" class="btn ghost small" data-action="rs-notice-smooth">'+(rsNotice.smoothMode?'Modo fluido: Sí':'Modo fluido: No')+'</button>'+
    '</div>'+
-   '<p class="rs-notify-caption">Los avisos son reales y se actualizan cuando la web está abierta. Los sonidos necesitan que hayas tocado la pantalla. No son notificaciones push con la aplicación cerrada.</p>'+
+   '<p class="rs-notify-caption">Las ofertas y novedades siguen en Inicio. Estos avisos se actualizan con la web abierta; los sonidos requieren que hayas tocado la pantalla.</p>'+
    (permission==='denied'?'<p class="rs-notify-denied">Android/Chrome bloqueó los avisos de sistema. Puedes cambiarlo desde los permisos del sitio.</p>':'')+
    (items.length?'<div class="rs-notify-items">'+items.map(n=>{
-    const isNew=n.category==='Tienda'?Number(n.id.split('-')[1])>Number(s.changesLastSeen||0):Number(n.ts)>rsNotice.seenAt;
+    const isNew=Number(n.ts)>rsNotice.seenAt;
     const link=n.category==='Mis pedidos'?'pedidos':n.category==='Mi cuenta'?'revendedores':null;
     return '<article class="rs-notify-item '+(isNew?'unread':'')+'"><div class="rs-notify-symbol">'+I(n.kind==='completed'?'check':n.kind==='warning'?'info':n.kind==='wallet'?'wallet':n.kind==='payment'?'credit':n.kind==='offer_new'?'plus':'bell','tiny')+'</div><div class="rs-notify-item-copy"><div class="rs-notify-item-top"><span>'+esc(n.category)+'</span><small>'+esc(formatShopDateTime(n.ts))+'</small></div><strong>'+esc(n.title)+'</strong><p>'+esc(n.detail)+'</p>'+(link?'<button type="button" data-action="rs-notice-open" data-page="'+link+'">Ver '+(link==='pedidos'?'pedido':'cuenta')+' '+I('arrow','tiny')+'</button>':'')+'</div></article>';
-   }).join('')+'</div>':'<div class="rs-notify-empty">'+I('bell')+'<h3>No hay avisos todavía</h3><p>Los cambios de la tienda y de tus pedidos aparecerán aquí.</p></div>')+
+   }).join('')+'</div>':'<div class="rs-notify-empty">'+I('bell')+'<h3>No hay avisos importantes</h3><p>Los pagos y el estado de tus pedidos aparecerán aquí.</p></div>')+
   '</section>';
 }
 function rsMeasureFPS(){
@@ -405,6 +393,7 @@ async function loadAccountProfile(authUser=s.authSession?.user){
  s.user={id:authUser.id,name,phone:data.profile?.phone||'',email:'',app_metadata:authUser.app_metadata||{}};
  rsNoticeAccount();
  s.role=authUser.app_metadata?.role==='refills_admin'?'admin':(s.member?'reseller':'customer');
+ if(s.role==='admin')void rsAdminStorefrontPresence();
  void loadCustomerOrders();void loadMyRewards();
  if(s.member)await loadResellerPortal(true,false);
  else{s.resellerPortal=null;s.wholesalePrices={};s.reseller={...s.reseller,plan:null,wallet:{USDT:0,CUP:0,SM:0}}}
@@ -710,9 +699,6 @@ async function loadPublicChanges(force=false){
     rsNotice.publicSeenId=newest;
     if(!s.changesLastSeen){s.changesLastSeen=newest;save('changesSeen',newest);}
    }
-  }else if(force&&s.user&&newest>rsNotice.publicSeenId){
-   const fresh=s.changes.filter(x=>Number(x.id)>rsNotice.publicSeenId);
-   const drops=fresh.filter(x=>x.kind==='price_down');if(drops.length&&!s.modal)toast(drops.length===1?'¡Bajó un precio! Revisa Ofertas y novedades.':'¡Hay '+drops.length+' bajadas de precio! Revisa las novedades.');
   }
   if(newest>rsNotice.publicSeenId){
    rsNotice.publicSeenId=newest;
@@ -779,8 +765,17 @@ function rsClearReferral(){s.pendingReferral=null;try{sessionStorage.removeItem(
 async function rsApplyReferral(){const code=s.pendingReferral;if(!code||!s.user)return '';try{await edgeRequest('rs15-engagement','/referral',{method:'POST',body:{code}});rsClearReferral();return 'Invitación registrada correctamente.'}catch(err){if([400,409].includes(err.status))rsClearReferral();return err.message||'No se pudo registrar la invitación. Puedes introducir el código desde tu perfil.'}}
 function rsStoreStatusBanner(){const a=s.storeAvailability||{},open=a.open===true,offline=a.adminOnline===false,outside=a.withinHours===false;
  const heading=!open?'Tienda cerrada temporalmente':outside?'Recargas activas · atención fuera de horario':offline?'Administrador no disponible':'Tienda abierta';
- const description=!open?'Pagos temporalmente pausados. No realices transferencias por ahora.':outside?'Puedes hacer tu pedido; la atención manual vuelve de 10 AM a 10 PM (hora de Cuba).':offline?'Sin conexión reciente con el panel de administración. Los pedidos automáticos siguen activos; la atención manual puede tardar.':'Atención: 10 AM – 10 PM · Hora de Cuba';
- const color=!open||outside||offline?'#d6a348':'#257762';return '<div class="rs-store-hours" role="status" style="grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid '+color+';border-radius:12px;background:#0b1a30;color:#e0edff;margin:12px 0"><span style="width:9px;height:9px;border-radius:50%;flex:none;background:'+(!open||outside||offline?'#ffcc62':'#42d6a0')+'"></span><div><strong style="font-size:13px">'+heading+'</strong><small style="display:block;color:#a9c0dd;font-size:11px;margin-top:3px">'+description+'</small></div></div>'}
+ const description=!open?'Pagos temporalmente pausados. No realices transferencias por ahora.':outside?'Puedes hacer tu pedido; la atención manual vuelve de 10 AM a 10 PM (hora de Cuba).':offline?'El administrador lleva más de 8 minutos sin conexión. Los pedidos automáticos siguen activos; la atención manual puede tardar.':'Atención: 10 AM – 10 PM · Hora de Cuba';
+ const color=!open||outside||offline?'#d6a348':'#257762';return '<div id="rs-store-hours" class="rs-store-hours" role="status" style="grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid '+color+';border-radius:12px;background:#0b1a30;color:#e0edff;margin:12px 0"><span style="width:9px;height:9px;border-radius:50%;flex:none;background:'+(!open||outside||offline?'#ffcc62':'#42d6a0')+'"></span><div><strong style="font-size:13px">'+heading+'</strong><small style="display:block;color:#a9c0dd;font-size:11px;margin-top:3px">'+description+'</small></div></div>'}
+async function rsAdminStorefrontPresence(){
+ if(s.role!=='admin'||!s.user||document.visibilityState!=='visible'||!navigator.onLine)return;
+ try{
+  const status=await edgeRequest('rs10-api','/admin/store-availability',{method:'POST',auth:true,body:{}});
+  if(s.role!=='admin')return;
+  s.storeAvailability=status;
+  const banner=document.getElementById('rs-store-hours');if(banner)banner.outerHTML=rsStoreStatusBanner();
+ }catch(error){console.warn('Presencia ADM:',error?.message||error)}
+}
 let rsPublicReviews=null,rsReviewsLoading=false,rsMyReviews=[];
 async function rsLoadReviews(){if(rsReviewsLoading)return;rsReviewsLoading=true;try{const data=await edgeRequest('rs23-reviews','/public',{auth:false});rsPublicReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='inicio'&&!s.modal)render()}catch{rsPublicReviews=[]}finally{rsReviewsLoading=false}}
 async function rsLoadMyReviews(){if(!s.user)return;const uid=s.user.id;try{const data=await edgeRequest('rs23-reviews','/mine',{auth:true});if(s.user?.id===uid){rsMyReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='pedidos'&&!s.modal)render()}}catch{}}
@@ -2103,7 +2098,7 @@ if(rsReadReferral())s.authMode='register';
 render();
 loadLiveCatalog();
 /* Un solo programador, sin hacer consultas ni repintar mientras la app está oculta. */
-const rsPollLast={orders:-Infinity,changes:-Infinity,catalog:-Infinity,recent:-Infinity,reseller:-Infinity};const rsPollActive=new Set();
+const rsPollLast={orders:-Infinity,changes:-Infinity,catalog:-Infinity,recent:-Infinity,reseller:-Infinity,presence:-Infinity};const rsPollActive=new Set();
 function rsUpdateCycle(force=false){
  if(document.visibilityState!=='visible')return;
  const now=performance.now();
@@ -2115,6 +2110,7 @@ function rsUpdateCycle(force=false){
   void Promise.resolve().then(work).catch(error=>console.warn('Sincronización:',error?.message||error)).finally(()=>rsPollActive.delete(key));
  };
  if(s.user){
+  if(s.role==='admin')due('presence',60000,()=>rsAdminStorefrontPresence());
   due('orders',s.modal==='order'||s.page==='pedidos'?12000:50000,()=>loadCustomerOrders());
   due('changes',90000,()=>loadPublicChanges(true));
   if(s.member)due('reseller',110000,()=>rsPollResellerEvents());
@@ -2126,7 +2122,7 @@ function rsUpdateCycle(force=false){
 }
 window.setInterval(()=>rsUpdateCycle(false),12000);
 window.setInterval(()=>{if(document.visibilityState!=='visible'||(s.page!=='pedidos'&&s.modal!=='resume-reserved'&&s.modal!=='order'))return;for(const el of document.querySelectorAll('[data-reserve-clock]')){const o=s.orders.find(x=>x.ref===el.dataset.reserveClock);if(o){const next=rsReserveTime(o);if(el.textContent!==next)el.textContent=next;}}},1000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){void syncPaymentClock();rsUpdateCycle(false)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){void syncPaymentClock();rsPollLast.presence=-Infinity;rsUpdateCycle(false)}});
 window.addEventListener('online',()=>{void syncPaymentClock();rsUpdateCycle(true)});
 
 (async function restoreRefillsAccount(){
