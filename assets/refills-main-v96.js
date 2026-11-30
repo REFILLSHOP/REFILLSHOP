@@ -25,7 +25,7 @@ const RS_NOTICE_TTL=86400000;
  }catch{}
 })();
 /* El catálogo antiguo guardado en localStorage no se reintroduce. */
-const s={page:'inicio',authMode:'login',authBusy:false,authError:'',rememberSession:(()=>{try{return localStorage.getItem('refills_shop_remember_session')!=='false'}catch{return true}})(),afterAuthPage:'inicio',authSession:null,profile:null,member:false,resellerPortal:null,resellerLoading:false,wholesalePrices:{},resellerOrders:[],resellerDeposits:[],resellerCurrency:'USDT',resellerDepositCurrency:'USDT',resellerDepositMethod:'USDT',resellerDepositStage:'methods',detailId:null,search:'',filter:'todos',offerGroup:'recargas',regionChoice:null,playerTargets:{},playerCheck:null,resellerPreview:null,resellerPreviewTier:'free',sort:'name',payment:'sm',selected:0,player:'',checkoutSession:null,qty:1,modal:null,usdtPayment:null,recentTopups:[],recentTopupsLoaded:false,changes:[],changesLoaded:false,changesLastSeen:getStored('changesSeen',0),changesLastToast:0, nickname:getStored('nickname','Invitado'),favorites:getStored('favs',[]),orders:[],cart:getStored('cart',[]),showFavs:false,selectedOrder:null, role:(window.REFILLS_SESSION&&window.REFILLS_SESSION.role)||'guest', user:(window.REFILLS_SESSION&&window.REFILLS_SESSION.user)||null,
+const s={page:'inicio',authMode:'login',authBusy:false,authError:'',rememberSession:(()=>{try{return localStorage.getItem('refills_shop_remember_session')!=='false'}catch{return true}})(),afterAuthPage:'inicio',authSession:null,profile:null,member:false,resellerPortal:null,resellerLoading:false,wholesalePrices:{},resellerOrders:[],resellerDeposits:[],resellerCurrency:'USDT',resellerDepositCurrency:'USDT',resellerDepositMethod:'USDT',resellerDepositStage:'methods',detailId:null,search:'',filter:'todos',offerGroup:'recargas',regionChoice:null,playerTargets:{},playerCheck:null,resellerPreview:null,resellerPreviewTier:'free',sort:'name',payment:'sm',selected:0,player:'',checkoutSession:null,qty:1,modal:null,usdtPayment:null,recentTopups:[],recentTopupsLoaded:false,changes:[],changesLoaded:false,changesLastSeen:getStored('changesSeen',0),changesLastToast:0, nickname:getStored('nickname','Invitado'),favorites:getStored('favs',[]),orders:[],showFavs:false,selectedOrder:null, role:(window.REFILLS_SESSION&&window.REFILLS_SESSION.role)||'guest', user:(window.REFILLS_SESSION&&window.REFILLS_SESSION.user)||null,
 rates:getStored('rates',{usdtSm:300,smCup:3,gainSM:0}), adminTab:'resumen',
 adminOrders:getStored('adminOrders',[]), reseller:getStored('reseller',{plan:null,wallet:{USDT:0,CUP:0,SM:0},ledger:[]}),
 paymentConfig:getStored('paymentConfig',{smReceiver:'',cupCard:'',cupConfirmPhone:'',usdtAddress:'',usdtEnabled:false,whatsappNumber:''}),
@@ -641,16 +641,6 @@ function paymentConfigText(){
 function saveCatalog(){/* No se permiten catálogos locales: toda publicación pasa por Supabase. */}
 
 const main=document.getElementById('app'),modalRoot=document.getElementById('modal-root');
-function updateRefillsCartDock(count=s.cart.length){
- const dock=document.getElementById('rs-cart-dock');
- if(!dock)return;
- const visible=!!s.user&&s.page!=='login'&&s.page!=='admin';
- dock.hidden=!visible;
- dock.classList.toggle('is-filled',count>0);
- dock.setAttribute('aria-label','Abrir carrito de Refills Shop, '+count+' '+(count===1?'producto':'productos'));
- const num=document.getElementById('rs-cart-dock-count');if(num)num.textContent=String(count);
- const label=document.getElementById('rs-cart-dock-label');if(label)label.textContent=count===0?'Sin productos':count===1?'1 producto':count+' productos';
-}
 function headerNav(){
  const top=document.getElementById('topnav'),bottom=document.getElementById('bottomnav');
  if(!s.user){
@@ -658,7 +648,7 @@ function headerNav(){
   if(bottom){bottom.innerHTML='';bottom.style.display='none'}
   const actions=document.querySelector('.top-actions');if(actions)actions.style.display='none';
   const access=document.getElementById('admin-mobile-access');if(access)access.classList.remove('is-visible');
-  updateChangeBadge();const count=s.cart.length,b=document.getElementById('cart-count');if(b){b.textContent=count;b.style.display=count?'grid':'none'}updateRefillsCartDock(count);
+  updateChangeBadge();
   return;
  }
  const actions=document.querySelector('.top-actions');if(actions)actions.style.display='';
@@ -674,7 +664,7 @@ function headerNav(){
   access.innerHTML=s.page==='admin'?`${I('shop')}<span>Volver a tienda</span>`:`${I('shield')}<span>Panel ADM</span>`;
   access.setAttribute('aria-label',s.page==='admin'?'Volver a la tienda':'Abrir panel de administración');
  }
- updateChangeBadge();const count=s.cart.length,b=document.getElementById('cart-count');if(b){b.textContent=count;b.style.display=count?'grid':'none'}updateRefillsCartDock(count);
+ updateChangeBadge();
 }
 function card(g){
  const fav=s.favorites.includes(g.id),o=[...(g.offers||[])].sort((a,b)=>offerAmountForSorting(a)-offerAmountForSorting(b))[0],count=g.offers?.length||0,price=o?displayPrice(o):'Sin ofertas';
@@ -1062,7 +1052,7 @@ function detail(){
  <aside class="card summary-panel"><h2>Resumen de compra</h2><div class="summary-product"><img src="${photo(g)}" alt=""><strong>${esc(g.name)}<div class="muted" style="margin-top:5px;font-weight:500">${esc(o.title)}</div></strong></div><div class="summary-list"><div class="summary-row"><span>Destino</span><strong>${esc(g.manualDls?'Solicitud de Google Play':s.player||'Por indicar')}</strong></div><div class="summary-row"><span>Pago</span><strong>${esc(paymentName())}</strong></div><div class="summary-row"><span>Precio</span><strong>${selectedPrice}</strong></div></div><div class="divider"></div><div class="summary-row"><span>Total</span><strong class="summary-total">${selectedPrice}</strong></div>
  ${!methodAvailable?`<p class="helper">${g.manualDls?'Para DLS elige saldo móvil, Transfermóvil o MiTransfer.':cashMinimum?(cashUsdRateCents()<=0?'La tasa USD efectivo todavía no está configurada.':'Elige una oferta con precio final de al menos 10 USD.'):s.payment==='balance'?(resellerHasPlan()?'Esta oferta no tiene costo de proveedor configurado para el pago con wallet.':'Activa uno de los tres planes de revendedor para usar el saldo de la web.'):'Este método todavía no está habilitado.'}</p>`:''}
  <button class="btn primary full" style="margin-top:17px" data-action="checkout" ${!methodAvailable?'disabled':''}>${I('credit','tiny')} Continuar con el pago</button>
-<button class="btn ghost full" style="margin-top:9px" data-action="add-cart" ${cashMinimum?'disabled':''}>${I('cart','tiny')} Añadir al carrito</button></aside></div>`;
+</aside></div>`;
 }
 function rsReceiptMarkup(o,ref){
  if(!o)return '<div class="card panel"><h2>Consultando pedido</h2><button class="btn secondary full" data-action="refresh-orders">Actualizar estado</button></div>';
@@ -1429,7 +1419,7 @@ case 'checkout':
    break;
   }
   const balance=Number(s.reseller.wallet?.USDT||0),minimumDeposit=currency==='USDT'?5:currency==='SM'?Math.ceil(5*smRate):Math.ceil(5*smRate*cupRate);
-  html=modalTitle('Depositar en wallet',activationRequired?'Activa Gratis con un depósito verificado':'Confirma los datos de tu transferencia')+
+  html=modalTitle('Depositar en wallet',activationRequired?'Activa Gratis con un depósito verificado':'Escribe el importe y confirma tu línea')+
    '<div class="rs-checkout-simple rs-wallet-deposit-ui"><div class="rs-checkout-total"><div><span>IMPORTE A DEPOSITAR</span><strong id="wallet-deposit-preview">0.00 <small>'+currency+'</small></strong><small id="wallet-usdt-estimate">Saldo estimado: 0.00 USDT</small></div><div><small>Saldo actual: '+balance.toFixed(2)+' USDT</small><small>USDT: acreditación automática al confirmar la transferencia en la red.</small></div></div>'+
    '<div class="rs-checkout-method"><span>'+current.visual+'<strong>'+esc(current.title)+'</strong></span><button type="button" class="btn ghost small" data-action="wallet-change-currency">Cambiar</button></div>'+
    '<div class="rs-checkout-inputs rs-wallet-amount-field"><label class="sheet-label" for="wallet-amount">¿Cuánto deseas depositar? ('+currency+')</label>'+
@@ -1445,8 +1435,8 @@ case 'checkout':
     '<p>'+esc(current.note)+'</p></section>'+
    '<div class="rs-checkout-inputs rs-wallet-evidence">'+
    (currency==='USDT'?'<label class="sheet-label" for="wallet-txhash">Hash de transacción (obligatorio para acreditar)</label><input id="wallet-txhash" class="field" type="text" autocomplete="off" placeholder="0x…" required><small>La acreditación se realiza automáticamente tras 40 confirmaciones en BNB Smart Chain.</small>':'')+
-   (method==='SM'?'<label class="sheet-label" for="wallet-sender">Número desde el que transferiste</label><input id="wallet-sender" class="field" type="tel" inputmode="numeric" maxlength="20" placeholder="Número de la línea emisora" required>':'')+
-   (currency==='USDT'?'':'<label class="sheet-label" for="wallet-reference">Número de transacción</label><input id="wallet-reference" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Código de Transfermóvil o MiTransfer" required><small>Debe coincidir con el aviso del ingreso. No necesitas subir captura.</small>')+'</div>'+
+   (method==='SM'?'<label class="sheet-label" for="wallet-sender">¿Desde qué número enviarás el saldo?</label><input id="wallet-sender" class="field" type="tel" inputmode="numeric" maxlength="8" pattern="[56][0-9]{7}" placeholder="8 dígitos, comienza por 5 o 6" required><small>Usa exactamente esta línea para transferir. No necesitas número de transacción ni captura.</small>':'')+
+   (currency==='USDT'||method==='SM'?'':'<label class="sheet-label" for="wallet-reference">Número de transacción</label><input id="wallet-reference" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Código de Transfermóvil o MiTransfer" required><small>Debe coincidir con el aviso del ingreso. No necesitas subir captura.</small>')+'</div>'+
    '<button class="btn primary full rs-checkout-submit" data-action="reseller-deposit-submit" '+(!current.recipient?'disabled':'')+'>'+
      I('check','tiny')+' Enviar solicitud de depósito</button>'+
    '<p class="rs-checkout-footnote">El depósito se acredita únicamente cuando Refills Pay verifica una transferencia única. Si no puede identificarla, seguirá pendiente de revisión en Movimientos.</p></div>';
@@ -1463,33 +1453,6 @@ case 'checkout':
     <div class="section-head"><h3>Compras mayoristas</h3></div>${orders.length?orders.map(o=>`<div class="summary-row"><span>${esc(o.game_name||o.gameName||'Compra')} · ${esc(o.code||'')}<small style="display:block;color:var(--muted)">${esc(o.status||'Pendiente')}</small></span><strong>${fmtMoney(o.wallet_amount)} ${esc(o.wallet_currency||'')}</strong></div>`).join(''):`<div class="reseller-v7-empty">No tienes compras mayoristas registradas.</div>`}`;
   }
   break;
- case 'cart':{
-  const entries=s.cart.map((c,index)=>{
-   const game=itemBy(c.id);
-   const off=game?.offers?.find(o=>o.id===c.offerId)||game?.offers?.[c.offer];
-   const p=off?currentPrice(off):null;
-   return game&&off?{c,index,game,off,price:p}:null;
-  }).filter(Boolean);
-  const amountValid=entries.length>0&&entries.every(e=>e.price&&Number.isFinite(Number(e.price.amount))&&Number(e.price.amount)>=0&&e.price.currency===entries[0].price.currency);
-  const totalAmount=amountValid?entries.reduce((sum,e)=>sum+Number(e.price.amount),0):0;
-  const subtotal=amountValid?(entries[0].price.currency==='USDT'?totalAmount.toFixed(2):totalAmount.toLocaleString('es-ES',{maximumFractionDigits:2}))+' '+entries[0].price.currency:null;
-  html=modalTitle('Mi carrito','Tus productos guardados en Refills Shop')+
-  '<div class="rs-cart-v50"><div class="payment-selector">'+payPills()+'</div>'+
-   (entries.length?
-    '<div class="rs-cart-v50-head"><span>'+entries.length+' '+(entries.length===1?'producto':'productos')+'</span><span>Confirma cada recarga por separado</span></div>'+
-    '<div class="rs-cart-v50-items">'+entries.map(e=>
-     '<article class="rs-cart-v50-item">'+
-      '<img loading="lazy" decoding="async" src="'+esc(photo(e.game))+'" alt="">'+
-      '<div class="rs-cart-v50-details">'+(e.c.orderRef?'<small>'+esc(clientOrderStatus(s.orders.find(o=>o.ref===e.c.orderRef)?.status).label)+' · '+esc(e.c.orderRef)+'</small>':'')+'<strong>'+esc(e.game.name)+'</strong><span>'+esc(e.off.title||'Oferta')+'</span><small>ID: '+esc(e.c.player||'Por confirmar')+' · '+esc(e.c.region||e.off.region||'Global')+'</small><b>'+(e.price?esc(displayPrice(e.off)):'Precio no disponible')+'</b></div>'+
-      '<div class="rs-cart-v50-actions"><button type="button" class="rs-cart-v50-open" data-action="cart-pick" data-index="'+e.index+'">'+(e.c.orderRef?'Ver pedido':'Revisar')+'</button><button type="button" class="rs-cart-v50-remove" data-action="remove-cart" data-index="'+e.index+'" aria-label="Quitar '+esc(e.off.title||'oferta')+' del carrito">'+I('trash','tiny')+'</button></div>'+
-     '</article>').join('')+'</div>'+
-    '<div class="rs-cart-v50-total"><span>Subtotal orientativo<small>Se confirma antes de cada pago</small></span><strong>'+(subtotal||'Consultar precios')+'</strong></div>'+
-    '<p class="rs-cart-v50-hint">Por seguridad, cada artículo se revisa y se paga individualmente. Nunca se envían compras automáticas desde el carrito.</p>'+
-    '<button type="button" class="btn primary full rs-cart-v50-main" data-action="cart-pick" data-index="'+entries[0].index+'">Revisar primer producto '+I('arrow','tiny')+'</button>':
-    '<div class="rs-cart-v50-empty"><span class="rs-cart-v50-empty-symbol">'+I('cart')+'</span><h3>Tu carrito está vacío</h3><p>Guarda las recargas que te interesen y revísalas cuando quieras.</p><button type="button" class="btn primary" data-action="modal-nav" data-page="recargas">Explorar catálogo</button></div>')+
-  '</div>';
-  break;
- }
  case 'alerts':html=rsNotificationModal();break;
  case 'engagement':{
  const d=s.engageData;
@@ -1646,7 +1609,7 @@ document.addEventListener('input',e=>{
 });
 function rsContextHelp(){const guides={inicio:['Cómo comprar','Abre el catálogo, selecciona tu juego, elige una oferta y un método de pago. Completa los datos del jugador y registra el pedido. Si ya transferiste, no repitas el pago.'],recargas:['Cómo elegir una recarga','Selecciona el juego y la región correcta. Comprueba el ID del jugador, el paquete y el precio antes de pagar.'],detalle:['Antes de pagar','Copia tu ID desde el perfil del juego y verifica la región. Si ya enviaste el dinero, utiliza el mismo importe y comprobante; no transfieras otra vez.'],gift:['Tarjetas y códigos','Selecciona la región compatible con tu cuenta. Después de completar la compra, consulta el código en Mis pedidos o Códigos.'],pedidos:['¿Ya pagaste?','Abre el pedido y revisa su estado. Si aún no registraste la compra, selecciona la oferta y adjunta el comprobante original. No crees otro pedido si ya tienes uno pendiente.'],perfil:['Tu cuenta','Consulta tus compras y avisos. Si necesitas ayuda con un pago, conserva el comprobante y el identificador del pedido.'],login:['Acceso a tu cuenta','Inicia sesión con tu cuenta habitual para recuperar tus pedidos. No compartas contraseñas ni códigos de acceso.'],revendedores:['Cómo empezar','Consulta los planes, deposita saldo y espera la confirmación antes de comprar. Revisa tus movimientos para evitar depósitos duplicados.']};const g=guides[s.page];if(!g)return;const el=document.createElement('details');el.className='card panel';el.style.cssText='margin:12px 0;grid-column:1/-1;min-width:0';const title=document.createElement('summary');title.style.cssText='cursor:pointer;font-weight:700';title.textContent='ⓘ '+g[0];const p=document.createElement('p');p.className='helper';p.textContent=g[1];el.append(title,p);main.append(el);}
 function rsPaymentReferenceHelp(){return '<details class="card panel" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">¿Dónde encuentro el número de transacción?</summary><p class="helper">Abre el comprobante de la transferencia ya realizada o el mensaje de confirmación. Busca el identificador de esa operación (puede aparecer como referencia, número de transacción o confirmación). Copia el valor completo, no el número de teléfono, tarjeta ni PIN.</p><div style="border:1px solid #426ca0;border-radius:10px;padding:12px;margin:8px 0"><small>Ejemplo ilustrativo · no es una captura real</small><p>Importe: 14 000 CUP</p><div style="border:2px solid #4295ff;border-radius:7px;padding:8px"><strong>Número de transacción: EJEMPLO123456</strong><br><small>↑ Copia el identificador real de tu comprobante</small></div></div><p class="helper">Para MiTransfer basta con el número de transacción. Transfermóvil puede solicitar una captura. Si ya pagaste, no vuelvas a transferir.</p></details>';}
-function render(scroll=false){rsRankStyleV76();document.body.dataset.rsPage=s.page;document.body.classList.toggle('rs-auth-screen',s.page==='login'&&!s.user);rsApplyPerformancePreference();headerNav();
+function render(scroll=false){window.rsTrackVisit?.(s.page);rsRankStyleV76();document.body.dataset.rsPage=s.page;document.body.classList.toggle('rs-auth-screen',s.page==='login'&&!s.user);rsApplyPerformancePreference();headerNav();
 if(s.page==='reseller-preview')main.innerHTML=resellerPreviewPage();
 else if(s.page==='detalle')main.innerHTML=detail();
 else if(s.page==='inicio')main.innerHTML=home();
@@ -1765,12 +1728,9 @@ case 'save-player':{const g=itemBy(s.detailId),o=g?.offers?.[s.selected],check=s
 case 'remove-player':{const selected=String(document.getElementById('rs-saved-player')?.value||'');if(!selected){toast('Elige primero el ID que quieres quitar.');break;}const rows=savedPlayerAccounts().filter(x=>!(x.gameId===s.detailId&&x.region===String(s.regionChoice||'Global')&&x.player===selected));save('players_'+s.user.id,rows);render();toast('ID eliminado de este dispositivo.');break;}
 case 'start-payment':void startPaymentReservation(b);break;
 case 'checkout':{if(itemBy(s.detailId)?.manualDls){if(!s.user){s.page='login';render(true);toast('Inicia sesión para solicitar DLS.');return;}const link=String(document.getElementById('rs-dls-google-link')?.value||s.dlsGoogleLink||'').trim();if(!rsDlsLinkFormat(link)){toast('Pega el enlace de compra de un amigo de Google Play.');return;}s.dlsGoogleLink=link;s.modal='rs-dls-contact';modal();return;}if(s.salesEnabled!==true){toast('Tienda cerrada temporalmente. No realices pagos.');return}if(s.role==='guest'){s.page='login';render(true);toast('Inicia sesión para continuar con la compra');return}const o=itemBy(s.detailId)?.offers?.[s.selected];if(s.payment==='cash_usd'&&!cashUsdEligible(o)){toast('Elige una oferta de al menos 10 USD.');return}let v=(document.getElementById('player-input')?.value||s.player||'').trim();s.player=v;if(o?.kind!=='pin'&&v.length<3){toast('Primero escribe el ID o destinatario.');document.getElementById('player-input')?.focus();return}try{playerTargetData(o,true)}catch(err){toast(err.message);return}if(o?.kind!=='pin'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===v)){toast('Valida el ID para continuar. Si el juego no permite verificarlo, no puedes iniciar el pago.');return}s.checkoutSession=null;s.modal='purchase-confirm';modal();break;}
-case 'add-cart':{let v=(document.getElementById('player-input')?.value||s.player||'').trim();s.player=v;const offer=itemBy(s.detailId)?.offers?.[s.selected];if(offer?.kind==='manual'){toast('En DLS, continúa con la solicitud individual del enlace de Google Play.');return;}if(offer?.kind!=='pin'&&v.length<3){toast('Indica el ID o destinatario');return}let targets;try{targets=playerTargetData(offer,true)}catch(err){toast(err.message);return}if(s.cart.some(c=>c.offerId===offer.id&&c.player===s.player&&JSON.stringify(c.targets||{})===JSON.stringify(targets))){toast('Esta recarga ya está en el carrito.');return}s.cart.push({id:s.detailId,offer:s.selected,offerId:offer.id,player:s.player,targets,region:offer.region||s.regionChoice||'Global'});save('cart',s.cart);headerNav();toast('Producto añadido al carrito');break;}
 case 'qty-minus':s.qty=Math.max(1,s.qty-1);modal();break;case 'qty-plus':s.qty=Math.min(20,s.qty+1);modal();break;
 
 
-case 'remove-cart':{s.cart.splice(Number(b.dataset.index),1);save('cart',s.cart);headerNav();modal();break;}
-case 'cart-first':case 'cart-pick':{const c=s.cart[Number(b.dataset.index||0)];if(!c)return;if(c.orderRef){rsOpenReceipt(c.orderRef);return;}openRegionGame(c.id,c.region||'');const game=itemBy(c.id),index=game?.offers?.findIndex(o=>o.id===c.offerId);s.selected=index>=0?index:c.offer;s.player=String(c.player||'');const offer=game?.offers?.[s.selected],offerId=c.offerId||offer?.id;if(offerId)s.playerTargets[offerId]={...(c.targets||{})};if(!offer){toast('Esta oferta guardada ya no está disponible.');render();return}s.offerGroup=offerGroup(offer);s.playerCheck=null;s.modal=null;render(true);toast(offer.kind==='pin'?'Revisa la oferta y confirma la compra.':'Revisa y valida tu ID antes de continuar al pago.');break;}
 case 'save-profile':{const name=(document.getElementById('profile-name')?.value||'').trim();if(!name){toast('Escribe un nombre');return}s.nickname=name.slice(0,32);save('nickname',s.nickname);render();toast('Nombre guardado');break;}
 case 'order-details':s.selectedOrder=b.dataset.ref;s.modal='order';modal();void loadCustomerOrders();break;
 case 'review-order':{const o=s.orders.find(x=>x.id===b.dataset.id);if(!o||o.status!=='completed'||o.paymentStatus!=='paid'){toast('Solo puedes reseñar una compra entregada y pagada.');break}s.reviewOrderId=o.id;s.modal='review-order';modal();break;}
@@ -2041,7 +2001,7 @@ if(a==='send-order'){
    }
   }
   if(!result?.ok&&!result?.order)throw Error('El servidor no confirmó el pedido.');
-  for(const c of s.cart){if(c.offerId===o.id&&c.player===s.player&&!c.orderRef)c.orderRef=String(result?.order?.code||'');}save('cart',s.cart);s.checkoutSession=null;s.modal=null;s.orderJustSent=String(result?.order?.code||'');if(s.orderJustSent)rsAddNotice('order','Pedido registrado','Solicitud '+s.orderJustSent+' recibida. Consulta su entrega en Mis pedidos.','silent');await loadCustomerOrders();if(s.payment==='balance'){navigate('pedidos');toast('Pedido de revendedor registrado. Consulta su estado en tu cuenta.');}else rsOpenReceipt(s.orderJustSent);
+s.checkoutSession=null;s.modal=null;s.orderJustSent=String(result?.order?.code||'');if(s.orderJustSent)rsAddNotice('order','Pedido registrado','Solicitud '+s.orderJustSent+' recibida. Consulta su entrega en Mis pedidos.','silent');await loadCustomerOrders();if(s.payment==='balance'){navigate('pedidos');toast('Pedido de revendedor registrado. Consulta su estado en tu cuenta.');}else rsOpenReceipt(s.orderJustSent);
  }catch(err){toast(err?.message||'No se pudo registrar la compra.');}
  finally{delete b.dataset.busy;b.disabled=false;b.textContent=s.payment==='sm'||s.payment==='mitransfer'?'Ya pagué':'Enviar solicitud de compra';}
  return;
@@ -2113,7 +2073,6 @@ async function loadLiveCatalog(silent=false){
    game.offers.push({id:String(o.id||''),title:String(o.name||'Oferta'),cup:Number(o.cup||0),card:Number(o.card||o.cup||0),sm:Number(o.sm||0),usdt:Number(o.usdt||0),kind:o.kind||'topup',region:o.region||'Global',targetSchema:Array.isArray(o.targetSchema)?o.targetSchema:[],inStock:o.inStock===true,purchasable:o.purchasable===true,bonus:''});
   }
   for(const g of grouped.values()){if(g.category==='juegos'&&g.offers.length&&g.offers.every(o=>o.kind==='pin'))g.category='gift';}
-  if(rsDlsOffers===null&&grouped.has('dreamleaguesoccer')&&s.cart.some(c=>c.id==='dreamleaguesoccer')){try{const dls=await edgeRequest('rs10-api','/dls/requests/catalog',{auth:false});rsDlsOffers=dls.offers||[];}catch{}}
   if(rsDlsOffers!==null&&grouped.has('dreamleaguesoccer'))rsDlsAttachOffers(grouped.get('dreamleaguesoccer'));
   ITEMS.splice(0,ITEMS.length,...[...grouped.values()].sort((a,b)=>Number(b.featured)-Number(a.featured)||a.sortOrder-b.sortOrder||a.name.localeCompare(b.name)));
   s.salesEnabled=data.salesEnabled===true;s.storeAvailability=data.availability||{open:s.salesEnabled};s.catalogLoading=false;
@@ -2121,7 +2080,7 @@ async function loadLiveCatalog(silent=false){
    s.rates={...s.rates,usdtSm:Number(data.config.buySmPerUsdt||s.rates.usdtSm),smCup:Number(data.config.cupPerSm||s.rates.smCup),cashUsdCupRate:Number(data.config.cashUsdCupRate||0)};
    s.paymentConfig={...s.paymentConfig,smReceiver:data.config.mobilePhone||'',cupCard:data.config.cardNumber||'',cupConfirmPhone:data.config.confirmPhone||'',mitransferPhone:data.config.walletPhone||'',mitransferEnabled:data.config.mitransferEnabled===true,mitransferAutoEnabled:data.config.mitransferAutoEnabled===true,transfermovilAutoEnabled:data.config.transfermovilAutoEnabled===true,usdtEnabled:data.config.usdtWalletEnabled===true,usdtAddress:data.config.usdtWalletAddress||'',whatsappNumber:data.config.supportWhatsapp||''};
   }
-  const validIds=new Set(ITEMS.map(g=>g.id));s.cart=s.cart.filter(c=>{if(c.id==='dreamleaguesoccer'&&rsDlsOffers===null)return true;const game=itemBy(c.id);if(!game||!validIds.has(c.id)||!game.offers.length)return false;return c.offerId?game.offers.some(o=>o.id===c.offerId):Boolean(game.offers[c.offer]);});save('cart',s.cart);
+  const validIds=new Set(ITEMS.map(g=>g.id));
   if(s.page==='detalle'&&!validIds.has(s.detailId))s.page='recargas';
   const oldScroll=silent?window.scrollY:0;
   render();if(silent)window.scrollTo(0,oldScroll);
