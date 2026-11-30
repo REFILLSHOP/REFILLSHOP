@@ -41,3 +41,20 @@
 .rs-dls-guide{max-width:100%;min-width:0}.rs-dls-guide-head{display:flex;align-items:flex-start;gap:12px}.rs-dls-guide-head .stage{flex:none}.rs-dls-guide-head h2{margin:2px 0 4px;font-size:1.16rem}.rs-dls-guide-head p{margin:0}.rs-dls-steps{list-style:none;counter-reset:dls;display:grid;gap:8px;padding:0;margin:16px 0}.rs-dls-steps li{counter-increment:dls;position:relative;padding:11px 12px 11px 48px;border:1px solid #28517e;background:linear-gradient(115deg,#0b2546,#09192f);border-radius:12px;min-width:0}.rs-dls-steps li::before{content:counter(dls);position:absolute;top:11px;left:12px;display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#2465b8;color:#fff;font-size:13px;font-weight:800}.rs-dls-steps b{display:block;font-size:13px;line-height:1.35}.rs-dls-steps span{display:block;color:#a9c2dd;font-size:12px;line-height:1.45;margin-top:4px}.rs-dls-guide .field{width:100%;min-width:0;margin-top:7px}.rs-dls-note{margin:12px 0;padding:11px 12px;border-left:3px solid #67bbef;background:#0b213d;border-radius:8px;color:#c3d9eb;font-size:12px;line-height:1.5}.rs-dls-official{display:inline-block;margin:2px 0 12px;color:#80cbff;font-size:12px}.rs-dls-guide .rs-confirm-warning{font-size:12px;line-height:1.5}
 
 .rs-ready-brand{gap:0;margin-left:-4px}
+
+/* Pasos de compra compactos y legibles para nuevos clientes. */
+.modal:has(.rs-purchase-confirm),.modal:has(.rs-checkout-simple),.modal:has(.rs-wallet-deposit-ui){background:#07172a!important;border:1px solid #254469!important}
+.rs-purchase-confirm,.rs-checkout-simple,.rs-wallet-deposit-ui{gap:10px!important}
+.rs-purchase-confirm .rs-confirm-info{display:grid;grid-template-columns:minmax(95px,.44fr) minmax(0,1fr);gap:8px 12px;padding:14px!important;background:#0b1e37;border-radius:14px}
+.rs-purchase-confirm .rs-confirm-info small,.rs-purchase-confirm .rs-confirm-info strong{margin:0!important;align-self:center;overflow-wrap:anywhere}
+.rs-purchase-confirm .rs-confirm-info small{font-size:11px;color:#a5bdd6}.rs-purchase-confirm .rs-confirm-info strong{font-size:13px}
+.rs-checkout-simple .rs-checkout-total,.rs-wallet-deposit-ui .rs-checkout-total{padding:13px!important;background:#0d2542}
+.rs-checkout-simple .rs-checkout-total strong{font-size:clamp(24px,6vw,32px)}
+.rs-checkout-simple .rs-pay-destination,.rs-wallet-deposit-ui .rs-pay-destination,.rs-checkout-simple .rs-checkout-inputs{padding:13px!important;background:#0b1d35}
+.rs-checkout-simple .rs-payment-deadline{padding:10px 13px}.rs-checkout-simple .rs-payment-deadline small{font-size:11px}
+.rs-checkout-simple .rs-checkout-method{min-height:46px;padding:9px 12px}.rs-checkout-simple .rs-checkout-footnote{font-size:11px;line-height:1.4;margin:0}
+.rs-wallet-deposit-ui .rs-pay-dest-value{flex-wrap:wrap}.rs-wallet-deposit-ui .rs-pay-dest-value code{flex:1 1 100%}
+@media(max-width:620px){.modal:has(.rs-purchase-confirm),.modal:has(.rs-checkout-simple){padding:11px 14px calc(15px + env(safe-area-inset-bottom,0px))!important;max-height:91dvh!important}.modal-title{margin-bottom:11px!important}.rs-purchase-confirm .rs-confirm-info{grid-template-columns:105px minmax(0,1fr)}}
+
+:root{--bg2:#050f21;--surface:#08172b;--surface2:#0a1a32;--surface3:#102344}
+body::before{background:radial-gradient(ellipse at 82% 10%,rgba(24,64,136,.20),transparent 44%),linear-gradient(#020714,#07172a 55%,#020714)!important}

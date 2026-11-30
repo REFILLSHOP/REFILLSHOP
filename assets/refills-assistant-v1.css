@@ -4,3 +4,5 @@
 /* El carrito queda al lado contrario del asistente, incluso en pantallas anchas. */
 #rs-cart-dock:not([hidden]){left:max(15px,calc((100vw - 780px)/2 + 15px))!important;right:auto!important}
 @media(max-width:650px){#rs-cart-dock:not([hidden]){left:12px!important;right:auto!important}}
+
+#rs-cart-dock{display:none!important}
