@@ -199,12 +199,15 @@ Deno.serve(async(req:Request)=>{
   if(!u)return respond({error:"Inicia sesión para continuar."},401,cors);
   if(action==="/portal"&&req.method==="GET"){
    const membership=await service<any>("/rest/v1/rpc/rs12_ensure_free_reseller","POST",{p_user_id:u.id});
-   const [profiles,wallets,tiers,settings,deposits]=await Promise.all([
+   const since=encodeURIComponent(new Date(Date.now()-30*86400000).toISOString());
+   const [profiles,wallets,tiers,settings,deposits,monthlyOrders,qualifyingDeposits]=await Promise.all([
     service<any[]>("/rest/v1/rs5_profiles?select=full_name,phone&user_id=eq."+u.id+"&limit=1"),
     service<any[]>("/rest/v1/rs5_wallets?select=balance_usdt,balance_cup,balance_sm&user_id=eq."+u.id+"&limit=1"),
     service<any[]>("/rest/v1/rs12_reseller_tiers?select=tier,display_name,markup_percent,price_usdt,duration_days,price_refresh,enabled&enabled=eq.true&order=sort_order.asc"),
     resellerSettings(),
-    service<any[]>("/rest/v1/rs12_reseller_wallet_deposits?select=id,currency,amount,credited_usdt,exchange_rate,payment_method,status,created_at,admin_note&user_id=eq."+u.id+"&order=created_at.desc&limit=12")
+    service<any[]>("/rest/v1/rs12_reseller_wallet_deposits?select=id,currency,amount,credited_usdt,exchange_rate,payment_method,status,created_at,admin_note&user_id=eq."+u.id+"&order=created_at.desc&limit=12"),
+    service<any[]>("/rest/v1/rs12_reseller_orders?select=total_usdt&user_id=eq."+u.id+"&status=eq.completed&created_at=gte."+since+"&limit=1000"),
+    service<any[]>("/rest/v1/rs12_reseller_wallet_deposits?select=credited_usdt&user_id=eq."+u.id+"&status=eq.approved&reviewed_at=gte."+since+"&limit=1000")
    ]);
    const m=membership||{},w=wallets[0]||{},availability=await service<any>("/rest/v1/rpc/rs18_store_availability","POST",{});
    return respond({availability,profile:profiles[0]?{fullName:profiles[0].full_name,phone:profiles[0].phone}:null,
@@ -212,6 +215,7 @@ Deno.serve(async(req:Request)=>{
      activationRequired:m.activationRequired===true,qualifyingDeposit:m.qualifyingDeposit===true,minimumDepositUsdt:5},
     wallet:{USDT:Number(w.balance_usdt||0),CUP:Number(w.balance_cup||0),SM:Number(w.balance_sm||0)},
     tiers:tiers.map(t=>({tier:t.tier,name:t.display_name,markupPercent:Number(t.markup_percent),priceUsdt:Number(t.price_usdt),days:Number(t.duration_days),refresh:t.price_refresh})),
+    qualification:{spentUsdt:monthlyOrders.reduce((sum,o)=>sum+Number(o.total_usdt||0),0),largestDepositUsdt:Math.max(0,...qualifyingDeposits.map(d=>Number(d.credited_usdt||0))),windowDays:30},
     rates:{buySmPerUsdt:Number(settings.buy_sm_per_usdt),cupPerSm:Number(settings.cup_per_sm),pricesUpdatedAt:settings.reseller_prices_updated_at||null},
     paymentInstructions:availability?.open!==true?{}:{USDT:{network:settings.reseller_usdt_network||"BEP-20",address:settings.reseller_usdt_address||BSC_RECEIVER},
      CUP:{method:"Transfermóvil",destination:settings.card_number||"",confirmPhone:settings.confirm_phone||"",network:null},
@@ -259,20 +263,12 @@ Deno.serve(async(req:Request)=>{
    });
    return respond({live:true,planTier:member[0].plan_tier,...(!partner?{markupPercent:markup}:{}),games:games.map(g=>({id:g.id,name:g.name,tag:g.category,imageUrl:g.image_url,featured:g.featured,sortOrder:g.sort_order})),offers:partner?offers.map(({providerProductId,providerCostUsdt,markupPercent,...safe})=>safe):offers},200,cors);
   }
-  if(action==="/subscribe"&&req.method==="POST"){
-   const availability=await service<any>("/rest/v1/rpc/rs18_store_availability","POST",{});if(availability?.open!==true)return respond({error:"Tienda cerrada temporalmente. Horario: 10 AM a 10 PM (Cuba). No realices pagos."},409,cors);
-   const raw=await req.text();if(raw.length>1000)return respond({error:"Solicitud demasiado grande."},413,cors);
-   const b=JSON.parse(raw||"{}"),tier=String(b.tier||""),currency=String(b.currency||"USDT").toUpperCase();if(!["level2","level3"].includes(tier))return respond({error:"Selecciona Level 2 o Level 3."},400,cors);
-   const settings=await resellerSettings();
-   const requestId=String(b.clientRequestId||"");if(!/^[0-9a-f-]{36}$/i.test(requestId))return respond({error:"Referencia de suscripción inválida."},400,cors);
-   const result=await service<any>("/rest/v1/rpc/rs12_activate_reseller_plan_v2","POST",{p_user_id:u.id,p_request_id:requestId,p_tier:tier,p_currency:currency,p_buy_sm_per_usdt:Number(settings.buy_sm_per_usdt),p_cup_per_sm:Number(settings.cup_per_sm)});
-   return respond(result,200,cors);
-  }
+  if(action==="/subscribe"&&req.method==="POST")return respond({error:"Los niveles se obtienen automáticamente por depósitos verificados o compras completadas del último mes. No se cobra una suscripción."},410,cors);
   if(action==="/wallet/crypto/create"&&req.method==="POST"){
    const availability=await service<any>("/rest/v1/rpc/rs18_store_availability","POST",{});if(availability?.open!==true)return respond({error:"Tienda cerrada temporalmente. Horario: 10 AM a 10 PM (Cuba). No realices pagos."},409,cors);
    const b=JSON.parse(await req.text()||"{}"),amount=safeNumber(b.amount,1,1000);if(amount===null||Math.round(amount*100)!==amount*100)return respond({error:"Introduce entre 1 y 1000 USDT, con dos decimales como máximo."},400,cors);
    const settings=(await service<any[]>("/rest/v1/rs5_settings?select=reseller_wallet_auto_enabled&id=eq.1"))[0];if(!settings?.reseller_wallet_auto_enabled)return respond({error:"Recargas automáticas temporalmente desactivadas."},409,cors);
-   const membership=(await service<any[]>("/rest/v1/rs5_reseller_memberships?select=expires_at&user_id=eq."+u.id+"&limit=1"))[0];if(!membership||Date.parse(membership.expires_at)<=Date.now())return respond({error:"Necesitas un plan de revendedor activo."},403,cors);
+   const membership=await service<any>("/rest/v1/rpc/rs12_ensure_free_reseller","POST",{p_user_id:u.id});if(membership?.activationRequired===true&&amount<5)return respond({error:"El primer depósito debe ser de al menos 5 USDT para activar el nivel Gratis."},400,cors);
    const id=crypto.randomUUID();const rows=await service<any[]>("/rest/v1/rs12_reseller_wallet_deposits","POST",{id,user_id:u.id,currency:"USDT",amount,credited_usdt:amount,exchange_rate:1,payment_method:"usdt_bep20",status:"pending"});return respond({ok:true,deposit:{id,amount,address:BSC_RECEIVER,network:"BEP-20",token:BSC_TOKEN,createdAt:rows[0]?.created_at}},201,cors);
   }
   if(action==="/wallet/crypto/verify"&&req.method==="POST"){
@@ -303,6 +299,7 @@ Deno.serve(async(req:Request)=>{
    if(!currentMembership?.planTier&&activationUsdtEquivalent<5)
     return respond({error:"Para activar el plan Gratis necesitas un solo depósito mínimo equivalente a 5.00 USDT. El saldo se acreditará en tu wallet después de que administración verifique el pago."},400,cors);
    const sender=String(b.senderPhone||"").replace(/\D/g,"").replace(/^53(?=[56]\d{7}$)/,"").slice(0,8),tx=String(b.txHash||"").trim().toLowerCase(),reference=String(b.paymentReference||"").trim().toUpperCase();
+   if(currency==="USDT")return respond({error:"Para USDT utiliza el depósito con verificación blockchain. Así se acreditará automáticamente al confirmar la transacción."},409,cors);
    if(currency==="SM"&&!/^[56]\d{7}$/.test(sender))return respond({error:"Indica los ocho dígitos de la línea desde la que transferiste."},400,cors);if(currency==="SM"&&sender===String(settings.mobile_phone||"").replace(/\D/g,"").slice(-8))return respond({error:"La línea emisora no puede ser la misma que recibe el saldo."},400,cors);if(currency==="CUP"&&!/^[A-Z0-9]{6,40}$/.test(reference))return respond({error:"Escribe el número de transacción de Transfermóvil o MiTransfer."},400,cors);
    if(tx&&!/^0x[0-9a-f]{64}$/.test(tx))return respond({error:"El hash USDT BEP-20 no tiene un formato válido."},400,cors);
    const id=crypto.randomUUID();

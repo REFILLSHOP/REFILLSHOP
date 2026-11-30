@@ -685,7 +685,7 @@ Deno.serve(async req=>{
     if(check?.status!=='valid'||check?.success!==true)return respond({error:'No se confirmó el ID del jugador. Corrígelo antes de continuar.'},409,cors);
    }
    let path:string|null=null;
-   if(!prepareOnly&&['card','wallet'].includes(method)){
+   if(!prepareOnly&&method==='card'){
     const receipt=String(b.receipt||''),match=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(receipt);
     if(!match)return respond({error:'Adjunta una captura JPG, PNG o WEBP del pago bancario.'},400,cors);
     let binary:string;try{binary=atob(match[2])}catch{return respond({error:'No se pudo leer el comprobante'},400,cors)}
@@ -727,7 +727,7 @@ Deno.serve(async req=>{
       if(claim?.status==='claimed'&&claim.code===code){const result=await deliverVerifiedTopup(code);const detail=await result.json().catch(()=>({}));if(result.ok)return respond({ok:true,order:{id,code,status:detail.orderStatus||'processing'},expiresAt,message:'Pago recibido. Recarga enviada al proveedor.'},200,cors);}
      }catch(err){console.warn('CUP post-submit reconciliation',String(err).slice(0,120));}
     }
-    return respond({ok:true,order:{id,code,status:'pending'},expiresAt,message:method==='mobile'?'Envío de saldo notificado, pendiente de comprobar el ingreso.':'Captura recibida, el ingreso está pendiente de comprobación.'},200,cors);
+    return respond({ok:true,order:{id,code,status:'pending'},expiresAt,message:method==='mobile'?'Envío de saldo notificado, pendiente de comprobar el ingreso.':method==='wallet'?'Número de transacción recibido. Refills Pay comprobará el ingreso.':'Captura recibida, el ingreso está pendiente de comprobación.'},200,cors);
    }
    const saved=await fetch(SB+'/rest/v1/rs5_orders',{method:'POST',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
    const inserted=await saved.json().catch(()=>[]);
@@ -831,16 +831,25 @@ Deno.serve(async req=>{
      service<any[]>('/rest/v1/rs5_registration_reviews?select=user_id,status&limit=1000')]);
     return respond({counts:{games:g.length,offers:o.length,orders:orders.length,pending:orders.filter(x=>x.status==='pending').length,profiles:p.length,newRegistrations:reviews.filter(x=>x.status==='pending').length},integration:{supabase:true,centralCatalog:false,centralPurchases:false,googleConfigured:false}},200,cors);
    }
+   if(action==='/admin/wallet-adjust'&&req.method==='POST'){
+    const raw=await req.text();if(raw.length>900)return respond({error:'Solicitud demasiado larga'},413,cors);
+    let b:any;try{b=JSON.parse(raw||'{}')}catch{return respond({error:'Solicitud inválida'},400,cors)}
+    const uid=String(b.userId||''),requestId=String(b.requestId||''),currency=String(b.currency||'').toUpperCase(),delta=Number(b.delta),reason=String(b.reason||'').trim();
+    if(!coUuid(uid)||!coUuid(requestId)||!['USDT','CUP','SM'].includes(currency)||!Number.isFinite(delta)||delta===0||Math.abs(delta)>10000||Math.round(delta*100)!==delta*100||reason.length<5||reason.length>200)
+     return respond({error:'Indica cuenta, moneda, importe de hasta 10.000 y motivo de 5 a 200 caracteres.'},400,cors);
+    const result=await service<any>('/rest/v1/rpc/rs26_admin_adjust_wallet','POST',{p_user_id:uid,p_admin_id:adminUser.id,p_currency:currency,p_delta:delta,p_reason:reason,p_request_id:requestId});
+    return respond(result,200,cors);
+   }
    if(action==='/admin/customers'&&req.method==='GET'){
     const [profiles,reviews,wallets,plans,orders]=await Promise.all([
      service<any[]>('/rest/v1/rs5_profiles?select=user_id,full_name,phone,created_at&order=created_at.desc&limit=1000'),
      service<any[]>('/rest/v1/rs5_registration_reviews?select=user_id,status,channel,created_at&limit=1000'),
-     service<any[]>('/rest/v1/rs5_wallets?select=user_id,balance_usdt&limit=1000'),
+     service<any[]>('/rest/v1/rs5_wallets?select=user_id,balance_usdt,balance_cup,balance_sm&limit=1000'),
      service<any[]>('/rest/v1/rs5_reseller_memberships?select=user_id,expires_at&limit=1000'),
      service<any[]>('/rest/v1/rs5_orders?select=user_id,id&limit=1000')]);
     const rm=new Map(reviews.map(x=>[x.user_id,x]));const wm=new Map(wallets.map(x=>[x.user_id,x]));const mm=new Map(plans.map(x=>[x.user_id,x]));const counts=new Map<string,number>();
     for(const x of orders)counts.set(x.user_id,(counts.get(x.user_id)||0)+1);
-    const clients=profiles.map(p=>({id:p.user_id,name:p.full_name,phone:p.phone,email:null,createdAt:p.created_at,provider:'phone_password',balanceUsdt:Number(wm.get(p.user_id)?.balance_usdt||0),resellerUntil:mm.get(p.user_id)?.expires_at||null,orders:counts.get(p.user_id)||0,reviewStatus:rm.get(p.user_id)?.status||'pending',reviewChannel:rm.get(p.user_id)?.channel||null,phoneVerified:false}));
+    const clients=profiles.map(p=>({id:p.user_id,name:p.full_name,phone:p.phone,email:null,createdAt:p.created_at,provider:'phone_password',balanceUsdt:Number(wm.get(p.user_id)?.balance_usdt||0),balanceCup:Number(wm.get(p.user_id)?.balance_cup||0),balanceSm:Number(wm.get(p.user_id)?.balance_sm||0),resellerUntil:mm.get(p.user_id)?.expires_at||null,orders:counts.get(p.user_id)||0,reviewStatus:rm.get(p.user_id)?.status||'pending',reviewChannel:rm.get(p.user_id)?.channel||null,phoneVerified:false}));
     return respond({clients,limited:clients.length>=1000},200,cors);
    }
 
