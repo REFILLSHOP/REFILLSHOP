@@ -353,7 +353,7 @@ async function validAuthSession(){
  return session;
 }
 async function edgeRequest(service,path,{method='GET',body,auth=true}={}){
- const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews'})[service];
+ const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews','rs28-assistant':RS_SUPABASE_URL+'/functions/v1/rs28-assistant'})[service];
  if(!base)throw Error('Servicio de Refills Shop no reconocido.');
  const headers={apikey:RS_SUPABASE_KEY,Accept:'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
@@ -947,7 +947,10 @@ function savedPlayerAccounts(){
 }
 function savedPlayerPicker(g){
  const rows=savedPlayerAccounts().filter(x=>x.gameId===g.id&&x.region===String(s.regionChoice||'Global'));
- return rows.length?'<label class="rs-saved-player-picker">Mis cuentas guardadas<select id="rs-saved-player" class="field"><option value="">Elegir cuenta…</option>'+rows.map(x=>'<option value="'+esc(x.player)+'">'+esc((x.name?x.name+' · ':'')+x.player)+'</option>').join('')+'</select></label>':'';
+ return rows.length?'<div class="rs-saved-player-picker"><label for="rs-saved-player">Mis cuentas guardadas</label><div class="rs-saved-player-actions"><select id="rs-saved-player" class="field"><option value="">Elegir cuenta…</option>'+rows.map(x=>'<option value="'+esc(x.player)+'">'+esc((x.name?x.name+' · ':'')+x.player)+'</option>').join('')+'</select><button class="btn ghost small" data-action="remove-player" type="button">Quitar ID</button></div><small>Guardadas en este dispositivo.</small></div>':'';
+}
+function rsPendingDuplicate(gameId,offerId,player){
+ return (s.orders||[]).find(x=>x.gameId===gameId&&x.offerId===offerId&&String(x.player||'').trim()===String(player||'').trim()&&x.paymentStatus!=='refunded'&&['pending','processing','uploading'].includes(String(x.status||'').toLowerCase()));
 }
 function playerVerificationCard(offer){
  const check=s.playerCheck;
@@ -1117,9 +1120,10 @@ function orders(){
     '<div class="rs-orders-compact-list">'+shown.map(o=>{
      if(o._dls){const labels={pending:'Revisión del enlace',accepted:o.payment_status==='paid'?'Pago confirmado · entrega pendiente':'Esperando transferencia',rejected:'Solicitud rechazada',completed:'Completada'},status=o.status==='rejected'?'failed':o.status==='completed'?'complete':o.status==='accepted'?'processing':'pending';return '<article class="card rs-order-compact-card"><div class="rs-order-compact-top"><div><small>#'+esc(String(o.id||'').slice(0,8))+' · '+esc(formatShopDateTime(o.created_at))+'</small><h2>Dream League Soccer</h2></div><span class="order-status-v4 '+status+'">'+esc(labels[o.status]||o.status)+'</span></div><p class="rs-order-compact-package">'+esc(o.offer_name||'Oferta DLS')+'</p><div class="rs-order-compact-bottom"><strong>'+esc(formatPriceValue(o.amount,o.currency))+'</strong><div>'+(o.status==='accepted'?'<button class="btn secondary small" data-action="rs-dls-open" data-id="'+esc(o.id)+'">'+(o.payment_status==='paid'?'Ver estado':'Ver pago')+'</button>':'')+(o.status!=='accepted'?'<button class="btn secondary small" data-action="rs-dls-details" data-id="'+esc(o.id)+'">Ver pedido</button>':'')+(['pending','accepted'].includes(o.status)?'<button class="btn ghost small" data-action="rs-dls-replace" data-id="'+esc(o.id)+'">Cambiar enlace</button>':'')+'</div></div></article>'}
      const st=clientOrderStatus(o.status),total=o.totalText||fmtMoney(o.total)+' '+(o.currency||'CUP');
-     return '<article class="card rs-order-compact-card"><div class="rs-order-compact-top"><div><small>#'+esc(o.ref||'—')+' · '+esc(o.date||'')+'</small><h2>'+esc(o.gameName||'Compra digital')+'</h2></div><span class="order-status-v4 '+st.key+'">'+esc(st.label)+'</span></div>'+
+     const paymentStage=o.paymentStatus==='paid'?'Pago detectado':o.paymentStatus==='refunded'?'Reembolsado':st.key==='complete'?'Pago confirmado':st.key==='rejected'?'Requiere atención':'Esperando pago';
+     return '<article class="card rs-order-compact-card"><div class="rs-order-compact-top"><div><small>#'+esc(o.ref||'—')+' · '+esc(o.date||'')+'</small><h2>'+esc(o.gameName||'Compra digital')+'</h2></div><span class="order-status-v4 '+st.key+'">'+esc(st.label)+'</span></div><p class="rs-order-live" aria-label="Estado del pago">'+esc(paymentStage)+(o.paymentStatus==='paid'&&st.key!=='complete'?' · Recarga en proceso':'')+'</p>'+
       '<p class="rs-order-compact-package">'+esc(o.offer||'Oferta')+'</p>'+rsReserveActions(o)+
-      '<div class="rs-order-compact-bottom"><strong>'+esc(total)+'</strong><div><button class="btn secondary small" data-action="order-details" data-ref="'+esc(o.ref)+'">Ver pedido</button>'+(st.key==='complete'&&o.paymentStatus==='paid'?(rsMyReviews.some(r=>r.order_id===o.id)?'<small class="rs-reviewed-label">Reseña enviada</small>':'<button class="btn ghost small" data-action="review-order" data-id="'+esc(o.id)+'">Valorar</button>'):'')+'</div></div></article>';
+      '<div class="rs-order-compact-bottom"><strong>'+esc(total)+'</strong><div><button class="btn secondary small" data-action="order-details" data-ref="'+esc(o.ref)+'">Ver pedido</button><button class="btn ghost small" data-action="repeat-order" data-ref="'+esc(o.ref)+'">Repetir recarga</button>'+(st.key==='complete'&&o.paymentStatus==='paid'?(rsMyReviews.some(r=>r.order_id===o.id)?'<small class="rs-reviewed-label">Reseña enviada</small>':'<button class="btn ghost small" data-action="review-order" data-id="'+esc(o.id)+'">Valorar</button>'):'')+'</div></div></article>';
     }).join('')+'</div>')+
   '<p class="rs-order-help">Los pedidos con Central One se comprueban automáticamente. Un pago confirmado no significa que el paquete ya esté entregado.</p></div>';
 }
@@ -1212,6 +1216,9 @@ async function startPaymentReservation(button){
  const g=itemBy(s.detailId),o=g?.offers?.[s.selected],player=String(s.player||'').trim();
  if(!s.user||!g||!o){toast('Selecciona una recarga válida.');return}
  if(!s.salesEnabled||!o.purchasable||!o.inStock){toast('La tienda todavía no acepta compras. No transfieras dinero.');return}
+ await loadCustomerOrders();
+ const duplicate=rsPendingDuplicate(g.id,o.id,player);
+ if(duplicate&&!document.getElementById('rs-duplicate-confirm')?.checked){toast('Ya existe un pedido similar. Revísalo o confirma que quieres otro.');modal();return}
  if(o.kind!=='pin'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===player)){toast('Valida el ID antes de pagar.');return}
  if(s.payment==='balance'){s.modal='checkout';modal();return}
  if(['cash_cup','cash_usd'].includes(s.payment)){const quote=currentPrice(o);if(s.payment==='cash_usd'&&!cashUsdEligible(o)){toast('El pedido debe ser de al menos 10 USD.');return}let targetPayload;try{targetPayload=playerTargetData(o,true)}catch(err){toast(err.message);return}button.disabled=true;try{const key=g.id+'|'+o.id+'|'+s.payment+'|'+JSON.stringify(targetPayload);if(s.cashRequest?.key!==key)s.cashRequest={key,id:newRequestId()};const result=await edgeRequest('rs10-api','/orders',{method:'POST',auth:true,body:{gameId:g.id,offerId:o.id,clientRequestId:s.cashRequest.id,method:s.payment,playerId:player||'PIN',targetPayload,quotedAmount:quote.amount,quotedCurrency:quote.currency}});if(!result?.order?.code)throw Error('No se confirmó el pedido');s.cashRequest=null;s.cashOrder={code:result.order.code,amount:result.amount??quote.amount,currency:result.currency||quote.currency};await loadCustomerOrders();s.modal='cash-confirmed';modal()}catch(err){toast(err.message||'No se pudo registrar el pedido');button.disabled=false}return}
@@ -1343,6 +1350,7 @@ function modal(){
  const c=s.cashOrder||{};html=modalTitle('Pedido registrado','Pago en efectivo · pendiente de coordinación')+'<div class="rs-checkout-simple"><div class="rs-checkout-total"><div><span>CÓDIGO DE PEDIDO</span><strong>'+esc(c.code||'')+'</strong><button class="btn secondary full" data-action="copy-reward" data-code="'+esc(c.code||'')+'">Copiar código</button></div><div><small>Importe: '+esc(formatPriceValue(c.amount||0,c.currency||'CUP'))+'</small></div></div><p>La Habana, Guanabacoa, reparto Vía Blanca. Administración te contactará para acordar la entrega del efectivo. Conserva el código. La recarga se realiza después de confirmar el cobro.</p><button class="btn primary full" data-action="nav" data-page="pedidos">Mis pedidos</button></div>';break;
  }
  case 'purchase-confirm':{
+ const duplicate=rsPendingDuplicate(g?.id,o?.id,s.player);
  html=modalTitle('Confirma tu recarga','Revisa los datos antes de continuar')+rsPurchaseProgress(2)+
   '<div class="rs-purchase-confirm"><div class="rs-confirm-info"><small>JUEGO / REGIÓN</small><strong>'+esc(gameFamilyName(g||{}))+' · '+esc(o?.region||'Global')+'</strong>'
   +'<small>PAQUETE</small><strong>'+esc(o?.title||'Recarga')+'</strong>'
@@ -1351,6 +1359,7 @@ function modal(){
   +'<small>TOTAL</small><strong class="rs-confirm-total">'+(total?formatPriceValue(total.amount,total.currency):'No disponible')+'</strong></div>'
   + (s.payment==='sm'?'<label class="rs-coupon-label">1. ¿Desde qué número enviarás el saldo?<input id="rs-sm-source-reserve" class="field" type="tel" inputmode="numeric" maxlength="8" placeholder="8 dígitos" required></label><small class="rs-rank-note">Escribe los 8 dígitos de TU línea, sin +53. No pongas el número de Refills Shop. Usamos este dato para localizar el ingreso.</small>':'')
   + (['balance','cash_cup','cash_usd'].includes(s.payment)?'':'<label class="rs-coupon-label">Cupón de descuento (opcional)<input id="rs-coupon-input" class="field" maxlength="40" autocomplete="off" placeholder="Introduce tu código"></label><small class="rs-rank-note">El servidor comprueba el cupón y muestra el total definitivo antes de pagar.</small>')+(['cash_cup','cash_usd'].includes(s.payment)?'<p class="rs-confirm-warning">La Habana, Guanabacoa, reparto Vía Blanca. Te contactaremos para coordinar el efectivo. Conserva el código de pedido.</p>':'<p class="rs-confirm-warning">Después de confirmar tendrás 30 minutos para registrar el envío del pago. Si no lo haces, el pedido pasará a fallido.</p>')
+  +(duplicate?'<div class="rs-duplicate-warning" role="alert"><strong>Ya tienes una recarga igual en proceso</strong><p>Pedido '+esc(duplicate.ref)+'. Revisa su estado para no pagar dos veces.</p><button type="button" class="btn secondary small" data-action="order-details" data-ref="'+esc(duplicate.ref)+'">Ver pedido anterior</button><label><input id="rs-duplicate-confirm" type="checkbox"> Necesito crear otra recarga igual</label></div>':'')
   +'<button class="btn primary full" data-action="start-payment">Confirmar y continuar al pago</button><button class="btn ghost full" data-action="close">Corregir datos</button></div>';
  break;
 }
@@ -1753,6 +1762,7 @@ case 'offer-group':{const id=b.dataset.value,g=itemBy(s.detailId);if(!OFFER_TABS
 case 'select-offer':{let pos=window.scrollY;s.selected=Number(b.dataset.index);s.playerCheck=null;rsPlayerVerifyGeneration++;render();window.scrollTo(0,pos);queuePlayerVerification();break;}
 case 'verify-player':{rsPlayerVerifyGeneration++;if(rsPlayerVerifyDebounce){clearTimeout(rsPlayerVerifyDebounce);rsPlayerVerifyDebounce=null}void verifyPlayerIdentity();break;}
 case 'save-player':{const g=itemBy(s.detailId),o=g?.offers?.[s.selected],check=s.playerCheck;if(!s.user||!g||!o||check?.status!=='valid'||check.offerId!==o.id||check.player!==s.player){toast('Verifica la cuenta antes de guardarla.');break}const row={gameId:g.id,region:String(s.regionChoice||'Global'),player:s.player,name:check.name||''},rows=savedPlayerAccounts().filter(x=>!(x.gameId===row.gameId&&x.region===row.region&&x.player===row.player));save('players_'+s.user.id,[row,...rows].slice(0,20));render();toast('ID guardado en este dispositivo.');break;}
+case 'remove-player':{const selected=String(document.getElementById('rs-saved-player')?.value||'');if(!selected){toast('Elige primero el ID que quieres quitar.');break;}const rows=savedPlayerAccounts().filter(x=>!(x.gameId===s.detailId&&x.region===String(s.regionChoice||'Global')&&x.player===selected));save('players_'+s.user.id,rows);render();toast('ID eliminado de este dispositivo.');break;}
 case 'start-payment':void startPaymentReservation(b);break;
 case 'checkout':{if(itemBy(s.detailId)?.manualDls){if(!s.user){s.page='login';render(true);toast('Inicia sesión para solicitar DLS.');return;}const link=String(document.getElementById('rs-dls-google-link')?.value||s.dlsGoogleLink||'').trim();if(!rsDlsLinkFormat(link)){toast('Pega el enlace de compra de un amigo de Google Play.');return;}s.dlsGoogleLink=link;s.modal='rs-dls-contact';modal();return;}if(s.salesEnabled!==true){toast('Tienda cerrada temporalmente. No realices pagos.');return}if(s.role==='guest'){s.page='login';render(true);toast('Inicia sesión para continuar con la compra');return}const o=itemBy(s.detailId)?.offers?.[s.selected];if(s.payment==='cash_usd'&&!cashUsdEligible(o)){toast('Elige una oferta de al menos 10 USD.');return}let v=(document.getElementById('player-input')?.value||s.player||'').trim();s.player=v;if(o?.kind!=='pin'&&v.length<3){toast('Primero escribe el ID o destinatario.');document.getElementById('player-input')?.focus();return}try{playerTargetData(o,true)}catch(err){toast(err.message);return}if(o?.kind!=='pin'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===v)){toast('Valida el ID para continuar. Si el juego no permite verificarlo, no puedes iniciar el pago.');return}s.checkoutSession=null;s.modal='purchase-confirm';modal();break;}
 case 'add-cart':{let v=(document.getElementById('player-input')?.value||s.player||'').trim();s.player=v;const offer=itemBy(s.detailId)?.offers?.[s.selected];if(offer?.kind==='manual'){toast('En DLS, continúa con la solicitud individual del enlace de Google Play.');return;}if(offer?.kind!=='pin'&&v.length<3){toast('Indica el ID o destinatario');return}let targets;try{targets=playerTargetData(offer,true)}catch(err){toast(err.message);return}if(s.cart.some(c=>c.offerId===offer.id&&c.player===s.player&&JSON.stringify(c.targets||{})===JSON.stringify(targets))){toast('Esta recarga ya está en el carrito.');return}s.cart.push({id:s.detailId,offer:s.selected,offerId:offer.id,player:s.player,targets,region:offer.region||s.regionChoice||'Global'});save('cart',s.cart);headerNav();toast('Producto añadido al carrito');break;}
@@ -1768,7 +1778,7 @@ case 'submit-review':{const id=s.reviewOrderId,rating=Number(document.getElement
 case 'orders-filter':s.orderFilter=b.dataset.filter||'all';render();break;
 case 'copy-order-summary':{const item=s.orders.find(x=>x.ref===b.dataset.ref);if(item){void navigator.clipboard.writeText(orderSummaryText(item)).then(()=>toast('Resumen copiado'),()=>toast('No se pudo copiar.'));}break;}
 case 'save-receipt':void rsSaveReceipt(b.dataset.ref);break;
-case 'repeat-order':rsRepeatOrder(b.dataset.ref);break;
+case 'repeat-order':{const ref=b.dataset.ref;b.disabled=true;void loadLiveCatalog(true).then(fresh=>{if(fresh)rsRepeatOrder(ref);else toast('No se pudo consultar el precio actual. Inténtalo luego.')}).catch(()=>toast('No se pudo consultar el precio actual. Inténtalo luego.')).finally(()=>{b.disabled=false});break;}
 case 'refresh-orders':void loadCustomerOrders().then(()=>{if(s.modal==='rs-dls-details')modal();});break;
 case 'delete-order':s.orders=s.orders.filter(o=>o.ref!==b.dataset.ref);save('orders',s.orders);s.modal=null;render();toast('Pedido eliminado');break;
 }});
@@ -2093,7 +2103,7 @@ async function loadLiveCatalog(silent=false){
   const data=await edgeRequest('rs10-api','/storefront',{auth:false});
   const games=Array.isArray(data.games)?data.games:[],offers=Array.isArray(data.offers)?data.offers:[];
   const signature=JSON.stringify({games:[...games].sort((a,b)=>String(a.id).localeCompare(String(b.id))),offers:[...offers].sort((a,b)=>String(a.id).localeCompare(String(b.id))),config:data.config,salesEnabled:data.salesEnabled,availability:data.availability});
-  if(silent&&signature===rsCatalogSnapshot)return;
+  if(silent&&signature===rsCatalogSnapshot)return true;
   rsCatalogSnapshot=signature;
   const grouped=new Map();for(const g of games){
    const id=String(g.id||'').trim();if(!id)continue;
@@ -2115,9 +2125,9 @@ async function loadLiveCatalog(silent=false){
   if(s.page==='detalle'&&!validIds.has(s.detailId))s.page='recargas';
   const oldScroll=silent?window.scrollY:0;
   render();if(silent)window.scrollTo(0,oldScroll);
-  void loadPublicChanges();if(s.page==='inicio')void loadRecentTopups();
+  void loadPublicChanges();if(s.page==='inicio')void loadRecentTopups();return true;
  }catch(error){
-  if(silent){console.warn('Refills Shop catalog refresh:',error?.message||error);return}
+  if(silent){console.warn('Refills Shop catalog refresh:',error?.message||error);return false}
   s.catalogLoading=false;s.catalogError=error?.message||'No se pudo actualizar el catálogo desde Supabase';
   render();console.warn('Refills Shop storefront:',s.catalogError);
  }
@@ -2146,7 +2156,7 @@ function rsUpdateCycle(force=false){
   void Promise.resolve().then(work).catch(error=>console.warn('Sincronización:',error?.message||error)).finally(()=>rsPollActive.delete(key));
  };
  if(s.user){
-  due('orders',s.modal==='order'?8000:s.page==='pedidos'?27000:50000,()=>loadCustomerOrders());
+  due('orders',s.modal==='order'||s.page==='pedidos'?12000:50000,()=>loadCustomerOrders());
   due('changes',90000,()=>loadPublicChanges(true));
   if(s.member)due('reseller',110000,()=>rsPollResellerEvents());
  }
