@@ -767,8 +767,10 @@ function rsStoreStatusBanner(){const a=s.storeAvailability||{},open=a.open===tru
  const heading=!open?'Tienda cerrada temporalmente':outside?'Recargas activas · atención fuera de horario':offline?'Administrador no disponible':'Tienda abierta';
  const description=!open?'Pagos temporalmente pausados. No realices transferencias por ahora.':outside?'Puedes hacer tu pedido; la atención manual vuelve de 10 AM a 10 PM (hora de Cuba).':offline?'El administrador lleva más de 8 minutos sin conexión. Los pedidos automáticos siguen activos; la atención manual puede tardar.':'Atención: 10 AM – 10 PM · Hora de Cuba';
  const color=!open||outside||offline?'#d6a348':'#257762';return '<div id="rs-store-hours" class="rs-store-hours" role="status" style="grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid '+color+';border-radius:12px;background:#0b1a30;color:#e0edff;margin:12px 0"><span style="width:9px;height:9px;border-radius:50%;flex:none;background:'+(!open||outside||offline?'#ffcc62':'#42d6a0')+'"></span><div><strong style="font-size:13px">'+heading+'</strong><small style="display:block;color:#a9c0dd;font-size:11px;margin-top:3px">'+description+'</small></div></div>'}
+let rsStorefrontLastInteraction=Date.now();
+for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,()=>{rsStorefrontLastInteraction=Date.now()},{passive:true});
 async function rsAdminStorefrontPresence(){
- if(s.role!=='admin'||!s.user||document.visibilityState!=='visible'||!navigator.onLine)return;
+ if(s.role!=='admin'||!s.user||document.visibilityState!=='visible'||!navigator.onLine||Date.now()-rsStorefrontLastInteraction>60000)return;
  try{
   const status=await edgeRequest('rs10-api','/admin/store-availability',{method:'POST',auth:true,body:{}});
   if(s.role!=='admin')return;
