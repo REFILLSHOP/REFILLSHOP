@@ -17,7 +17,7 @@ Deno.serve(async req=>{
  const path=new URL(req.url).pathname.replace(/^\/rs23-reviews\/?/,'/');
  try{
   if(path==='/public'&&req.method==='GET'){
-   const rows=await db('rs23_reviews?select=rating,comment,game_name,display_name,created_at&status=eq.approved&order=created_at.desc&limit=8');
+   const rows=await db('rs23_reviews?select=rating,comment,game_name,display_name,created_at,admin_reply&status=eq.approved&order=created_at.desc&limit=8');
    return reply({reviews:rows||[]},200,cors);
   }
   const u=await user(req);if(!u)return reply({error:'Inicia sesión para continuar'},401,cors);
@@ -38,14 +38,21 @@ Deno.serve(async req=>{
    catch{return reply({error:'Esta compra ya tiene una reseña o no se pudo registrarla'},409,cors);}
    return reply({ok:true,status:'pending'},201,cors);
   }
-  if(u.app_metadata?.role!=='admin')return reply({error:'Acceso restringido'},403,cors);
+  if(u.app_metadata?.role!=='refills_admin')return reply({error:'Acceso restringido'},403,cors);
   if(path==='/admin'&&req.method==='GET'){
-   const rows=await db('rs23_reviews?select=id,rating,comment,game_name,display_name,status,created_at&status=eq.pending&order=created_at.asc&limit=100');
+   const rows=await db('rs23_reviews?select=id,rating,comment,game_name,display_name,status,created_at,admin_reply,replied_at&order=created_at.desc&limit=100');
    return reply({reviews:rows||[]},200,cors);
+  }
+  if(path==='/admin/reply'&&req.method==='POST'){
+   const b=await req.json(),id=String(b.id||''),answer=String(b.reply||'').trim();
+   if(!uuid(id)||answer.length<2||answer.length>500||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(answer))return reply({error:'Respuesta inválida (2 a 500 caracteres)'},400,cors);
+   const rows=await db('rs23_reviews?id=eq.'+id+'&status=eq.approved','PATCH',{admin_reply:answer,replied_at:new Date().toISOString()},'return=representation');
+   if(!rows?.length)return reply({error:'Publica primero la reseña para responder'},409,cors);
+   return reply({ok:true},200,cors);
   }
   if(path==='/admin/moderate'&&req.method==='POST'){
    const b=await req.json(),id=String(b.id||''),status=String(b.status||'');
-   if(!uuid(id)||!['approved','rejected'].includes(status))return reply({error:'Decisión inválida'},400,cors);
+   if(!uuid(id)||status!=='approved')return reply({error:'Decisión inválida'},400,cors);
    const rows=await db('rs23_reviews?id=eq.'+id+'&status=eq.pending','PATCH',{status,moderated_at:new Date().toISOString()},'return=representation');
    if(!rows?.length)return reply({error:'La reseña ya fue gestionada'},409,cors);
    return reply({ok:true},200,cors);

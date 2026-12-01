@@ -273,8 +273,9 @@ function drawTickets(){
 }
 function drawReviews(){
  const rows=S.cache.reviews?.reviews||[];
- $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Reseñas por revisar</h2><small>'+rows.length+' pendientes · solo compras pagadas y completadas</small></div>'+ico('customers')+'</div>'+(rows.length?rows.map(r=>'<article class="record"><div style="min-width:0"><h3>'+esc(r.display_name)+' · '+esc(r.game_name)+'</h3><small>'+date(r.created_at)+' · '+esc(r.rating)+'/5 ★</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.comment)+'</p></div><div class="row-actions"><button class="btn secondary small" data-action="reject-review" data-id="'+esc(r.id)+'">Rechazar</button><button class="btn primary small" data-action="approve-review" data-id="'+esc(r.id)+'">Publicar</button></div></article>').join(''):empty('Sin reseñas pendientes','Cuando un cliente valore una compra, aparecerá aquí.'))+'</section>';
+ $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Reseñas verificadas</h2><small>'+rows.filter(r=>r.status==='pending').length+' por publicar · '+rows.length+' recientes</small></div>'+ico('customers')+'</div>'+(rows.length?rows.map(r=>'<article class="record"><div style="min-width:0"><h3>'+esc(r.display_name)+' · '+esc(r.game_name)+'</h3><small>'+date(r.created_at)+' · '+esc(r.rating)+'/5 ★ · '+esc(r.status==='approved'?'Publicada':r.status==='pending'?'Pendiente':'No publicada')+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.comment)+'</p>'+(r.admin_reply?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>Tu respuesta:</strong> '+esc(r.admin_reply)+'</p>':'')+'</div><div class="row-actions">'+(r.status==='pending'?'<button class="btn primary small" data-action="approve-review" data-id="'+esc(r.id)+'">Publicar</button>':r.status==='approved'?'<button class="btn secondary small" data-action="reply-review" data-id="'+esc(r.id)+'">'+(r.admin_reply?'Editar respuesta':'Responder')+'</button>':'')+'</div></article>').join(''):empty('Sin reseñas','Cuando un cliente valore una compra, aparecerá aquí.'))+'</section>';
 }
+
 function drawMarketing(){
  const {sales={},reviews=[]}=S.cache.marketing||{};
  const count=Number(sales.count||0),valid=reviews.filter(r=>Number.isInteger(Number(r.rating))&&Number(r.rating)>=1&&Number(r.rating)<=5);
@@ -724,6 +725,7 @@ async function openOfferEdit(id){
 }
 function modalConfirm(text){return RSDialog.confirm(text)}
 async function runAction(action,el){
+ if(action==='reply-review')return withBusy(async()=>{const r=(S.cache.reviews?.reviews||[]).find(x=>x.id===el.dataset.id);if(!r||r.status!=='approved')return;const answer=await RSDialog.prompt('Respuesta pública a la reseña de '+r.display_name+' (máximo 500 caracteres)',r.admin_reply||'');if(answer===null)return;await request('/admin/reply',{service:'reviews',method:'POST',body:{id:r.id,reply:String(answer).trim()}});await load('reviews');flash('Respuesta publicada.');});
  if(action==='copy-marketing'){try{await navigator.clipboard.writeText($('marketing-copy')?.value||'');flash('Texto copiado.')}catch{flash('Selecciona y copia el texto manualmente.',true)}return}
  if(action==='download-marketing'){downloadMarketing(el.dataset.format);return}
  if(action==='refresh-store-pause')return withBusy(async()=>{const a=await rsAdminPresence();if(!a)throw Error('No se pudo consultar el estado de pagos.');});
