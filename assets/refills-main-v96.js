@@ -788,7 +788,11 @@ async function rsOpenSupportChat(){
 async function rsRefreshSupport(force=false){
  if(s.modal!=='support-chat'||!s.user||document.visibilityState!=='visible')return;
  try{const data=await edgeRequest('rs32-support','/me',{auth:true});if(s.modal!=='support-chat')return;
-  if(force||JSON.stringify(data.messages)!==JSON.stringify(s.supportData?.messages)){s.supportData=data;modal();const list=document.querySelector('.rs-live-messages');if(list)list.scrollTop=list.scrollHeight;}
+  if(force||JSON.stringify({messages:data.messages,availability:data.availability})!==JSON.stringify({messages:s.supportData?.messages,availability:s.supportData?.availability})){
+   const input=document.getElementById('rs-support-message'),draft=input?.value||'',focused=document.activeElement===input;
+   s.supportData=data;modal();const next=document.getElementById('rs-support-message');if(next&&draft){next.value=draft;if(focused)next.focus({preventScroll:true})}
+   const list=document.querySelector('.rs-live-messages');if(list)list.scrollTop=list.scrollHeight;
+  }
  }catch(e){if(s.modal==='support-chat'&&(!s.supportData||force)){s.supportData={error:e.message};modal()}}
 }
 setInterval(()=>{if(s.modal==='support-chat')void rsRefreshSupport()},10000);
@@ -1471,7 +1475,11 @@ case 'checkout':
  }
  case 'support-chat':{
  const data=s.supportData,rows=data?.messages||[],available=data?.availability?.online===true,within=data?.availability?.withinHours===true;
- html=modalTitle('Atención Refills Shop','Escríbenos y sigue la respuesta aquí')+(data?.error?'<p class="helper">'+esc(data.error)+'</p><button class="btn secondary full" data-action="support-refresh">Reintentar</button>':'<div class="rs-live-chat"><div class="rs-live-presence"><span class="rs-live-presence-dot '+(available?'online':'')+'"></span><strong>'+(data===null?'Conectando…':available?'En línea':within?'Ahora no estamos en línea':'Fuera de horario')+'</strong><small>'+(data===null?'Comprobando disponibilidad':available?'Te responderemos desde esta conversación.':within?'Deja tu mensaje y lo responderemos aquí.':'Atendemos de 10:00 a 22:00, hora de Cuba. Puedes dejar tu mensaje.')+'</small></div><div class="rs-live-messages" role="log" aria-live="polite">'+(data===null?'<p>Cargando conversación…</p>':rows.length?rows.map(m=>'<div class="rs-live-message '+(m.sender==='customer'?'mine':'')+'"><p>'+esc(m.body)+'</p><small>'+esc(formatShopDateTime(m.created_at))+(m.read_at&&m.sender==='customer'?' · Leído':'')+'</small></div>').join(''):'<div class="rs-live-welcome"><strong>¡Hola! 👋</strong><p>Bienvenido a Refills Shop. Escribe tu duda o el código de tu pedido. Nuestro equipo te responderá aquí.</p></div>')+'</div><label class="sheet-label">Código de pedido (opcional)<input class="field" id="rs-support-order" maxlength="40" placeholder="RF-00281"></label><label class="sheet-label">Mensaje<textarea class="field" id="rs-support-message" maxlength="2000" rows="3" placeholder="Escribe un mensaje…"></textarea></label><button class="btn primary full" data-action="support-send">Enviar mensaje</button><button class="btn secondary full" data-action="support-refresh">Actualizar conversación</button></div>');break;
+ html=modalTitle('Atención Refills Shop','Conversa directamente con nuestro equipo')+
+  (data?.error?'<div class="rs-chat-error"><p>'+esc(data.error)+'</p><button class="btn secondary" data-action="support-refresh">Reintentar</button></div>':
+   '<div class="rs-live-chat"><div class="rs-live-presence"><span class="rs-live-presence-dot '+(available?'online':'')+'"></span><strong>'+(data===null?'Conectando…':available?'En línea':within?'Ahora no estamos en línea':'Fuera de horario')+'</strong><small>'+(data===null?'Comprobando disponibilidad':available?'Estamos disponibles para responderte aquí.':within?'Déjanos tu mensaje; te responderemos en esta conversación.':'Atendemos de 10:00 a 22:00, hora de Cuba. Puedes escribir ahora.')+'</small></div><div class="rs-live-messages" role="log" aria-live="polite">'+
+    (data===null?'<p>Cargando conversación…</p>':rows.length?rows.map(m=>'<div class="rs-live-message '+(m.sender==='customer'?'mine':'')+'"><p>'+esc(m.body)+'</p><small>'+esc(formatShopDateTime(m.created_at))+(m.read_at&&m.sender==='customer'?' · Leído':'')+'</small></div>').join(''):'<div class="rs-live-welcome"><strong>¡Hola! 👋</strong><p>Escríbenos lo que necesites. Puedes preguntar por una recarga, un pago o cualquier duda sobre la tienda.</p></div>')+
+   '</div><div class="rs-chat-composer"><textarea id="rs-support-message" maxlength="2000" rows="1" aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…"></textarea><button class="btn primary" type="button" data-action="support-send" aria-label="Enviar mensaje">Enviar</button></div></div>');break;
  }
  case 'tickets':{
  const rows=s.ticketData;
@@ -1501,7 +1509,7 @@ case 'checkout':
   html=modalTitle('Comprobante','REFILLS SHOP · Estado del pedido')+rsPurchaseProgress(current?.status==='completed'&&current?.paymentStatus==='paid'?4:3,clientOrderStatus(current?.status).key==='rejected')+rsReceiptMarkup(current,s.selectedOrder);break;
  }
  }
- modalRoot.innerHTML=`<div class="overlay" data-action="backdrop"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(s.modal)}"><div class="sheet-grabber" aria-hidden="true"></div>${html}</section></div>`;
+ modalRoot.innerHTML=`<div class="overlay" data-action="backdrop"><section class="modal ${s.modal==='support-chat'?'rs-support-modal':''}" role="dialog" aria-modal="true" aria-label="${esc(s.modal)}"><div class="sheet-grabber" aria-hidden="true"></div>${html}</section></div>`;
  if(s.modal==='checkout'&&s.payment==='balance')modalRoot.querySelector('.rs-payment-deadline')?.remove();
  if(s.modal==='checkout'||s.modal==='usdt-wallet-pay')startCheckoutCountdown();else if(rsCheckoutClockTimer){clearInterval(rsCheckoutClockTimer);rsCheckoutClockTimer=null}
 }
@@ -1673,13 +1681,13 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{if(e.target?.id==='wallet-amount'){const el=document.getElementById('wallet-deposit-preview');const est=document.getElementById('wallet-usdt-estimate');const curr=s.resellerDepositCurrency||'USDT';const v=Number(e.target.value);const sm=Number(s.resellerPortal?.rates?.buySmPerUsdt||0),cup=Number(s.resellerPortal?.rates?.cupPerSm||0);const usdt=curr==='USDT'?v:curr==='SM'?v/sm:v/(sm*cup);if(el)el.innerHTML=(Number.isFinite(v)&&v>0?v.toLocaleString('es-ES',{minimumFractionDigits:curr==='USDT'?2:0,maximumFractionDigits:curr==='USDT'?2:0}):'0.00')+' <small>'+curr+'</small>';if(est)est.textContent='Saldo estimado: '+(Number.isFinite(usdt)&&usdt>0?usdt.toFixed(2):'0.00')+' USDT';}
 if(e.target.id==='catalog-search'){s.search=e.target.value;refreshCatalog()}if(e.target.id==='player-input'){s.player=e.target.value;s.playerCheck=null;queuePlayerVerification()}if(e.target.matches('.rs-target-field')){const offer=itemBy(s.detailId)?.offers?.[s.selected];if(offer){s.playerTargets[offer.id]||={};s.playerTargets[offer.id][e.target.dataset.targetKey]=e.target.value;s.playerCheck=null;queuePlayerVerification()}}});
 document.addEventListener('change',e=>{if(e.target.id==='sort-catalog'){s.sort=e.target.value;refreshCatalog()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.modal){s.modal=null;modal()}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('brand')){e.preventDefault();navigate('inicio')}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('product-clickable')){e.preventDefault();e.target.click()}});
+document.addEventListener('keydown',e=>{if(e.target?.id==='rs-support-message'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.querySelector('.rs-support-modal [data-action="support-send"]')?.click();return}if(e.key==='Escape'&&s.modal){s.modal=null;modal()}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('brand')){e.preventDefault();navigate('inicio')}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('product-clickable')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{rsUnlockNoticeSound();let b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='backdrop'&&e.target!==b)return;e.preventDefault();switch(action){
 case 'auth-mode':s.authMode=b.dataset.mode==='register'?'register':'login';s.authError='';render();break;
 case 'auth-logout':void signOutRefills();break;
 case 'open-tickets':void rsOpenSupportChat();break;
 case 'support-refresh':void rsRefreshSupport(true);break;
-case 'support-send':{const body=String(document.getElementById('rs-support-message')?.value||'').trim(),orderCode=String(document.getElementById('rs-support-order')?.value||'').trim();if(!body){toast('Escribe un mensaje.');break}b.disabled=true;void edgeRequest('rs32-support','/send',{method:'POST',auth:true,body:{body,orderCode}}).then(()=>rsRefreshSupport(true)).catch(e=>toast(e.message)).finally(()=>b.disabled=false);break}
+case 'support-send':{const input=document.getElementById('rs-support-message'),body=String(input?.value||'').trim();if(!body){input?.focus();break}b.disabled=true;void edgeRequest('rs32-support','/send',{method:'POST',auth:true,body:{body}}).then(()=>{if(input)input.value='';return rsRefreshSupport(true)}).catch(e=>toast(e.message)).finally(()=>b.disabled=false);break}
 case 'open-promos':case 'open-rewards':case 'claim-referral':case 'create-ticket':void rsEngage(action,b);break;
 case 'profile-tab':{const tab=b.dataset.value;if(['activity','benefits','settings'].includes(tab)){s.profileTab=tab;render();if(tab==='benefits')void loadMyRewards()}break;}
 case 'refresh-rewards':void loadMyRewards();break;
