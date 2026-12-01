@@ -25,8 +25,8 @@ check:'<path d="m4 12 5 5 11-11"/>',
 alert:'<path d="M12 2 2 21h20z"/><path d="M12 9v5M12 17h.01"/>'
 };
 const ico=(name)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.shield)+'</svg>';
-const MENU=[['marketing','Marketing y publicidad','offers','Publicaciones con datos comprobados'],['overview','Inicio','overview','Qué necesita atención y cómo va la tienda'],['games','Juegos','games','Tu catálogo'],['offers','Ofertas','offers','Precios y productos'],['orders','Pedidos','orders','Compras y entregas'],['customers','Clientes','customers','Cuentas y seguridad'],['resellers','Revendedores','resellers','Planes y depósitos'],['payments','Pagos y tasas','payments','Configuración comercial'],['centralone','Central One','centralone','Integración proveedor'],['rewards','Promociones','offers','Cupones, descuentos y primera compra'],['partnerapi','API de socios','centralone','Claves y documentación de integración'],['tickets','Soporte','customers','Solicitudes de clientes'],['reviews','Reseñas','customers','Opiniones verificadas'],['sales','Análisis','payments','Ventas y margen estimado'],['movements','Movimientos','payments','Pedidos y avisos de cobro por fecha'],['traffic','Visitas','overview','Personas y páginas vistas desde la publicación']];
-const GROUPS=[['marketing','Marketing','offers',['marketing']],['overview','Inicio y análisis','overview',['overview','traffic']],['games','Catálogo','games',['games','offers','rewards']],['orders','Pedidos','orders',['orders']],['customers','Personas','customers',['customers','resellers','tickets','reviews']],['payments','Dinero','payments',['movements','sales','payments']],['centralone','Integraciones','centralone',['centralone','partnerapi']]];
+const MENU=[['chat','Soporte en directo','customers','Conversaciones con clientes'],['marketing','Marketing y publicidad','offers','Publicaciones con datos comprobados'],['overview','Inicio','overview','Qué necesita atención y cómo va la tienda'],['games','Juegos','games','Tu catálogo'],['offers','Ofertas','offers','Precios y productos'],['orders','Pedidos','orders','Compras y entregas'],['customers','Clientes','customers','Cuentas y seguridad'],['resellers','Revendedores','resellers','Planes y depósitos'],['payments','Pagos y tasas','payments','Configuración comercial'],['centralone','Central One','centralone','Integración proveedor'],['rewards','Promociones','offers','Cupones, descuentos y primera compra'],['partnerapi','API de socios','centralone','Claves y documentación de integración'],['tickets','Soporte','customers','Solicitudes de clientes'],['reviews','Reseñas','customers','Opiniones verificadas'],['sales','Análisis','payments','Ventas y margen estimado'],['movements','Movimientos','payments','Pedidos y avisos de cobro por fecha'],['traffic','Visitas','overview','Personas y páginas vistas desde la publicación']];
+const GROUPS=[['marketing','Marketing','offers',['marketing']],['overview','Inicio y análisis','overview',['overview','traffic']],['games','Catálogo','games',['games','offers','rewards']],['orders','Pedidos','orders',['orders']],['customers','Personas','customers',['customers','resellers','chat','tickets','reviews']],['payments','Dinero','payments',['movements','sales','payments']],['centralone','Integraciones','centralone',['centralone','partnerapi']]];
  const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
 function flash(message,error=false){
@@ -40,7 +40,7 @@ function phoneAlias(value){
  return (digits.startsWith('53')&&digits.length===10?'cu':'tel')+digits+'@refillshop.pages.dev';
 }
 async function request(path,options={}){
- const service=options.service==='reseller'?'rs12-reseller':options.service==='engagement'?'rs15-engagement':options.service==='reviews'?'rs23-reviews':options.service==='traffic'?'rs29-traffic':'rs10-api';
+ const service=options.service==='reseller'?'rs12-reseller':options.service==='engagement'?'rs15-engagement':options.service==='reviews'?'rs23-reviews':options.service==='support'?'rs32-support':options.service==='traffic'?'rs29-traffic':'rs10-api';
  const session=(await S.client.auth.getSession()).data.session;
  if(!session?.access_token)throw Error('Tu sesión terminó. Inicia sesión otra vez.');
  const headers={'Accept':'application/json','apikey':KEY,'Authorization':'Bearer '+session.access_token};
@@ -108,6 +108,7 @@ function showLogin(message){
  const form=$('admin-login');const embedded=/\bwv\b/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('app')==='adm';if(form){form.hidden=!embedded;form.elements.rememberSession.checked=true}const help=$('auth-help');if(help)help.textContent=embedded?'Usa la misma cuenta de Refills Shop. No necesitas otra contraseña.':'Entra con tu cuenta en la tienda. Si ya tienes sesión, vuelve a abrir el ADM. No hay una contraseña separada.';
  if(message)flash(message,true);
 }
+setInterval(()=>{if(S.user&&S.page==='chat'&&document.visibilityState==='visible'&&!S.busy)void load('chat')},12000);
 function showConsole(){
  $('auth-shell').hidden=true;$('console').hidden=false;
  $('whoami').textContent='Administrador';
@@ -138,6 +139,7 @@ async function withBusy(task){
 async function load(page=S.page){
  const loadId=(S.loadId||0)+1;S.loadId=loadId;const current=()=>S.page===page&&S.loadId===loadId;
  try{
+  if(page==='chat'){const [threads,conversation]=await Promise.all([request('/admin',{service:'support'}),S.chatSelected?request('/admin/thread?id='+encodeURIComponent(S.chatSelected),{service:'support'}).catch(()=>null):Promise.resolve(null)]);S.cache.chat={threads:threads.threads||[],conversation};return current()?drawChat():undefined;}
   if(page==='marketing'){const [sales,reviews]=await Promise.all([request('/admin/stats',{service:'engagement'}),request('/public',{service:'reviews'})]);S.cache.marketing={sales,reviews:reviews.reviews||[]};return current()?drawMarketing():undefined;}
   if(page==='overview'){
    const [overview,commerce,central,reseller,orders,sales,payEvents,cupEvents,traffic]=await Promise.all([
@@ -276,6 +278,10 @@ function drawReviews(){
  $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Reseñas verificadas</h2><small>'+rows.filter(r=>r.status==='pending').length+' por publicar · '+rows.length+' recientes</small></div>'+ico('customers')+'</div>'+(rows.length?rows.map(r=>'<article class="record"><div style="min-width:0"><h3>'+esc(r.display_name)+' · '+esc(r.game_name)+'</h3><small>'+date(r.created_at)+' · '+esc(r.rating)+'/5 ★ · '+esc(r.status==='approved'?'Publicada':r.status==='pending'?'Pendiente':'No publicada')+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.comment)+'</p>'+(r.admin_reply?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>Tu respuesta:</strong> '+esc(r.admin_reply)+'</p>':'')+'</div><div class="row-actions">'+(r.status==='pending'?'<button class="btn primary small" data-action="approve-review" data-id="'+esc(r.id)+'">Publicar</button>':r.status==='approved'?'<button class="btn secondary small" data-action="reply-review" data-id="'+esc(r.id)+'">'+(r.admin_reply?'Editar respuesta':'Responder')+'</button>':'')+'</div></article>').join(''):empty('Sin reseñas','Cuando un cliente valore una compra, aparecerá aquí.'))+'</section>';
 }
 
+function drawChat(){
+ const {threads=[],conversation}=S.cache.chat||{},active=conversation?.thread;
+ $('admin-view').innerHTML='<div class="grid two rs-chat-admin"><section class="surface section"><div class="panel-head"><div><h2>Conversaciones</h2><small>'+threads.filter(t=>t.status==='open').length+' abiertas · actualiza cada 12 segundos</small></div>'+ico('customers')+'</div>'+(threads.length?threads.map(t=>'<button type="button" class="rs-chat-thread" data-action="select-chat" data-id="'+esc(t.id)+'"><strong>'+esc(t.name)+'</strong><small>'+esc(t.status==='open'?'Abierta':'Resuelta')+' · '+date(t.updated_at)+'</small></button>').join(''):empty('Sin conversaciones','Los mensajes nuevos aparecerán aquí.'))+'</section><section class="surface section"><h2>'+esc(active?'Conversación':'Selecciona un cliente')+'</h2>'+(active?'<div class="rs-chat-messages" aria-live="polite">'+(conversation.messages||[]).map(m=>'<div class="rs-chat-bubble '+(m.sender==='admin'?'mine':'')+'"><p>'+esc(m.body)+'</p><small>'+date(m.created_at)+(m.read_at&&m.sender==='admin'?' · Leído':'')+'</small></div>').join('')+'</div><label>Respuesta<textarea id="chat-admin-reply" rows="3" maxlength="2000" placeholder="Escribe tu respuesta"></textarea></label><div class="form-actions"><button class="btn primary" type="button" data-action="send-chat">Enviar</button><button class="btn secondary" type="button" data-action="close-chat">Marcar resuelto</button></div>':'<p>Abre una conversación de la lista para responder.</p>')+'</section></div>';
+}
 function drawMarketing(){
  const {sales={},reviews=[]}=S.cache.marketing||{};
  const count=Number(sales.count||0),valid=reviews.filter(r=>Number.isInteger(Number(r.rating))&&Number(r.rating)>=1&&Number(r.rating)<=5);
@@ -725,6 +731,9 @@ async function openOfferEdit(id){
 }
 function modalConfirm(text){return RSDialog.confirm(text)}
 async function runAction(action,el){
+ if(action==='select-chat'){S.chatSelected=el.dataset.id;await load('chat');return}
+ if(action==='send-chat')return withBusy(async()=>{const body=$('chat-admin-reply')?.value.trim();if(!body)return flash('Escribe tu respuesta.',true);await request('/admin/send',{service:'support',method:'POST',body:{id:S.chatSelected,body}});await load('chat');});
+ if(action==='close-chat')return withBusy(async()=>{await request('/admin/close',{service:'support',method:'POST',body:{id:S.chatSelected}});await load('chat');});
  if(action==='reply-review')return withBusy(async()=>{const r=(S.cache.reviews?.reviews||[]).find(x=>x.id===el.dataset.id);if(!r||r.status!=='approved')return;const answer=await RSDialog.prompt('Respuesta pública a la reseña de '+r.display_name+' (máximo 500 caracteres)',r.admin_reply||'');if(answer===null)return;await request('/admin/reply',{service:'reviews',method:'POST',body:{id:r.id,reply:String(answer).trim()}});await load('reviews');flash('Respuesta publicada.');});
  if(action==='copy-marketing'){try{await navigator.clipboard.writeText($('marketing-copy')?.value||'');flash('Texto copiado.')}catch{flash('Selecciona y copia el texto manualmente.',true)}return}
  if(action==='download-marketing'){downloadMarketing(el.dataset.format);return}

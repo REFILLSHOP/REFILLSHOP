@@ -341,7 +341,7 @@ async function validAuthSession(){
  return session;
 }
 async function edgeRequest(service,path,{method='GET',body,auth=true}={}){
- const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews','rs28-assistant':RS_SUPABASE_URL+'/functions/v1/rs28-assistant'})[service];
+ const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews','rs32-support':RS_SUPABASE_URL+'/functions/v1/rs32-support','rs28-assistant':RS_SUPABASE_URL+'/functions/v1/rs28-assistant'})[service];
  if(!base)throw Error('Servicio de Refills Shop no reconocido.');
  const headers={apikey:RS_SUPABASE_KEY,Accept:'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
@@ -779,6 +779,17 @@ async function rsAdminStorefrontPresence(){
 let rsPublicReviews=null,rsReviewsLoading=false,rsMyReviews=[];
 async function rsLoadReviews(){if(rsReviewsLoading)return;rsReviewsLoading=true;try{const data=await edgeRequest('rs23-reviews','/public',{auth:false});rsPublicReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='inicio'&&!s.modal)render()}catch{rsPublicReviews=[]}finally{rsReviewsLoading=false}}
 async function rsLoadMyReviews(){if(!s.user)return;const uid=s.user.id;try{const data=await edgeRequest('rs23-reviews','/mine',{auth:true});if(s.user?.id===uid){rsMyReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='pedidos'&&!s.modal)render()}}catch{}}
+async function rsOpenSupportChat(){
+ if(!s.user){toast('Inicia sesión en Mi cuenta para escribir a soporte.');return;}
+ s.modal='support-chat';s.supportData=null;modal();await rsRefreshSupport(true);
+}
+async function rsRefreshSupport(force=false){
+ if(s.modal!=='support-chat'||!s.user||document.visibilityState!=='visible')return;
+ try{const data=await edgeRequest('rs32-support','/me',{auth:true});if(s.modal!=='support-chat')return;
+  if(force||JSON.stringify(data.messages)!==JSON.stringify(s.supportData?.messages)){s.supportData=data;modal();const list=document.querySelector('.rs-live-messages');if(list)list.scrollTop=list.scrollHeight;}
+ }catch(e){if(s.modal==='support-chat'&&(!s.supportData||force)){s.supportData={error:e.message};modal()}}
+}
+setInterval(()=>{if(s.modal==='support-chat')void rsRefreshSupport()},10000);
 function rsReviewsMarkup(){if(rsPublicReviews===null&&!rsReviewsLoading)void rsLoadReviews();const rows=rsPublicReviews||[];return '<section class="rs-review-section"><div class="section-head"><h2>Reseñas de clientes</h2><small>Compras completadas y verificadas</small></div>'+(rows.length?'<div class="rs-review-list">'+rows.slice(0,5).map(x=>'<article class="card rs-review"><div><strong>'+esc(x.display_name)+'</strong><span aria-label="'+esc(x.rating)+' de 5 estrellas">'+ '★'.repeat(Math.max(0,Math.min(5,Number(x.rating)||0)))+'</span></div><small>'+esc(x.game_name)+' · '+esc(formatShopDateTime(x.created_at))+'</small><p>'+esc(x.comment)+'</p>'+(x.admin_reply?'<p class="rs-review-reply"><strong>Respuesta de Refills Shop:</strong> '+esc(x.admin_reply)+'</p>':'')+'</article>').join('')+'</div>':'<p class="helper">Las reseñas de compras verificadas aparecerán aquí cuando se publiquen.</p>')+'</section>'}
 function home(){
  const greeting=s.user?.name||s.nickname||'Invitado';
@@ -1456,6 +1467,10 @@ case 'checkout':
  case 'rs-dls-payments':{
  html=modalTitle('Método de pago','Selecciona cómo deseas pagar después de la autorización')+'<div class="payment-choice-list">'+rsDlsMethods.map(id=>'<button class="payment-choice '+(id===rsDlsPayment?'active':'')+'" data-action="rs-dls-payment" data-value="'+id+'" '+(id==='cash_usd'&&cashUsdRateCents()<=0?'disabled':'')+'><span class="payment-choice-icon">'+paymentVisual(id)+'</span><span class="payment-choice-copy"><strong>'+esc(PAYMENT_METHODS[id].name)+'</strong><small>Precio orientativo · Sin cobro</small></span><span class="payment-choice-state">'+(id===rsDlsPayment?'✓':'')+'</span></button>').join('')+'</div>';break;
  }
+ case 'support-chat':{
+ const data=s.supportData,rows=data?.messages||[];
+ html=modalTitle('Soporte Refills Shop','Mensajes directos con la administración')+(data?.error?'<p class="helper">'+esc(data.error)+'</p><button class="btn secondary full" data-action="support-refresh">Reintentar</button>':'<div class="rs-live-chat"><div class="rs-live-messages" role="log" aria-live="polite">'+(data===null?'<p>Cargando conversación…</p>':rows.length?rows.map(m=>'<div class="rs-live-message '+(m.sender==='customer'?'mine':'')+'"><p>'+esc(m.body)+'</p><small>'+esc(formatShopDateTime(m.created_at))+(m.read_at&&m.sender==='customer'?' · Leído':'')+'</small></div>').join(''):'<p>Cuéntanos en qué podemos ayudarte. Responderemos aquí cuando estemos disponibles.</p>')+'</div><label class="sheet-label">Código de pedido (opcional)<input class="field" id="rs-support-order" maxlength="40" placeholder="RF-00281"></label><label class="sheet-label">Mensaje<textarea class="field" id="rs-support-message" maxlength="2000" rows="3" placeholder="Escribe un mensaje…"></textarea></label><button class="btn primary full" data-action="support-send">Enviar mensaje</button><button class="btn secondary full" data-action="support-refresh">Actualizar conversación</button></div>');break;
+ }
  case 'tickets':{
  const rows=s.ticketData;
  html=modalTitle('Soporte por tickets','Consulta tus solicitudes desde Refills Shop')+(rows===null?'<p class="helper">Cargando…</p>':!Array.isArray(rows)?'<button class="btn secondary full" data-action="open-tickets">Reintentar</button>':'<div class="rs-checkout-simple"><label class="sheet-label">Asunto</label><input id="rs-ticket-subject" class="field" maxlength="100" placeholder="Ej. Pedido pendiente"><label class="sheet-label">Describe el problema (no incluyas contraseñas)</label><textarea class="field" id="rs-ticket-message" maxlength="2000" rows="4"></textarea><button class="btn primary full" data-action="create-ticket">Enviar ticket</button><h3>Mis solicitudes</h3>'+ (rows.length?rows.map(t=>'<section class="card panel"><h3>'+esc(t.subject)+'</h3><p>'+esc(t.status==='open'?'Pendiente':t.status==='answered'?'Respondido':'Cerrado')+' · '+esc(formatShopDateTime(t.created_at))+'</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(t.message)+'</p>'+(t.reply?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>Soporte:</strong> '+esc(t.reply)+'</p>':'')+'</section>').join(''):'<p class="helper">Todavía no tienes solicitudes.</p>')+'</div>');break;
@@ -1660,7 +1675,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.modal){s.modal=nu
 document.addEventListener('click',e=>{rsUnlockNoticeSound();let b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='backdrop'&&e.target!==b)return;e.preventDefault();switch(action){
 case 'auth-mode':s.authMode=b.dataset.mode==='register'?'register':'login';s.authError='';render();break;
 case 'auth-logout':void signOutRefills();break;
-case 'open-promos':case 'open-rewards':case 'claim-referral':case 'open-tickets':case 'create-ticket':void rsEngage(action,b);break;
+case 'open-tickets':void rsOpenSupportChat();break;
+case 'support-refresh':void rsRefreshSupport(true);break;
+case 'support-send':{const body=String(document.getElementById('rs-support-message')?.value||'').trim(),orderCode=String(document.getElementById('rs-support-order')?.value||'').trim();if(!body){toast('Escribe un mensaje.');break}b.disabled=true;void edgeRequest('rs32-support','/send',{method:'POST',auth:true,body:{body,orderCode}}).then(()=>rsRefreshSupport(true)).catch(e=>toast(e.message)).finally(()=>b.disabled=false);break}
+case 'open-promos':case 'open-rewards':case 'claim-referral':case 'create-ticket':void rsEngage(action,b);break;
 case 'profile-tab':{const tab=b.dataset.value;if(['activity','benefits','settings'].includes(tab)){s.profileTab=tab;render();if(tab==='benefits')void loadMyRewards()}break;}
 case 'refresh-rewards':void loadMyRewards();break;
 case 'copy-reward':void copyPaymentValue(b.dataset.code,b);break;
