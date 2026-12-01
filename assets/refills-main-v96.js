@@ -633,9 +633,10 @@ const main=document.getElementById('app'),modalRoot=document.getElementById('mod
 function headerNav(){
  const top=document.getElementById('topnav'),bottom=document.getElementById('bottomnav');
  if(!s.user){
-  if(top){top.innerHTML='';top.style.display='none'}
-  if(bottom){bottom.innerHTML='';bottom.style.display='none'}
-  const actions=document.querySelector('.top-actions');if(actions)actions.style.display='none';
+  const publicPages=[['inicio','Inicio'],['recargas','Recargas'],['gift','Gift Cards'],['pedidos','Pedidos'],['login','Entrar']];
+  if(top){top.style.display='';top.innerHTML=publicPages.map(([id,label])=>`<button class="top-link ${s.page===id?'active':''}" data-action="nav" data-page="${id}">${I(icons[id],'tiny')}${label}</button>`).join('')}
+  if(bottom){bottom.style.display='';bottom.innerHTML=publicPages.map(([id,label])=>`<button class="bottom-item ${s.page===id?'active':''}" data-action="nav" data-page="${id}">${I(icons[id])}<span>${label}</span></button>`).join('')}
+  const actions=document.querySelector('.top-actions');if(actions)actions.style.display='';
   const access=document.getElementById('admin-mobile-access');if(access)access.classList.remove('is-visible');
   updateChangeBadge();
   return;
@@ -645,7 +646,7 @@ function headerNav(){
  if(top){top.style.display='';top.innerHTML=Object.entries(publicLabels).map(([id,label])=>`<button class="top-link ${s.page===id||(s.page==='detalle'&&id==='recargas')?'active':''}" data-action="nav" data-page="${id}">${I(icons[id],'tiny')}${label}</button>`).join('')+
   `<button class="top-link ${s.page==='revendedores'?'active':''}" data-action="nav" data-page="revendedores">${I('wallet','tiny')} Mayoristas</button>`+
   (s.role==='admin'?`<button class="top-link ${s.page==='admin'?'active':''}" data-action="nav" data-page="admin">${I('shield','tiny')} ADM</button>`:'');}
- if(bottom){bottom.style.display='';bottom.innerHTML=Object.entries(publicLabels).map(([id,label])=>`<button class="bottom-item ${s.page===id||(s.page==='detalle'&&id==='recargas')?'active':''}" data-action="nav" data-page="${id}">${I(icons[id])}<span>${label}</span></button>`).join('');}
+ if(bottom){const pending=s.orders.filter(o=>['pending','processing'].includes(clientOrderStatus(o.status).key)).length;bottom.style.display='';bottom.innerHTML=Object.entries(publicLabels).map(([id,label])=>`<button class="bottom-item ${s.page===id||(s.page==='detalle'&&id==='recargas')?'active':''}" data-action="nav" data-page="${id}">${I(icons[id])}<span>${label}</span>${id==='pedidos'&&pending?`<b class="rs-nav-count">${pending>9?'9+':pending}</b>`:''}</button>`).join('');}
  const access=document.getElementById('admin-mobile-access');
  if(access){
   const isAdmin=s.role==='admin';access.classList.toggle('is-visible',isAdmin);
@@ -684,6 +685,9 @@ function updateChangeBadge(){
  const unread=rsUnreadNotices();
  const el=document.getElementById('change-unread');
  if(el){el.textContent=unread>9?'9+':String(unread);el.style.display=unread?'grid':'none';el.setAttribute('aria-label',unread+' notificaciones sin leer');}
+ const help=document.querySelector('.rs-support-launch');let dot=help?.querySelector('.rs-help-count');
+ if(help&&!dot){dot=document.createElement('span');dot.className='rs-help-count';help.append(dot)}
+ if(dot){const n=Number(s.supportUnread||0);dot.textContent=n>9?'9+':String(n);dot.hidden=!n}
 }
 async function loadPublicChanges(force=false){
  if(s.changesLoaded&&!force)return;
@@ -701,6 +705,11 @@ async function loadPublicChanges(force=false){
    }
   }
   if(newest>rsNotice.publicSeenId){
+   const fresh=s.changes.filter(e=>Number(e.id)>rsNotice.publicSeenId&&e.kind==='price_down');
+   for(const event of fresh.slice(0,5)){
+    const game=s.favorites.map(itemBy).find(g=>g&&String(event.detail||'').includes('de '+gameFamilyName(g)+' ·'));
+    if(game&&s.user)rsAddNotice('warning','Bajó el precio de '+gameFamilyName(game),event.detail,'message');
+   }
    rsNotice.publicSeenId=newest;
    try{localStorage.setItem('refills_shop_public_event_last_v51',String(newest))}catch{}
   }
@@ -785,6 +794,27 @@ async function rsOpenSupportChat(){
  if(!s.user){toast('Inicia sesión en Mi cuenta para escribir a soporte.');return;}
  s.modal='support-chat';s.supportData=null;modal();await rsRefreshSupport(true);
 }
+async function rsSupportUnread(){if(!s.user)return;try{const data=await edgeRequest('rs32-support','/unread',{auth:true});s.supportUnread=Number(data.count)||0;updateChangeBadge()}catch{}}
+async function rsSupportUpload(file){
+ if(!file||!s.user)return;
+ if(file.size>3145728){toast('El archivo debe tener hasta 3 MB.');return}
+ const session=await validAuthSession();if(!session?.access_token)throw Error('Inicia sesión de nuevo.');
+ const response=await rsTimedFetch(RS_SUPABASE_URL+'/functions/v1/rs32-support/upload',{method:'POST',headers:{apikey:RS_SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':file.type},body:file},60000);
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'No se pudo enviar el archivo');
+ await rsRefreshSupport(true);
+}
+let rsVoiceRecorder=null,rsVoiceParts=[];
+async function rsToggleVoice(){
+ if(rsVoiceRecorder?.state==='recording'){rsVoiceRecorder.stop();return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Este dispositivo no admite notas de voz.');return}
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ const mime=['audio/webm','audio/ogg','audio/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
+ if(!mime){stream.getTracks().forEach(t=>t.stop());toast('No se admite grabación de voz aquí.');return}
+ rsVoiceParts=[];rsVoiceRecorder=new MediaRecorder(stream,{mimeType:mime});
+ rsVoiceRecorder.ondataavailable=e=>{if(e.data.size)rsVoiceParts.push(e.data)};
+ rsVoiceRecorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(rsVoiceParts,{type:mime});rsVoiceRecorder=null;document.querySelector('[data-action="support-voice"]')?.classList.remove('recording');void rsSupportUpload(blob).catch(e=>toast(e.message))};
+ rsVoiceRecorder.start();document.querySelector('[data-action="support-voice"]')?.classList.add('recording');
+}
 async function rsRefreshSupport(force=false){
  if(s.modal!=='support-chat'||!s.user||document.visibilityState!=='visible')return;
  try{const data=await edgeRequest('rs32-support','/me',{auth:true});if(s.modal!=='support-chat')return;
@@ -793,16 +823,18 @@ async function rsRefreshSupport(force=false){
    s.supportData=data;modal();const next=document.getElementById('rs-support-message');if(next&&draft){next.value=draft;if(focused)next.focus({preventScroll:true})}
    const list=document.querySelector('.rs-live-messages');if(list)list.scrollTop=list.scrollHeight;
   }
+  s.supportUnread=0;updateChangeBadge();
  }catch(e){if(s.modal==='support-chat'&&(!s.supportData||force)){s.supportData={error:e.message};modal()}}
 }
 setInterval(()=>{if(s.modal==='support-chat')void rsRefreshSupport()},10000);
+setInterval(()=>{if(s.user&&s.modal!=='support-chat'&&document.visibilityState==='visible')void rsSupportUnread()},15000);
 function rsReviewsMarkup(){if(rsPublicReviews===null&&!rsReviewsLoading)void rsLoadReviews();const rows=rsPublicReviews||[];return '<section class="rs-review-section"><div class="section-head"><h2>Reseñas de clientes</h2><small>Compras completadas y verificadas</small></div>'+(rows.length?'<div class="rs-review-list">'+rows.slice(0,5).map(x=>'<article class="card rs-review"><div><strong>'+esc(x.display_name)+'</strong><span aria-label="'+esc(x.rating)+' de 5 estrellas">'+ '★'.repeat(Math.max(0,Math.min(5,Number(x.rating)||0)))+'</span></div><small>'+esc(x.game_name)+' · '+esc(formatShopDateTime(x.created_at))+'</small><p>'+esc(x.comment)+'</p>'+(x.admin_reply?'<p class="rs-review-reply"><strong>Respuesta de Refills Shop:</strong> '+esc(x.admin_reply)+'</p>':'')+'</article>').join('')+'</div>':'<p class="helper">Las reseñas de compras verificadas aparecerán aquí cuando se publiquen.</p>')+'</section>'}
 function home(){
  const greeting=s.user?.name||s.nickname||'Invitado';
  const hasPlan=resellerHasPlan();
  const wallet=s.reseller?.wallet||{};
  const usdtBalance=hasPlan?Number(wallet.USDT||0):0;
- const walletHero=`<section class="card home-balance-v6">
+ const walletHero=!s.user?`<section class="card home-balance-v6 rs-guest-hero"><span class="eyebrow">REFILLS SHOP · RECARGAS DIGITALES</span><h1>Tu próximo juego empieza aquí</h1><p>Explora las ofertas y comprueba el precio. Crearás tu cuenta antes de confirmar una compra.</p><div class="home-balance-actions"><button class="btn primary" data-action="nav" data-page="recargas">Explorar recargas</button><button class="btn secondary" data-action="nav" data-page="login">Entrar o crear cuenta</button></div></section>`:`<section class="card home-balance-v6">
   <div class="home-balance-heading">
    <span class="home-balance-title">${I('wallet')} Hola, ${esc(greeting)}. Tu saldo</span>
    ${hasPlan?`<span class="home-balance-plan">${esc(s.reseller.plan)}</span>`:''}
@@ -863,6 +895,7 @@ function gameRegionOptions(g){
 }
 function openRegionGame(id,region=''){
  const g=itemBy(id);if(!g)return;
+ window.rsTrackStep?.('offer');
  s.payment=resellerHasPlan()?'balance':'sm';s.detailId=id;s.selected=0;s.checkoutSession=null;s.regionChoice=region||null;s.player='';s.offerGroup='recargas';s.playerTargets={};s.playerCheck=null;s.qty=1;s.modal=null;s.page='detalle';
  const matches=(g.offers||[]).map((o,i)=>({o,i})).filter(x=>!s.regionChoice||String(x.o.region||'Global')===s.regionChoice);
  const selected=[...matches].filter(x=>offerGroup(x.o)==='recargas').sort((a,b)=>offerAmountForSorting(a.o)-offerAmountForSorting(b.o))[0]||[...matches].sort((a,b)=>offerAmountForSorting(a.o)-offerAmountForSorting(b.o))[0];
@@ -1072,7 +1105,7 @@ function rsReceiptMarkup(o,ref){
  const headline=complete?'Entregado correctamente':failed?'Pedido con incidencia':st.key==='refunded'?'Pedido reembolsado':paid?'Pago confirmado · entrega pendiente':'verificando pago';
  const field=(label,value)=>'<div class="rs-ready-field"><small>'+esc(label)+'</small><strong>'+esc(value||'—')+'</strong></div>';
  const elapsed=o.deliveryTime||o.deliverySeconds?(o.deliveryTime||Math.round(Number(o.deliverySeconds))+' s'):'—';
- return '<article class="rs-ready-receipt"><header class="rs-ready-head"><div class="rs-ready-brand"><strong>REFILLS <span>SHOP</span></strong></div><span class="order-status-v4 '+st.key+'">'+esc(st.label)+'</span><div class="rs-ready-game">'+(g?'<img src="'+esc(photo(g))+'" alt="">':'')+'<div><small>'+esc(o.gameName||'Compra digital')+'</small><h2>'+esc(o.offer||'Pedido')+'</h2></div></div><p class="rs-ready-message" style="color:'+color+'">'+esc(headline)+'</p></header><div class="rs-ready-body"><div class="rs-ready-grid">'+field('ID recargado',o.player)+field('Nombre de la cuenta',o.playerName||'No disponible')+field('Tiempo de entrega',elapsed)+field('Fecha',o.date)+field('Código del pedido',o.ref)+'</div>'+(o.kind==='pin'&&complete?'<button class="btn primary full" data-action="reveal-order-pin" data-ref="'+esc(o.ref)+'">Mostrar código</button><div id="rs-code-output"></div>':'')+rsReserveActions(o)+'</div></article><div class="rs-ready-actions"><button class="btn secondary full" data-action="refresh-orders">Actualizar pedido</button><button class="btn primary full" data-action="nav" data-page="inicio">Ir al inicio</button></div>';
+ return '<article class="rs-ready-receipt"><header class="rs-ready-head"><div class="rs-ready-brand"><strong>REFILLS <span>SHOP</span></strong></div><span class="order-status-v4 '+st.key+'">'+esc(st.label)+'</span><div class="rs-ready-game">'+(g?'<img src="'+esc(photo(g))+'" alt="">':'')+'<div><small>'+esc(o.gameName||'Compra digital')+'</small><h2>'+esc(o.offer||'Pedido')+'</h2></div></div><p class="rs-ready-message" style="color:'+color+'">'+esc(headline)+'</p></header><div class="rs-ready-body"><div class="rs-ready-grid">'+field('ID recargado',o.player)+field('Nombre de la cuenta',o.playerName||'No disponible')+field('Tiempo de entrega',elapsed)+field('Fecha',o.date)+field('Código del pedido',o.ref)+'</div><div class="rs-order-timeline"><span class="done">✓ Pedido creado</span><span class="'+(paid?'done':'current')+'">'+(paid?'✓':'•')+' Pago '+(paid?'confirmado':'pendiente')+'</span><span class="'+(complete?'done':paid?'current':'')+'">'+(complete?'✓':'•')+' Entrega '+(complete?'completada':'en espera')+'</span></div><p class="helper">'+(complete?'Tiempo registrado: '+esc(elapsed):'Tiempo estimado: depende del juego y de la confirmación del pago. Consulta aquí el estado actualizado.')+'</p>'+(o.kind==='pin'&&complete?'<button class="btn primary full" data-action="reveal-order-pin" data-ref="'+esc(o.ref)+'">Mostrar código</button><div id="rs-code-output"></div>':'')+rsReserveActions(o)+'</div></article><div class="rs-ready-actions"><button class="btn secondary full" data-action="refresh-orders">Actualizar pedido</button><button class="btn primary full" data-action="nav" data-page="inicio">Ir al inicio</button></div>';
 }
 function rsOpenReceipt(ref){navigate('pedidos');if(ref){s.selectedOrder=ref;s.modal='order';modal();void loadCustomerOrders();}}
 function orderSummaryText(o){
@@ -1243,7 +1276,7 @@ async function startPaymentReservation(button){
   }});
   if(!result?.order?.code||!result?.expiresAt)throw Error('No se confirmó el plazo de pago en el servidor.');
   const timing=paymentClock(result.expiresAt,result.serverNow);if(!timing)throw Error('No se pudo sincronizar el plazo. No realices transferencias.');
-  s.checkoutSession={requestId,code:result.order.code,...timing,method,offerId:o.id,gameId:g.id,player,amount:Number(result.amount??amount),currency:result.currency||currency,couponCode:result.couponCode||null,sourcePhone};
+  window.rsTrackStep?.('order');s.checkoutSession={requestId,code:result.order.code,...timing,method,offerId:o.id,gameId:g.id,player,amount:Number(result.amount??amount),currency:result.currency||currency,couponCode:result.couponCode||null,sourcePhone};
   if(method==='usdt_wallet'){
    s.usdtPayment={code:result.order.code,amount:Number(result.payment?.amount??result.amount??amount),
      address:result.payment?.address||s.paymentConfig.usdtAddress||'',network:'BEP-20',
@@ -1477,9 +1510,9 @@ case 'checkout':
  const data=s.supportData,rows=data?.messages||[],available=data?.availability?.online===true,within=data?.availability?.withinHours===true;
  html=modalTitle('Atención Refills Shop','Conversa directamente con nuestro equipo')+
   (data?.error?'<div class="rs-chat-error"><p>'+esc(data.error)+'</p><button class="btn secondary" data-action="support-refresh">Reintentar</button></div>':
-   '<div class="rs-live-chat"><div class="rs-live-presence"><span class="rs-live-presence-dot '+(available?'online':'')+'"></span><strong>'+(data===null?'Conectando…':available?'En línea':within?'Ahora no estamos en línea':'Fuera de horario')+'</strong><small>'+(data===null?'Comprobando disponibilidad':available?'Estamos disponibles para responderte aquí.':within?'Déjanos tu mensaje; te responderemos en esta conversación.':'Atendemos de 10:00 a 22:00, hora de Cuba. Puedes escribir ahora.')+'</small></div><div class="rs-live-messages" role="log" aria-live="polite">'+
-    (data===null?'<p>Cargando conversación…</p>':rows.length?rows.map(m=>'<div class="rs-live-message '+(m.sender==='customer'?'mine':'')+'"><p>'+esc(m.body)+'</p><small>'+esc(formatShopDateTime(m.created_at))+(m.read_at&&m.sender==='customer'?' · Leído':'')+'</small></div>').join(''):'<div class="rs-live-welcome"><strong>¡Hola! 👋</strong><p>Escríbenos lo que necesites. Puedes preguntar por una recarga, un pago o cualquier duda sobre la tienda.</p></div>')+
-   '</div><div class="rs-chat-composer"><textarea id="rs-support-message" maxlength="2000" rows="1" aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…"></textarea><button class="btn primary" type="button" data-action="support-send" aria-label="Enviar mensaje">Enviar</button></div></div>');break;
+   '<div class="rs-live-chat"><div class="rs-live-presence"><span class="rs-live-presence-dot '+(available?'online':'')+'"></span><strong>'+(data===null?'Conectando…':available?'En línea':within?'Ahora no estamos en línea':'Fuera de horario')+'</strong><small>'+(data===null?'Comprobando disponibilidad':available?'Estamos disponibles para responderte aquí.':within?'Déjanos tu mensaje; te responderemos en esta conversación.':'Atendemos de 10:00 a 22:00, hora de Cuba. Próxima jornada en aproximadamente '+Math.max(1,Math.ceil(Number(data?.availability?.nextOpeningMinutes||0)/60))+' h. Puedes escribir ahora.')+'</small></div><div class="rs-live-messages" role="log" aria-live="polite">'+
+    (data===null?'<p>Cargando conversación…</p>':rows.length?rows.map(m=>'<div class="rs-live-message '+(m.sender==='customer'?'mine':'')+'"><p>'+esc(m.body)+'</p>'+(m.media_url?(m.media_type==='image'?'<a href="'+esc(m.media_url)+'" target="_blank" rel="noopener noreferrer"><img class="rs-chat-image" src="'+esc(m.media_url)+'" alt="Imagen adjunta"></a>':'<audio controls preload="none" src="'+esc(m.media_url)+'" aria-label="Nota de voz"></audio>'):'')+'<small>'+esc(formatShopDateTime(m.created_at))+(m.sender==='customer'?m.read_at?' · ✓✓ Leído':' · ✓ Entregado':'')+'</small></div>').join(''):'<div class="rs-live-welcome"><strong>¡Hola! 👋</strong><p>Escríbenos lo que necesites. Puedes preguntar por una recarga, un pago o cualquier duda sobre la tienda.</p></div>')+
+   '</div><div class="rs-chat-typing" '+(Date.now()-Date.parse(data?.thread?.admin_typing_at||'')<6000?'':'hidden')+'>El equipo está escribiendo…</div><div class="rs-chat-composer"><label class="rs-chat-attach" title="Adjuntar imagen">＋<input id="rs-support-image" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button type="button" class="rs-chat-attach" data-action="support-voice" aria-label="Grabar nota de voz" title="Grabar o terminar nota de voz">🎙</button><textarea id="rs-support-message" maxlength="2000" rows="1" aria-label="Escribe un mensaje" placeholder="Escribe un mensaje…"></textarea><button class="btn primary" type="button" data-action="support-send" aria-label="Enviar mensaje">Enviar</button></div></div>');break;
  }
  case 'tickets':{
  const rows=s.ticketData;
@@ -1493,7 +1526,7 @@ case 'checkout':
   }
  case 'review-order':{
   const o=s.orders.find(x=>x.id===s.reviewOrderId);
-  html=modalTitle('Valora tu recarga',o?o.gameName+' · '+o.offer:'Compra completada')+'<div class="rs-checkout-simple"><p class="helper">Solo se publican reseñas de pedidos pagados y entregados. Tu ID no se mostrará.</p><label class="sheet-label" for="rs-review-rating">Calificación</label><select class="field" id="rs-review-rating"><option value="5">★★★★★ · Excelente</option><option value="4">★★★★☆ · Muy buena</option><option value="3">★★★☆☆ · Buena</option><option value="2">★★☆☆☆ · Mejorable</option><option value="1">★☆☆☆☆ · Mala</option></select><label class="sheet-label" for="rs-review-comment">Tu experiencia</label><textarea id="rs-review-comment" class="field" maxlength="400" rows="4" placeholder="Cuéntanos cómo fue tu recarga (mínimo 10 caracteres)"></textarea><button class="btn primary full" data-action="submit-review">Enviar reseña</button><small class="helper">La reseña aparecerá tras la revisión del administrador.</small></div>';break;
+  html=modalTitle('Valora tu recarga',o?o.gameName+' · '+o.offer:'Compra completada')+'<div class="rs-checkout-simple"><p class="helper">Solo se publican reseñas de pedidos pagados y entregados. Tu ID no se mostrará.</p><label class="sheet-label" for="rs-review-rating">Calificación</label><select class="field" id="rs-review-rating"><option value="5">★★★★★ · Excelente</option><option value="4">★★★★☆ · Muy buena</option><option value="3">★★★☆☆ · Buena</option><option value="2">★★☆☆☆ · Mejorable</option><option value="1">★☆☆☆☆ · Mala</option></select><label class="sheet-label" for="rs-review-comment">Tu experiencia</label><textarea id="rs-review-comment" class="field" maxlength="400" rows="4" placeholder="Cuéntanos cómo fue tu recarga (mínimo 10 caracteres)"></textarea><label class="sheet-label" for="rs-review-photo">Foto opcional (máximo 3 MB)</label><input class="field" type="file" id="rs-review-photo" accept="image/jpeg,image/png,image/webp"><button class="btn primary full" data-action="submit-review">Enviar reseña</button><small class="helper">La reseña aparecerá tras la revisión del administrador.</small></div>';break;
  }
   case 'resume-reserved':{
    const current=s.orders.find(x=>x.ref===s.resumeOrderRef);
@@ -1623,10 +1656,12 @@ async function rsSaveReceipt(ref){
  }catch{toast('No se pudo guardar la imagen. Puedes copiar el comprobante.');}
 }
 document.addEventListener('input',e=>{
+ if(e.target.id==='rs-support-message'&&Date.now()-Number(s.supportTypingAt||0)>3000){s.supportTypingAt=Date.now();void edgeRequest('rs32-support','/typing',{method:'POST',auth:true,body:{}}).catch(()=>{})}
  if(e.target.id==='rs-dls-google-link'){s.dlsGoogleLink=e.target.value;const msg=document.getElementById('rs-dls-link-feedback');if(msg)msg.textContent=rsDlsLinkFormat(e.target.value)?'Formato de enlace reconocido. Aún faltan comprobar la oferta, el importe, la vigencia y la región.':'Pega el enlace HTTPS de Google Play, por ejemplo play.app.goo.gl. No se aceptan otras webs.';}
  if(e.target.id==='rs-help-search'){const q=e.target.value.toLocaleLowerCase('es');for(const el of document.querySelectorAll('.rs-help-topic'))el.hidden=!el.textContent.toLocaleLowerCase('es').includes(q);}
  if(e.target.id==='rs-preview-search'){s.previewSearch=e.target.value;const term=s.previewSearch.trim().toLocaleLowerCase('es');let count=0;document.querySelectorAll('.rs-preview-catalog .catalog-grid .rs-family-card').forEach(card=>{const visible=card.textContent.toLocaleLowerCase('es').includes(term);card.hidden=!visible;if(visible)count++});const label=document.getElementById('rs-preview-count');if(label)label.textContent=count+' productos disponibles';}
 });
+document.addEventListener('change',e=>{if(e.target.id==='rs-support-image'&&e.target.files?.[0]){void rsSupportUpload(e.target.files[0]).catch(err=>toast(err.message));e.target.value=''}});
 function rsContextHelp(){const guides={inicio:['Cómo comprar','Abre el catálogo, selecciona tu juego, elige una oferta y un método de pago. Completa los datos del jugador y registra el pedido. Si ya transferiste, no repitas el pago.'],recargas:['Cómo elegir una recarga','Selecciona el juego y la región correcta. Comprueba el ID del jugador, el paquete y el precio antes de pagar.'],detalle:['Antes de pagar','Copia tu ID desde el perfil del juego y verifica la región. Si ya enviaste el dinero, utiliza el mismo importe y comprobante; no transfieras otra vez.'],gift:['Tarjetas y códigos','Selecciona la región compatible con tu cuenta. Después de completar la compra, consulta el código en Mis pedidos o Códigos.'],pedidos:['¿Ya pagaste?','Abre el pedido y revisa su estado. Si aún no registraste la compra, selecciona la oferta y adjunta el comprobante original. No crees otro pedido si ya tienes uno pendiente.'],perfil:['Tu cuenta','Consulta tus compras y avisos. Si necesitas ayuda con un pago, conserva el comprobante y el identificador del pedido.'],login:['Acceso a tu cuenta','Inicia sesión con tu cuenta habitual para recuperar tus pedidos. No compartas contraseñas ni códigos de acceso.'],revendedores:['Cómo empezar','Consulta los planes, deposita saldo y espera la confirmación antes de comprar. Revisa tus movimientos para evitar depósitos duplicados.']};const g=guides[s.page];if(!g)return;const el=document.createElement('details');el.className='card panel';el.style.cssText='margin:12px 0;grid-column:1/-1;min-width:0';const title=document.createElement('summary');title.style.cssText='cursor:pointer;font-weight:700';title.textContent='ⓘ '+g[0];const p=document.createElement('p');p.className='helper';p.textContent=g[1];el.append(title,p);main.append(el);}
 function rsPaymentReferenceHelp(){return '<details class="card panel" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">¿Dónde encuentro el número de transacción?</summary><p class="helper">Abre el comprobante de la transferencia ya realizada o el mensaje de confirmación. Busca el identificador de esa operación (puede aparecer como referencia, número de transacción o confirmación). Copia el valor completo, no el número de teléfono, tarjeta ni PIN.</p><div style="border:1px solid #426ca0;border-radius:10px;padding:12px;margin:8px 0"><small>Ejemplo ilustrativo · no es una captura real</small><p>Importe: 14 000 CUP</p><div style="border:2px solid #4295ff;border-radius:7px;padding:8px"><strong>Número de transacción: EJEMPLO123456</strong><br><small>↑ Copia el identificador real de tu comprobante</small></div></div><p class="helper">Para MiTransfer basta con el número de transacción. Transfermóvil puede solicitar una captura. Si ya pagaste, no vuelvas a transferir.</p></details>';}
 function render(scroll=false){window.rsTrackVisit?.(s.page);rsRankStyleV76();document.body.dataset.rsPage=s.page;document.body.classList.toggle('rs-auth-screen',s.page==='login'&&!s.user);rsApplyPerformancePreference();headerNav();
@@ -1642,7 +1677,7 @@ else if(s.page==='revendedores')main.innerHTML=resellerPage();
 else if(s.page==='admin')main.innerHTML=s.role==='admin'?`<div class="catalog-top"><div class="eyebrow">ADMINISTRACIÓN / REFILLS SHOP</div><h1 class="page-title">Centro de control</h1><p class="page-lead">Tu catálogo, precios, clientes, pedidos y conexión real con Central One se administran desde el panel seguro conectado a Supabase.</p><section class="card panel" style="max-width:640px;margin:20px auto;padding:24px"><div style="display:grid;gap:12px"><a class="btn primary full" href="/REFILLSHOP/admin/">${I('shield','tiny')} Abrir administración real</a><a class="btn secondary full" href="/REFILLSHOP/admin/#centralone">${I('settings','tiny')} Central One y conexiones</a><a class="btn secondary full" href="/REFILLSHOP/admin/#games">${I('game','tiny')} Crear juegos y ofertas</a><button class="btn ghost full" data-action="nav" data-page="inicio">Volver a la tienda</button></div></section></div>`:`<div class="catalog-top"><h1 class="page-title">Acceso restringido</h1><p class="page-lead">Esta área requiere una sesión administrativa válida.</p><button class="btn primary" data-action="nav" data-page="login">Iniciar sesión</button></div>`;
 modal();if(scroll)window.scrollTo({top:0,behavior:'instant'})}
 function navigate(page){
- if(!s.user&&page!=='login'){s.afterAuthPage=page;s.authMode='login';s.page='login';s.modal=null;render(true);toast('Inicia sesión o crea tu cuenta para continuar.');return}
+ if(!s.user&&!['inicio','recargas','gift','detalle','login'].includes(page)){window.rsTrackStep?.('account');s.afterAuthPage=page;s.authMode='login';s.page='login';s.modal=null;render(true);toast('Inicia sesión para continuar.');return}
  if(page==='admin'&&s.role!=='admin'){s.page='inicio';render(true);toast('Esta sección requiere permisos de administrador.');return}
  s.modal=null;if(page!=='detalle')s.search='';s.filter='todos';s.showFavs=false;s.page=page;render(true);history.replaceState(null,'','#'+page);if(page==='inicio')void loadRecentTopups(true);if(page==='pedidos'){void loadCustomerOrders();void rsLoadMyReviews()}if(page==='perfil'){void loadMyRewards();void loadCustomerOrders();}
  if(page==='revendedores'&&!s.resellerPortal)void loadResellerPortal(false,true);
@@ -1688,6 +1723,7 @@ case 'auth-logout':void signOutRefills();break;
 case 'open-tickets':void rsOpenSupportChat();break;
 case 'support-refresh':void rsRefreshSupport(true);break;
 case 'support-send':{const input=document.getElementById('rs-support-message'),body=String(input?.value||'').trim();if(!body){input?.focus();break}b.disabled=true;void edgeRequest('rs32-support','/send',{method:'POST',auth:true,body:{body}}).then(()=>{if(input)input.value='';return rsRefreshSupport(true)}).catch(e=>toast(e.message)).finally(()=>b.disabled=false);break}
+case 'support-voice':void rsToggleVoice().catch(e=>toast(e.message||'No se pudo grabar'));break;
 case 'open-promos':case 'open-rewards':case 'claim-referral':case 'create-ticket':void rsEngage(action,b);break;
 case 'profile-tab':{const tab=b.dataset.value;if(['activity','benefits','settings'].includes(tab)){s.profileTab=tab;render();if(tab==='benefits')void loadMyRewards()}break;}
 case 'refresh-rewards':void loadMyRewards();break;
@@ -1750,14 +1786,14 @@ case 'verify-player':{rsPlayerVerifyGeneration++;if(rsPlayerVerifyDebounce){clea
 case 'save-player':{const g=itemBy(s.detailId),o=g?.offers?.[s.selected],check=s.playerCheck;if(!s.user||!g||!o||check?.status!=='valid'||check.offerId!==o.id||check.player!==s.player){toast('Verifica la cuenta antes de guardarla.');break}const row={gameId:g.id,region:String(s.regionChoice||'Global'),player:s.player,name:check.name||''},rows=savedPlayerAccounts().filter(x=>!(x.gameId===row.gameId&&x.region===row.region&&x.player===row.player));save('players_'+s.user.id,[row,...rows].slice(0,20));render();toast('ID guardado en este dispositivo.');break;}
 case 'remove-player':{const selected=String(document.getElementById('rs-saved-player')?.value||'');if(!selected){toast('Elige primero el ID que quieres quitar.');break;}const rows=savedPlayerAccounts().filter(x=>!(x.gameId===s.detailId&&x.region===String(s.regionChoice||'Global')&&x.player===selected));save('players_'+s.user.id,rows);render();toast('ID eliminado de este dispositivo.');break;}
 case 'start-payment':void startPaymentReservation(b);break;
-case 'checkout':{if(itemBy(s.detailId)?.manualDls){if(!s.user){s.page='login';render(true);toast('Inicia sesión para solicitar DLS.');return;}const link=String(document.getElementById('rs-dls-google-link')?.value||s.dlsGoogleLink||'').trim();if(!rsDlsLinkFormat(link)){toast('Pega el enlace de compra de un amigo de Google Play.');return;}s.dlsGoogleLink=link;s.modal='rs-dls-contact';modal();return;}if(s.salesEnabled!==true){toast('Tienda cerrada temporalmente. No realices pagos.');return}if(s.role==='guest'){s.page='login';render(true);toast('Inicia sesión para continuar con la compra');return}const o=itemBy(s.detailId)?.offers?.[s.selected];if(s.payment==='cash_usd'&&!cashUsdEligible(o)){toast('Elige una oferta de al menos 10 USD.');return}let v=(document.getElementById('player-input')?.value||s.player||'').trim();s.player=v;if(o?.kind!=='pin'&&v.length<3){toast('Primero escribe el ID o destinatario.');document.getElementById('player-input')?.focus();return}try{playerTargetData(o,true)}catch(err){toast(err.message);return}if(o?.kind!=='pin'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===v)){toast('Valida el ID para continuar. Si el juego no permite verificarlo, no puedes iniciar el pago.');return}s.checkoutSession=null;s.modal='purchase-confirm';modal();break;}
+case 'checkout':{if(itemBy(s.detailId)?.manualDls){if(!s.user){window.rsTrackStep?.('account');s.afterAuthPage='detalle';s.page='login';render(true);toast('Inicia sesión para solicitar DLS.');return;}const link=String(document.getElementById('rs-dls-google-link')?.value||s.dlsGoogleLink||'').trim();if(!rsDlsLinkFormat(link)){toast('Pega el enlace de compra de un amigo de Google Play.');return;}s.dlsGoogleLink=link;s.modal='rs-dls-contact';modal();return;}if(s.salesEnabled!==true){toast('Tienda cerrada temporalmente. No realices pagos.');return}if(s.role==='guest'){window.rsTrackStep?.('account');s.afterAuthPage='detalle';s.page='login';render(true);toast('Crea tu cuenta o inicia sesión para continuar con la compra.');return}const o=itemBy(s.detailId)?.offers?.[s.selected];if(s.payment==='cash_usd'&&!cashUsdEligible(o)){toast('Elige una oferta de al menos 10 USD.');return}let v=(document.getElementById('player-input')?.value||s.player||'').trim();s.player=v;if(o?.kind!=='pin'&&v.length<3){toast('Primero escribe el ID o destinatario.');document.getElementById('player-input')?.focus();return}try{playerTargetData(o,true)}catch(err){toast(err.message);return}if(o?.kind!=='pin'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===v)){toast('Valida el ID para continuar. Si el juego no permite verificarlo, no puedes iniciar el pago.');return}window.rsTrackStep?.('payment');s.checkoutSession=null;s.modal='purchase-confirm';modal();break;}
 case 'qty-minus':s.qty=Math.max(1,s.qty-1);modal();break;case 'qty-plus':s.qty=Math.min(20,s.qty+1);modal();break;
 
 
 case 'save-profile':{const name=(document.getElementById('profile-name')?.value||'').trim();if(!name){toast('Escribe un nombre');return}s.nickname=name.slice(0,32);save('nickname',s.nickname);render();toast('Nombre guardado');break;}
 case 'order-details':s.selectedOrder=b.dataset.ref;s.modal='order';modal();void loadCustomerOrders();break;
 case 'review-order':{const o=s.orders.find(x=>x.id===b.dataset.id);if(!o||o.status!=='completed'||o.paymentStatus!=='paid'){toast('Solo puedes reseñar una compra entregada y pagada.');break}s.reviewOrderId=o.id;s.modal='review-order';modal();break;}
-case 'submit-review':{const id=s.reviewOrderId,rating=Number(document.getElementById('rs-review-rating')?.value),comment=String(document.getElementById('rs-review-comment')?.value||'').trim();if(comment.length<10||comment.length>400){toast('Escribe al menos 10 caracteres.');break}b.disabled=true;void (async()=>{try{await edgeRequest('rs23-reviews','/submit',{method:'POST',auth:true,body:{orderId:id,rating,comment}});s.modal=null;modal();await rsLoadMyReviews();toast('Reseña recibida. Aparecerá tras revisión.')}catch(err){toast(err.message||'No se pudo guardar la reseña.')}finally{b.disabled=false}})();break;}
+case 'submit-review':{const id=s.reviewOrderId,rating=Number(document.getElementById('rs-review-rating')?.value),comment=String(document.getElementById('rs-review-comment')?.value||'').trim();if(comment.length<10||comment.length>400){toast('Escribe al menos 10 caracteres.');break}b.disabled=true;void (async()=>{try{await edgeRequest('rs23-reviews','/submit',{method:'POST',auth:true,body:{orderId:id,rating,comment}});const photo=document.getElementById('rs-review-photo')?.files?.[0];if(photo){if(photo.size>3145728)toast('Reseña guardada sin foto: supera 3 MB.');else try{const session=await validAuthSession(),response=await rsTimedFetch(RS_SUPABASE_URL+'/functions/v1/rs23-reviews/photo?orderId='+encodeURIComponent(id),{method:'POST',headers:{apikey:RS_SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':photo.type},body:photo},60000);if(!response.ok)throw Error()}catch{toast('Reseña guardada, pero no se adjuntó la foto.')}}s.modal=null;modal();await rsLoadMyReviews();toast('Reseña recibida. Aparecerá tras revisión.')}catch(err){toast(err.message||'No se pudo guardar la reseña.')}finally{b.disabled=false}})();break;}
 case 'orders-filter':s.orderFilter=b.dataset.filter||'all';render();break;
 case 'copy-order-summary':{const item=s.orders.find(x=>x.ref===b.dataset.ref);if(item){void navigator.clipboard.writeText(orderSummaryText(item)).then(()=>toast('Resumen copiado'),()=>toast('No se pudo copiar.'));}break;}
 case 'save-receipt':void rsSaveReceipt(b.dataset.ref);break;
@@ -1775,7 +1811,8 @@ function authPage(){
   <div class="auth-brand-v7"><div class="brandmark"><img src="${document.querySelector('.brandmark img')?.src||''}" alt="Refills Shop"></div><span><strong>REFILLS SHOP</strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></div>
   <div class="eyebrow">ACCESO SEGURO A TU CUENTA</div>
   <h1>${registering?'Crea tu cuenta':'Bienvenido de nuevo'}</h1>
-  <p class="auth-lead-v7">${registering?'Regístrate con los mismos datos que utiliza Refills Shop: país, teléfono, nombre y contraseña.':'Entra con el país, teléfono y contraseña que ya utilizabas en la web anterior.'}</p>
+  <p class="auth-lead-v7">${registering?'Crea tu cuenta para guardar pedidos y pagar con seguridad.':'Entra para consultar tus pedidos y continuar una compra.'}</p>
+  <div class="rs-auth-steps"><span>1. Elige tu juego</span><span>2. Revisa el precio</span><span>3. Entra para pagar</span></div>
   <div class="auth-tabs-v7"><button type="button" data-action="auth-mode" data-mode="login" class="${!registering?'active':''}">Iniciar sesión</button><button type="button" data-action="auth-mode" data-mode="register" class="${registering?'active':''}">Crear cuenta</button></div>
   <form id="auth-form" class="auth-form-v7" autocomplete="on">
    ${registering?`<div class="field-wrap"><label for="auth-fullname">Nombre completo</label><input id="auth-fullname" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="90" placeholder="Tu nombre y apellidos" required></div>`:''}
@@ -1787,6 +1824,7 @@ function authPage(){
    <button class="btn primary auth-submit-v7" type="submit" ${s.authBusy?'disabled':''}>${s.authBusy?'Conectando…':registering?'Crear mi cuenta':'Iniciar sesión'}</button>
   </form>
   <button type="button" class="rs-install-entry" data-action="install-refills"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Instalar app</span></button>
+  <button type="button" class="btn ghost full rs-auth-explore" data-action="nav" data-page="inicio">Ver tienda sin cuenta</button>
  </section></div>`;
 }
 
@@ -2066,6 +2104,7 @@ async function loadCustomerOrders(){
    }));
    s.orderServerClock={server:Date.parse(result.serverNow),mono:performance.now()};s.orders=items;
    rsTrackOrders(items);
+   headerNav();
    if((s.page==='pedidos'||s.page==='perfil')&&(!s.modal||s.modal==='order')&&(JSON.stringify(items)!==oldOrdersJson||dlsChanged)){
     const y=window.scrollY;render();window.scrollTo(0,y);
     if(s.modal==='order')modal();
@@ -2121,7 +2160,7 @@ else if(location.hash.startsWith('#producto/')){const id=decodeURIComponent(loca
 else if(labels[location.hash.slice(1)])requestedPage=location.hash.slice(1);
 s.afterAuthPage=requestedPage==='login'?'inicio':requestedPage;
 s.user=null;s.role='guest';s.authSession=null;s.profile=null;s.member=false;s.resellerPortal=null;
-s.page='login';
+s.page=['inicio','recargas','gift'].includes(requestedPage)?requestedPage:'inicio';
 if(rsReadReferral())s.authMode='register';
 render();
 loadLiveCatalog();
@@ -2165,10 +2204,10 @@ window.addEventListener('online',()=>{void syncPaymentClock();rsUpdateCycle(true
    if(s.page==='revendedores'&&!s.resellerPortal)await loadResellerPortal(true,false);
    if(s.page==='admin'&&s.role!=='admin')s.page='inicio';
   }else{
-   s.user=null;s.profile=null;s.member=false;s.role='guest';s.page='login';
+   s.user=null;s.profile=null;s.member=false;s.role='guest';s.page=['inicio','recargas','gift'].includes(requestedPage)?requestedPage:'inicio';
   }
  }catch(error){
-  s.user=null;s.profile=null;s.member=false;s.role='guest';s.page='login';s.authError='No se pudo sincronizar tu cuenta. Revisa tu conexión e inténtalo otra vez.';
+  s.user=null;s.profile=null;s.member=false;s.role='guest';s.page=['inicio','recargas','gift'].includes(requestedPage)?requestedPage:'inicio';s.authError='No se pudo sincronizar tu cuenta. Revisa tu conexión e inténtalo otra vez.';
   console.warn('Refills Shop auth restore:',error?.message||error);
  }
  render(true);

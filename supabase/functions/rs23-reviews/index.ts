@@ -8,6 +8,8 @@ const uuid=(x:unknown)=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{
 const reply=(data:unknown,status:number,cors:Record<string,string>)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...cors}});
 async function db(path:string,method='GET',body?:unknown,prefer?:string){const h:Record<string,string>={apikey:SECRET,authorization:'Bearer '+SECRET,accept:'application/json','content-type':'application/json'};if(prefer)h.prefer=prefer;const r=await fetch(SB+'/rest/v1/'+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(12000)});const data=await r.json().catch(()=>null);if(!r.ok)throw Error('No se pudo consultar o guardar el registro');return data;}
 async function user(req:Request){const auth=req.headers.get('authorization')||'';if(!/^Bearer [\w.\-]+$/.test(auth))return null;const r=await fetch(SB+'/auth/v1/user',{headers:{apikey:PUBLIC,authorization:auth},signal:AbortSignal.timeout(10000)});if(!r.ok)return null;const x=await r.json().catch(()=>null);return uuid(x?.id)?x:null;}
+async function photoUrl(path:string){const r=await fetch(SB+'/storage/v1/object/sign/rs35-reviews/'+path,{method:'POST',headers:{apikey:SECRET,authorization:'Bearer '+SECRET,'content-type':'application/json'},body:'{"expiresIn":600}'});if(!r.ok)return '';const x=await r.json();return x.signedURL?SB+'/storage/v1'+x.signedURL:'';}
+async function withPhotos(rows:Array<{photo_path?:string}>){return await Promise.all(rows.map(async row=>({...row,photo_url:row.photo_path?await photoUrl(row.photo_path):null})));}
 Deno.serve(async req=>{
  const origin=req.headers.get('origin')||'';
  const cors:Record<string,string>=origins.has(origin)?{'access-control-allow-origin':origin,'vary':'Origin','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization,content-type,apikey'}:{};
@@ -17,8 +19,8 @@ Deno.serve(async req=>{
  const path=new URL(req.url).pathname.replace(/^\/rs23-reviews\/?/,'/');
  try{
   if(path==='/public'&&req.method==='GET'){
-   const rows=await db('rs23_reviews?select=rating,comment,game_name,display_name,created_at,admin_reply&status=eq.approved&order=created_at.desc&limit=8');
-   return reply({reviews:rows||[]},200,cors);
+   const rows=await db('rs23_reviews?select=rating,comment,game_name,display_name,created_at,admin_reply,photo_path&status=eq.approved&order=created_at.desc&limit=8');
+   return reply({reviews:await withPhotos(rows||[])},200,cors);
   }
   const u=await user(req);if(!u)return reply({error:'Inicia sesión para continuar'},401,cors);
   if(path==='/mine'&&req.method==='GET'){
@@ -38,10 +40,23 @@ Deno.serve(async req=>{
    catch{return reply({error:'Esta compra ya tiene una reseña o no se pudo registrarla'},409,cors);}
    return reply({ok:true,status:'pending'},201,cors);
   }
+  if(path==='/photo'&&req.method==='POST'){
+   const orderId=new URL(req.url).searchParams.get('orderId')||'';if(!uuid(orderId))return reply({error:'Pedido inválido'},400,cors);
+   const review=(await db('rs23_reviews?select=id,photo_path&user_id=eq.'+u.id+'&order_id=eq.'+orderId+'&status=eq.pending&limit=1'))?.[0];
+   if(!review||review.photo_path)return reply({error:'La reseña no admite otra foto'},409,cors);
+   const type=req.headers.get('content-type')||'';if(!['image/jpeg','image/png','image/webp'].includes(type))return reply({error:'Solo se admiten imágenes JPG, PNG o WebP'},415,cors);
+   const bytes=await req.arrayBuffer();if(!bytes.byteLength||bytes.byteLength>3145728)return reply({error:'La foto debe tener hasta 3 MB'},413,cors);
+   const sig=new Uint8Array(bytes.slice(0,12)),head=String.fromCharCode(...sig),valid=type==='image/jpeg'?sig[0]===255&&sig[1]===216:type==='image/png'?head.startsWith('\x89PNG'):head.startsWith('RIFF')&&head.slice(8,12)==='WEBP';
+   if(!valid)return reply({error:'Imagen inválida'},415,cors);
+   const path=u.id+'/'+crypto.randomUUID()+'.'+(type==='image/jpeg'?'jpg':type==='image/png'?'png':'webp');
+   const r=await fetch(SB+'/storage/v1/object/rs35-reviews/'+path,{method:'POST',headers:{apikey:SECRET,authorization:'Bearer '+SECRET,'content-type':type,'x-upsert':'false'},body:bytes});
+   if(!r.ok)return reply({error:'No se pudo guardar la foto'},503,cors);
+   await db('rs23_reviews?id=eq.'+review.id,'PATCH',{photo_path:path});return reply({ok:true},201,cors);
+  }
   if(u.app_metadata?.role!=='refills_admin')return reply({error:'Acceso restringido'},403,cors);
   if(path==='/admin'&&req.method==='GET'){
-   const rows=await db('rs23_reviews?select=id,rating,comment,game_name,display_name,status,created_at,admin_reply,replied_at&order=created_at.desc&limit=100');
-   return reply({reviews:rows||[]},200,cors);
+   const rows=await db('rs23_reviews?select=id,rating,comment,game_name,display_name,status,created_at,admin_reply,replied_at,photo_path&order=created_at.desc&limit=100');
+   return reply({reviews:await withPhotos(rows||[])},200,cors);
   }
   if(path==='/admin/reply'&&req.method==='POST'){
    const b=await req.json(),id=String(b.id||''),answer=String(b.reply||'').trim();

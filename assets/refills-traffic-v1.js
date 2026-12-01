@@ -14,6 +14,10 @@
   fetch(ENDPOINT,{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({sessionId:id,page}),keepalive:true}).catch(()=>{});
  }
  window.rsTrackVisit=track;
+ window.rsTrackStep=step=>{
+  if(!['offer','account','payment','order'].includes(step)||navigator.doNotTrack==='1')return;
+  fetch(ENDPOINT.replace('/visit','/step'),{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({sessionId:id,step}),keepalive:true}).catch(()=>{});
+ };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>track(document.body.dataset.rsPage||'inicio'),{once:true});
  else track(document.body.dataset.rsPage||'inicio');
  window.setInterval(()=>track(lastPage),60000);
