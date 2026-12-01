@@ -17,7 +17,7 @@ Deno.serve(async req=>{
    const raw=await req.text();if(raw.length>250)return json({error:'Datos inválidos'},400,cors);
    const body=JSON.parse(raw);if(!/^[0-9a-f-]{36}$/i.test(body.sessionId)||!['inicio','recargas','detalle','gift','revendedores'].includes(body.page))return json({error:'Datos inválidos'},400,cors);
    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=(type:string)=>parts.find(x=>x.type===type)?.value||'';const day=part('year')+'-'+part('month')+'-'+part('day');
-   const r=await fetch(SB+'/rest/v1/rs29_public_traffic?on_conflict=visit_day,session_id,page',{method:'POST',headers:{apikey:SERVICE,authorization:'Bearer '+SERVICE,'content-type':'application/json',Prefer:'resolution=ignore-duplicates'},body:JSON.stringify({visit_day:day,session_id:body.sessionId,page:body.page})});
+   const r=await fetch(SB+'/rest/v1/rs29_public_traffic?on_conflict=visit_day,session_id,page',{method:'POST',headers:{apikey:SERVICE,authorization:'Bearer '+SERVICE,'content-type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({visit_day:day,session_id:body.sessionId,page:body.page,last_seen_at:new Date().toISOString()})});
    return r.ok?new Response(null,{status:204,headers:cors}):json({error:'No se pudo registrar'},503,cors);
   }catch{return json({error:'Datos inválidos'},400,cors)}
  }
