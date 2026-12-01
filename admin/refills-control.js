@@ -103,6 +103,7 @@ async function verifyAdmin(){
 }
 function pageFromHash(){const page=location.hash.replace(/^#/,'').split('?')[0];return MENU.some(m=>m[0]===page)?page:'overview'}
 function showLogin(message){
+ if(S.supportAlertsTimer){clearInterval(S.supportAlertsTimer);S.supportAlertsTimer=null}
  if(S.availabilityTimer){clearInterval(S.availabilityTimer);S.availabilityTimer=null}
  S.user=null;if(S.providerTimer){clearInterval(S.providerTimer);S.providerTimer=null}if(S.orderAlertTimer){clearInterval(S.orderAlertTimer);S.orderAlertTimer=null}$('auth-shell').hidden=false;$('console').hidden=true;
  const form=$('admin-login');const embedded=/\bwv\b/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('app')==='adm';if(form){form.hidden=!embedded;form.elements.rememberSession.checked=true}const help=$('auth-help');if(help)help.textContent=embedded?'Usa la misma cuenta de Refills Shop. No necesitas otra contraseña.':'Entra con tu cuenta en la tienda. Si ya tienes sesión, vuelve a abrir el ADM. No hay una contraseña separada.';
@@ -112,7 +113,19 @@ setInterval(()=>{if(S.user&&S.page==='chat'&&document.visibilityState==='visible
 function showConsole(){
  $('auth-shell').hidden=true;$('console').hidden=false;
  $('whoami').textContent='Administrador';
- S.page=pageFromHash();renderMenu();navigate(S.page,true);startAdminOrderAlerts();if(S.availabilityTimer)clearInterval(S.availabilityTimer);void rsAdminPresence();S.availabilityTimer=setInterval(()=>{if(S.user)void rsAdminPresence()},30000);
+ S.page=pageFromHash();renderMenu();navigate(S.page,true);startAdminOrderAlerts();startSupportAlerts();if(S.availabilityTimer)clearInterval(S.availabilityTimer);void rsAdminPresence();S.availabilityTimer=setInterval(()=>{if(S.user)void rsAdminPresence()},30000);
+}
+function startSupportAlerts(){
+ if(S.supportAlertsTimer)clearInterval(S.supportAlertsTimer);
+ let previous=null;
+ S.supportAlertsTimer=setInterval(async()=>{
+  if(!S.user||document.visibilityState!=='visible')return;
+  try{const rows=(await request('/admin',{service:'support'})).threads||[];
+   const current=new Map(rows.filter(t=>t.status==='open').map(t=>[t.id,t.updated_at]));
+   if(previous){const changed=rows.filter(t=>t.status==='open'&&previous.get(t.id)!==t.updated_at);if(changed.length&&S.page!=='chat')flash(changed.length+' conversación'+(changed.length===1?' nueva':'es nuevas')+' en Soporte.');}
+   previous=current;
+  }catch{}
+ },30000);
 }
 function renderMenu(){
  const group=groupFor(S.page);
