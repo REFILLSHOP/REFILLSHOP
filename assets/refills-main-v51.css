@@ -1723,6 +1723,7 @@ body.modal-open .rs-support-launch{display:none!important}
 body{background:#02040a}body::before{background:radial-gradient(ellipse at 86% 16%,rgba(0,75,190,.19),transparent 42%),linear-gradient(145deg,#02040a,#061020 58%,#02040a)}
 .card,.auth-card-v7,.modal{background:linear-gradient(145deg,#0b1b37,#030911 84%);border-color:#245489}
 .rs-support-launch{right:clamp(20px,4vw,56px)!important;bottom:calc(115px + env(safe-area-inset-bottom))!important;padding:12px 20px!important;background:#087af0;border-color:#66caff}
+@media(min-width:721px){.rs-support-launch{right:16px!important}}
 .rs-help-count{position:absolute;right:-8px;top:-10px;min-width:23px;height:23px;padding:2px 5px;display:grid;place-items:center;border-radius:99px;border:2px solid #02040a;background:#f33e56;color:white;font-size:12px;font-weight:900}.rs-help-count[hidden]{display:none}
 .rs-chat-attach{display:grid;place-items:center;width:44px;height:46px;flex:none;border:1px solid #316aa3;border-radius:13px;background:#091b35;color:#dcf4ff;font-size:22px;cursor:pointer}.rs-chat-attach.recording{background:#a31d38;color:white;animation:rs-record-pulse 1s infinite alternate}@keyframes rs-record-pulse{to{box-shadow:0 0 0 7px #f33e5633}}
 .rs-chat-image{max-width:min(260px,100%);max-height:270px;object-fit:contain;border-radius:10px;margin:7px 0}.rs-live-message audio{display:block;max-width:100%;width:250px;margin:8px 0}.rs-chat-typing{margin:0;color:#87bdf4;font-size:12px}.rs-chat-typing[hidden]{display:none}
