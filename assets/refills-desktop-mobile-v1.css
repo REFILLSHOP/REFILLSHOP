@@ -52,3 +52,5 @@
 
 @media(min-width:721px){body:not(.rs-auth-screen) .shell,body:not(.rs-auth-screen) .top-inner{box-sizing:border-box}body[data-rs-page="inicio"] .home-balance-v6{width:100%}.rs-support-launch{right:max(24px,calc((100vw - 1400px)/2 + 36px));bottom:110px}.rs-live-chat .rs-live-messages{max-height:50vh}}
 @media(min-width:721px) and (max-width:1000px){body[data-rs-page="inicio"] .home-game-grid-v4{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-grid{grid-template-columns:1fr!important}}
+
+@media(min-width:1001px){.rs-simple-orders{max-width:100%!important}.rs-orders-compact-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}.rs-account-v64,.rs-pro-next{max-width:100%!important}}
