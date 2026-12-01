@@ -7,6 +7,7 @@ const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9
 const json=(data:unknown,status:number,cors:Record<string,string>)=>new Response(JSON.stringify(data),{status,headers:{...cors,'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
 async function db(path:string,method='GET',body?:unknown,prefer?:string){const h:Record<string,string>={apikey:SECRET,authorization:'Bearer '+SECRET,'content-type':'application/json'};if(prefer)h.prefer=prefer;const r=await fetch(SB+'/rest/v1/'+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});const value=await r.json().catch(()=>null);if(!r.ok)throw Error('No se pudo guardar o consultar la conversación');return value;}
 async function auth(req:Request){const bearer=req.headers.get('authorization')||'';if(!/^Bearer [\w.\-]+$/.test(bearer))return null;const r=await fetch(SB+'/auth/v1/user',{headers:{apikey:PUBLIC,authorization:bearer},signal:AbortSignal.timeout(8000)});if(!r.ok)return null;const user=await r.json().catch(()=>null);return uuid(user?.id)?user:null;}
+async function availability(){try{const a=await db('rpc/rs18_store_availability','POST',{});return {online:a?.adminOnline===true&&a?.withinHours===true&&a?.open!==false,withinHours:a?.withinHours===true}}catch{return {online:false,withinHours:false}}}
 async function messages(id:string){return await db('rs32_support_messages?select=id,sender,body,created_at,read_at&thread_id=eq.'+id+'&order=created_at.asc&limit=100')||[];}
 Deno.serve(async req=>{
  const origin=req.headers.get('origin')||'';
@@ -20,7 +21,7 @@ Deno.serve(async req=>{
   if(path==='/me'&&req.method==='GET'){
    const thread=(await db('rs32_support_threads?select=id,status,order_id,updated_at&user_id=eq.'+u.id+'&limit=1'))?.[0]||null;
    if(thread)await db('rs32_support_messages?thread_id=eq.'+thread.id+'&sender=eq.admin&read_at=is.null','PATCH',{read_at:new Date().toISOString()});
-   return json({thread,messages:thread?await messages(thread.id):[]},200,cors);
+   return json({thread,messages:thread?await messages(thread.id):[],availability:await availability()},200,cors);
   }
   if(path==='/send'&&req.method==='POST'){
    const raw=await req.text();if(raw.length>4500)return json({error:'Mensaje demasiado largo'},413,cors);
@@ -34,6 +35,11 @@ Deno.serve(async req=>{
    const recent=(await db('rs32_support_messages?select=created_at&thread_id=eq.'+thread.id+'&sender=eq.customer&order=created_at.desc&limit=1'))?.[0];
    if(recent&&Date.now()-Date.parse(recent.created_at)<1500)return json({error:'Espera un momento antes de enviar otro mensaje'},429,cors);
    await db('rs32_support_messages','POST',{thread_id:thread.id,sender:'customer',body});
+   if(!recent||thread.status==='closed'){
+    const a=await availability();
+    const auto=a.online?'Hola, recibimos tu mensaje. La atención está disponible y te responderemos por este chat.':a.withinHours?'Hola, recibimos tu mensaje. Ahora no estamos en línea; te responderemos aquí cuando volvamos.':'Hola, recibimos tu mensaje fuera del horario de atención (10:00 a 22:00, hora de Cuba). Te responderemos aquí durante el próximo horario disponible.';
+    await db('rs32_support_messages','POST',{thread_id:thread.id,sender:'admin',body:'Atención automática: '+auto});
+   }
    await db('rs32_support_threads?id=eq.'+thread.id,'PATCH',{status:'open',updated_at:new Date().toISOString(),...(orderId?{order_id:orderId}:{})});
    return json({ok:true},201,cors);
   }
