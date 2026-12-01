@@ -55,7 +55,8 @@ Deno.serve(async req=>{
    if(!uuid(id))return json({error:'Conversación inválida'},400,cors);
    const thread=(await db('rs32_support_threads?select=id,user_id,order_id,status&id=eq.'+id+'&limit=1'))?.[0];if(!thread)return json({error:'Conversación no encontrada'},404,cors);
    await db('rs32_support_messages?thread_id=eq.'+id+'&sender=eq.customer&read_at=is.null','PATCH',{read_at:new Date().toISOString()});
-   return json({thread,messages:await messages(id)},200,cors);
+   const order=thread.order_id?(await db('rs5_orders?select=code,game_name,status&user_id=eq.'+thread.user_id+'&id=eq.'+thread.order_id+'&limit=1'))?.[0]||null:null;
+   return json({thread,order,messages:await messages(id)},200,cors);
   }
   if((path==='/admin/send'||path==='/admin/close')&&req.method==='POST'){
    const b=await req.json(),threadId=String(b.id||'');if(!uuid(threadId))return json({error:'Conversación inválida'},400,cors);
