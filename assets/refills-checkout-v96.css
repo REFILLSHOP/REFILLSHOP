@@ -58,3 +58,12 @@
 
 :root{--bg2:#050f21;--surface:#08172b;--surface2:#0a1a32;--surface3:#102344}
 body::before{background:radial-gradient(ellipse at 82% 10%,rgba(24,64,136,.20),transparent 44%),linear-gradient(#020714,#07172a 55%,#020714)!important}
+
+/* Pago en móvil: importe, destino y un solo dato para localizar la operación. */
+.rs-checkout-simple .rs-pay-destination{display:grid;gap:8px}
+.rs-checkout-simple .rs-pay-destination p{margin:2px 0 0;line-height:1.45}
+.rs-checkout-simple .rs-checkout-inputs{display:grid;gap:8px}
+.rs-checkout-simple .rs-checkout-inputs .field{min-height:48px;font-size:16px}
+.rs-checkout-simple .rs-checkout-submit{min-height:52px;font-size:16px}
+.rs-checkout-simple .rs-checkout-footnote{font-size:13px;line-height:1.45}
+@media(max-width:620px){.rs-checkout-simple .rs-checkout-total{display:grid;gap:8px}.rs-checkout-simple .rs-pay-dest-value{display:flex;align-items:center;gap:8px;min-width:0}.rs-checkout-simple .rs-pay-dest-value code{min-width:0;overflow-wrap:anywhere}}

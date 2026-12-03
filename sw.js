@@ -1,8 +1,7 @@
 // Refills Shop PWA. Solo guarda recursos públicos: nunca pedidos, sesiones, pagos ni saldos.
-const CACHE='refills-shop-pwa-shell-v27';
+const CACHE='refills-shop-pwa-shell-v28';
 const ROOT='/REFILLSHOP/';
-const OFFLINE=ROOT+'offline.html';
-const STATIC=[OFFLINE,ROOT+'manifest.webmanifest',ROOT+'assets/refills-app-192.png',ROOT+'assets/refills-icon.png',ROOT+'assets/refills-app-maskable-512.png'];
+const STATIC=[ROOT+'manifest.webmanifest',ROOT+'assets/refills-app-192.png',ROOT+'assets/refills-icon.png',ROOT+'assets/refills-app-maskable-512.png'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
@@ -24,13 +23,7 @@ self.addEventListener('fetch',event=>{
  if(url.origin!==self.location.origin||!url.pathname.startsWith(ROOT))return;
  // Administración, sesiones, precios y API siempre en red, nunca en cache.
  if(url.pathname.startsWith(ROOT+'admin/')||/\/(api|auth|checkout|orders)\//i.test(url.pathname))return;
- if(req.mode==='navigate'){
-  event.respondWith((async()=>{
-   try {return await fetch(req,{cache:'no-store'});}
-   catch{return await caches.match(OFFLINE)||new Response('Conéctate a internet para utilizar Refills Shop',{status:503,headers:{'content-type':'text/plain; charset=utf-8'}});}
-  })());
-  return;
- }
+ if(req.mode==='navigate')return;
  // Sólo iconos públicos: no interceptar datos de la tienda.
  if(url.pathname===ROOT+'manifest.webmanifest')return;
  const isStatic=STATIC.some(p=>new URL(p,self.location.origin).pathname===url.pathname);

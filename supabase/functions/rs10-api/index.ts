@@ -686,7 +686,7 @@ Deno.serve(async req=>{
     if(check?.status!=='valid'||check?.success!==true)return respond({error:'No se confirmó el ID del jugador. Corrígelo antes de continuar.'},409,cors);
    }
    let path:string|null=null;
-   if(!prepareOnly&&method==='card'){
+   if(!prepareOnly&&method==='card'&&b.receipt){
     const receipt=String(b.receipt||''),match=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(receipt);
     if(!match)return respond({error:'Adjunta una captura JPG, PNG o WEBP del pago bancario.'},400,cors);
     let binary:string;try{binary=atob(match[2])}catch{return respond({error:'No se pudo leer el comprobante'},400,cors)}
@@ -728,7 +728,7 @@ Deno.serve(async req=>{
       if(claim?.status==='claimed'&&claim.code===code){const result=await deliverVerifiedTopup(code);const detail=await result.json().catch(()=>({}));if(result.ok)return respond({ok:true,order:{id,code,status:detail.orderStatus||'processing'},expiresAt,message:'Pago recibido. Recarga enviada al proveedor.'},200,cors);}
      }catch(err){console.warn('CUP post-submit reconciliation',String(err).slice(0,120));}
     }
-    return respond({ok:true,order:{id,code,status:'pending'},expiresAt,message:method==='mobile'?'Envío de saldo notificado, pendiente de comprobar el ingreso.':method==='wallet'?'Número de transacción recibido. Refills Pay comprobará el ingreso.':'Captura recibida, el ingreso está pendiente de comprobación.'},200,cors);
+    return respond({ok:true,order:{id,code,status:'pending'},expiresAt,message:method==='mobile'?'Envío de saldo notificado, pendiente de comprobar el ingreso.':method==='wallet'?'Número de transacción recibido. Refills Pay comprobará el ingreso.':'Número de operación recibido. Verificaremos el ingreso antes de entregar.'},200,cors);
    }
    const saved=await fetch(SB+'/rest/v1/rs5_orders',{method:'POST',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
    const inserted=await saved.json().catch(()=>[]);
@@ -739,7 +739,7 @@ Deno.serve(async req=>{
     if(path)await fetch(SB+'/storage/v1/object/rs5-receipts/'+path,{method:'DELETE',headers:reqHeaders(SECRET),signal:AbortSignal.timeout(5000)}).catch(()=>{});
     return respond({error:'No se pudo registrar el pedido. Revisa tus solicitudes antes de volver a enviarlo.'},503,cors);
    }
-   return respond({ok:true,order:{id,code,status:data.status},expiresAt,serverNow:new Date().toISOString(),amount,currency,couponCode:couponCode||null,payment:method==='usdt_wallet'?{address:cfg.store_usdt_wallet_address,network:'BEP-20',amount}:null,message:cash?'Pedido en efectivo registrado. Conserva tu código y espera el contacto del administrador.':prepareOnly?(method==='mobile'?'Pedido reservado durante 30 minutos. Confirma el envío del saldo a tiempo.':'Pedido reservado durante 30 minutos. Adjunta el comprobante a tiempo.'):'Pago registrado en revisión.'},201,cors);
+   return respond({ok:true,order:{id,code,status:data.status},expiresAt,serverNow:new Date().toISOString(),amount,currency,couponCode:couponCode||null,payment:method==='usdt_wallet'?{address:cfg.store_usdt_wallet_address,network:'BEP-20',amount}:null,message:cash?'Pedido en efectivo registrado. Conserva tu código y espera el contacto del administrador.':prepareOnly?(method==='mobile'?'Pedido reservado durante 30 minutos. Confirma el envío del saldo a tiempo.':'Pedido reservado durante 30 minutos. Registra la operación a tiempo.'):'Pago registrado en revisión.'},201,cors);
   }
 
   if(action==='/pin/reveal'&&req.method==='GET'){
@@ -1002,7 +1002,7 @@ Deno.serve(async req=>{
     if(order.status!=='pending')return respond({error:'Solo puedes verificar pagos de pedidos pendientes'},409,cors);
     if(['usdt_bep20','usdt_wallet'].includes(order.method))return respond({error:'Los pagos USDT se verifican automáticamente. No los marques manualmente.'},409,cors);
     if(order.method==='mobile'&&!/^[0-9]{8}$/.test(String(order.source_phone||'')))return respond({error:'El pedido no tiene un número emisor válido.'},409,cors);
-    if(!['mobile','cash_cup','cash_usd'].includes(order.method)&&!order.receipt_path)return respond({error:'Este pedido no tiene captura de comprobante.'},409,cors);
+    if(['card','wallet'].includes(order.method)&&!order.payment_reference)return respond({error:'Este pedido no tiene número de operación. Verifica el ingreso con el cliente antes de continuar.'},409,cors);
     if(order.payment_status==='paid'&&order.payment_confirmed_at)return respond({ok:true,alreadyVerified:true,message:'Este pago ya estaba verificado.'},200,cors);
     const confirmedAt=new Date().toISOString();
     const confirmation=await fetch(SB+'/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(order.id)+'&status=eq.pending&payment_status=eq.unpaid',{method:'PATCH',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},body:JSON.stringify({payment_status:'paid',payment_confirmed_at:confirmedAt,updated_at:confirmedAt}),signal:AbortSignal.timeout(10000)});

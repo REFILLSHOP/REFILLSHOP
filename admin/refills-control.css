@@ -416,3 +416,22 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opa
 #admin-view [data-payment-panel="settings"]{max-width:1080px}
 #admin-view #rs-rate-preview{font-weight:700;color:#a8dcff;min-height:48px}
 @media(max-width:640px){#admin-view .rs-work-tabs{gap:3px;margin-bottom:12px}#admin-view .rs-work-tabs button{padding:10px 11px;font-size:11px;min-height:40px}#admin-view .rs-offer-list .toolbar{grid-template-columns:1fr 1fr}#admin-view #filter-offers{grid-column:1/-1}#admin-view .rs-offer-list .record{flex-wrap:wrap}#admin-view .rs-offer-list .row-actions{flex-wrap:wrap;gap:6px}}
+
+/* Resumen claro: acciones primero, datos en tarjetas compactas. */
+.rs-admin-glance{display:grid;gap:12px}
+.rs-admin-glance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rs-admin-glance-grid .metric{min-width:0;padding:14px}
+.rs-admin-glance-states{display:flex;gap:8px;flex-wrap:wrap}
+.rs-admin-glance-states span{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 13px;background:#102744;border:1px solid #31527c;border-radius:10px;color:#d9eafd;font-size:14px}
+.rs-admin-glance-states b{font-size:18px;color:#fff}
+@media(max-width:900px){.rs-admin-glance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.rs-admin-glance-grid{gap:7px}.rs-admin-glance-grid .metric{padding:10px}.rs-admin-glance-states span{flex:1 1 100%}}
+
+/* Panel: fondo negro limpio, bordes azules y datos legibles. */
+body{background:#050a14!important}
+body::before,.ambient{display:none!important}
+.surface,.record,.quick-card,.modal-window{background:#0b192b!important;border-color:#284466!important;box-shadow:0 4px 16px #0003!important}
+#admin-view .metric-title,#admin-view .metric small,#admin-view .quick-card small{font-size:12px!important;line-height:1.35}
+#admin-view .metric b{font-size:clamp(22px,3vw,30px)}
+#admin-view .footer-caption{font-size:12px;line-height:1.45}
+@media(max-width:740px){#admin-view .metric{min-height:105px}#admin-view .quick-card b{font-size:14px}#admin-view .record h3{font-size:15px}}

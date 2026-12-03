@@ -26,3 +26,13 @@ test('player card only offers saving after provider verification',()=>{const c=v
 test('session renewal failure reuses a still valid token',async()=>{const c=vm.createContext({s:{authSession:{access_token:'valid',refresh_token:'refresh',expires_at:Math.floor(Date.now()/1000)+45}},rsSessionRefresh:null,authStoredSession:()=>null,authRequest:async()=>{throw Error('network')},clearAuthSession:()=>{},saveAuthSession:x=>x,Date,Math,Error});vm.runInContext(source.slice(source.indexOf('async function validAuthSession('),source.indexOf('async function edgeRequest(')),c);assert.equal((await c.validAuthSession()).access_token,'valid');});
 test('LATAM region copy does not imply North America',()=>{const c=vm.createContext({});vm.runInContext(source.slice(source.indexOf('function regionDisplayName('),source.indexOf('function gameFamilyKey(')),c);assert.match(c.regionDescription('LATAM'),/Latinoamérica/);assert.doesNotMatch(c.regionDescription('LATAM'),/América del Norte/);assert.equal(c.regionDisplayName('NA'),'Norte América');});
 test('duplicate warning only matches an active purchase for the same recipient and offer',()=>{const c=vm.createContext({s:{orders:[{ref:'RS-OLD',gameId:'g',offerId:'o',player:'123',status:'pending',paymentStatus:'unpaid'},{ref:'RS-DONE',gameId:'g',offerId:'o',player:'999',status:'completed',paymentStatus:'paid'}]}});vm.runInContext(fn('rsPendingDuplicate','playerVerificationCard'),c);assert.equal(c.rsPendingDuplicate('g','o','123').ref,'RS-OLD');assert.equal(c.rsPendingDuplicate('g','o','999'),undefined);assert.equal(c.rsPendingDuplicate('g','different','123'),undefined);});
+test('Transfermóvil asks for an operation number without requiring an image',()=>{
+ const checkout=source.slice(source.indexOf("case 'checkout':"),source.indexOf("case 'usdt-wallet-pay':"));
+ const resume=source.slice(source.indexOf("case 'resume-reserved':"),source.indexOf("case 'order':",source.indexOf("case 'resume-reserved':")));
+ assert.match(checkout,/Número de operación/);
+ assert.doesNotMatch(checkout,/payment-proof|type="file"/);
+ assert.doesNotMatch(resume,/resume-proof|type="file"/);
+ const backend=fs.readFileSync('supabase/functions/rs10-api/index.ts','utf8');
+ assert.match(backend,/method==='card'&&b\.receipt/);
+ assert.match(backend,/\['card','wallet'\]\.includes\(order\.method\)&&!order\.payment_reference/);
+});

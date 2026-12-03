@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private long lastNotice=0;
     private static final String CHANNEL="refills_orders";
+    private static final String MESSAGES_CHANNEL="refills_messages";
     private ValueCallback<Uri[]> fileCallback;
 
     @Override public void onCreate(Bundle state) {
@@ -37,6 +38,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Notices(),"RefillsAndroid");
         android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
         manager.createNotificationChannel(new android.app.NotificationChannel(CHANNEL,"Pedidos Refills Shop",android.app.NotificationManager.IMPORTANCE_DEFAULT));
+        manager.createNotificationChannel(new android.app.NotificationChannel(MESSAGES_CHANNEL,"Mensajes Refills Shop",android.app.NotificationManager.IMPORTANCE_HIGH));
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
@@ -73,7 +75,7 @@ public class MainActivity extends Activity {
                     Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                     pick.addCategory(Intent.CATEGORY_OPENABLE);
                     pick.setType("image/*");
-                    startActivityForResult(Intent.createChooser(pick,"Seleccionar comprobante"),FILE_PICKER_REQUEST);
+                    startActivityForResult(Intent.createChooser(pick,"Seleccionar imagen"),FILE_PICKER_REQUEST);
                     return true;
                 } catch (Exception error) {
                     fileCallback = null;
@@ -103,6 +105,22 @@ public class MainActivity extends Activity {
                 android.app.PendingIntent pi=android.app.PendingIntent.getActivity(MainActivity.this,0,open,android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT);
                 android.app.Notification n=new android.app.Notification.Builder(MainActivity.this,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_more).setContentTitle(title).setContentText("Abre Refills Shop para consultar tu pedido.").setContentIntent(pi).setAutoCancel(true).build();
                 getSystemService(android.app.NotificationManager.class).notify((int)(now%Integer.MAX_VALUE),n);
+            });
+        }
+        @android.webkit.JavascriptInterface public void messageEvent() {
+            runOnUiThread(()->{
+                if(!trustedPage())return;
+                if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+                long now=android.os.SystemClock.elapsedRealtime();
+                if(now-lastNotice<1500)return;
+                lastNotice=now;
+                Intent open=new Intent(MainActivity.this,MainActivity.class);
+                open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                android.app.PendingIntent pi=android.app.PendingIntent.getActivity(MainActivity.this,1,open,android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+                android.app.Notification n=new android.app.Notification.Builder(MainActivity.this,MESSAGES_CHANNEL)
+                    .setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle("Nuevo mensaje · Refills Shop")
+                    .setContentText("Abre la tienda para leerlo.").setContentIntent(pi).setAutoCancel(true).build();
+                getSystemService(android.app.NotificationManager.class).notify(1201,n);
             });
         }
     }

@@ -1,0 +1,16 @@
+/* Refills Shop: superficies claras y controles sencillos sobre negro y azul. */
+body,body::before{background:#040914!important}
+body::before{opacity:0!important}
+.card,.modal,.product,.home-game-card-v4,.rs-pay-destination,.rs-checkout-total,.rs-pay-copy-card{background:#09182b!important;border-color:#254469!important;box-shadow:0 4px 18px rgba(0,0,0,.17)!important}
+.rs-support-launch{box-sizing:border-box!important;display:grid!important;place-items:center!important;width:58px!important;height:58px!important;padding:0!important;border-radius:50%!important;background:#087af0!important;border:2px solid #7bcaff!important;box-shadow:0 6px 22px #0008!important;color:#fff!important;line-height:1!important}
+.rs-support-launch svg{width:27px;height:27px;display:block}
+.rs-support-launch:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.rs-help-count{right:-8px!important;top:-9px!important;min-width:23px;height:23px;background:#e52b47!important;font-size:12px!important}
+.rs-optional-coupon{padding:10px 12px;border:1px solid #24466c;border-radius:10px;color:#cce6ff}
+.rs-optional-coupon summary,.rs-checkout-confirmed summary{cursor:pointer;font-size:14px;font-weight:700}
+.rs-optional-coupon .rs-coupon-label{display:block;margin-top:12px}
+.rs-checkout-simple .rs-checkout-confirmed{padding:10px 12px!important}
+.rs-checkout-simple .rs-pay-destination p{font-size:14px!important}
+.rs-checkout-simple .field,.rs-purchase-confirm .field{font-size:16px!important;min-height:48px}
+.rs-checkout-simple .rs-checkout-submit,.rs-purchase-confirm>.btn.primary{min-height:52px!important;font-size:16px!important}
+@media(max-width:720px){.rs-support-launch{right:18px!important;bottom:calc(84px + env(safe-area-inset-bottom))!important}}
