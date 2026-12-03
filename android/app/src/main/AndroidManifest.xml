@@ -6,6 +6,9 @@
     <application android:label="REFILLS SHOP" android:icon="@drawable/refills_brand" android:roundIcon="@drawable/refills_brand"
         android:theme="@style/RefillsTheme" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:supportsRtl="true">
+        <service android:name=".RefillsPushService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
         <activity android:name=".MainActivity" android:exported="true"
             android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize">
             <intent-filter>

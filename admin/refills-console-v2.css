@@ -1,0 +1,44 @@
+/* Refills Shop · administración orientada a tareas. */
+:root{--bg:#050a14;--surface:#0b1728;--panel:#0f2138;--line:#2b486b;--muted:#a8bed7;--white:#f5f9ff;--blue:#348dff;--radius:14px}
+body{font:16px/1.48 system-ui,sans-serif;background:#050a14!important}
+body::before,.ambient{display:none!important}
+.console{gap:0}
+.sidebar{background:#081424;border-color:#243b59}
+.sidebar-section{font-size:12px;letter-spacing:.08em}
+.side-item{border-radius:10px;font-size:14px;min-height:48px}
+.side-item.active{background:#163b66;color:#fff;border-color:#338ff5}
+.admin-topbar{background:#081424;box-shadow:none}
+.main-content{max-width:1440px;padding-top:24px}
+.view-heading{border-bottom:1px solid #294261;padding-bottom:18px}
+.view-heading h1{font-size:clamp(27px,3vw,38px);letter-spacing:-.03em}
+.view-heading p{font-size:14px;max-width:60ch}
+#rs-admin-subnav{gap:6px;padding:8px 0 16px;overflow-x:auto}
+.rs-admin-tab{font-size:14px;min-height:43px;border-radius:10px;white-space:nowrap}
+#admin-view .surface,#admin-view .record,#admin-view .metric,#admin-view .quick-card{background:#0c1b2d!important;border:1px solid #2a4566!important;border-radius:13px!important;box-shadow:none!important}
+#admin-view .surface{padding:18px}
+#admin-view .section{margin:0}
+#admin-view .panel-head{gap:12px;align-items:center}
+#admin-view h2{font-size:20px;letter-spacing:-.02em;margin-bottom:4px}
+#admin-view h3{font-size:16px;letter-spacing:0}
+#admin-view small,#admin-view .muted,#admin-view .footer-caption{font-size:13px;line-height:1.5;color:#b2c6de}
+#admin-view .metric-title{font-size:13px!important;letter-spacing:0}
+#admin-view .metric b{font-size:clamp(24px,3vw,34px)}
+#admin-view .grid{gap:12px}
+#admin-view .list{display:grid;gap:10px}
+#admin-view .record{min-width:0;padding:14px}
+#admin-view .quick-grid{gap:10px}
+#admin-view .quick-card{min-height:94px;padding:14px;text-align:left}
+#admin-view .quick-card b{font-size:15px}
+#admin-view .quick-card small{font-size:12px}
+#admin-view button,#admin-view select,#admin-view input,#admin-view textarea{font-size:15px}
+#admin-view .btn{min-height:42px;border-radius:10px;padding:9px 14px}
+#admin-view .toolbar{gap:9px;align-items:center}
+#admin-view .form-grid{gap:13px}
+#admin-view label{font-size:14px}
+#admin-view .form-grid input,#admin-view .form-grid select,#admin-view .form-grid textarea{min-height:44px;border-radius:9px;background:#071526;border-color:#345372}
+#admin-view .rs-hor-row{gap:12px}
+#admin-view .rs-admin-horizontal-order{background:#0c1b2d!important}
+#admin-view .rs-hor-expanded{background:#071526}
+#admin-view .rs-dashboard-intro{background:#102542!important}
+#admin-view .rs-dashboard-intro h2{font-size:24px}
+@media(max-width:740px){.main-content{padding:16px 12px 50px}.view-heading{padding-bottom:12px}.view-heading h1{font-size:27px}.view-heading p{font-size:13px}.sidebar nav{padding:5px 10px;gap:6px;background:#081424}.side-item{min-height:44px;font-size:13px}.rs-admin-tab{font-size:13px}#admin-view .surface{padding:14px}#admin-view .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-view .grid.two,#admin-view .grid.three{grid-template-columns:1fr}#admin-view .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-view .record{padding:12px}#admin-view .rs-admin-glance-states span{font-size:14px}}

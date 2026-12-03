@@ -1,6 +1,14 @@
 plugins {
     id 'com.android.application'
 }
+
+// Firebase se activa al adjuntar el archivo de configuración del dueño de la tienda.
+def hasFirebase = file('google-services.json').exists()
+if (hasFirebase) apply plugin: 'com.google.gms.google-services'
+if (hasFirebase) {
+    android.sourceSets.main.java.srcDir('src/push/java')
+}
+
 android {
     namespace 'com.refillshop.cuba'
     compileSdk 35
@@ -18,5 +26,11 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+}
+if (hasFirebase) {
+    dependencies {
+        implementation platform('com.google.firebase:firebase-bom:35.2.0')
+        implementation 'com.google.firebase:firebase-messaging'
     }
 }

@@ -36,3 +36,17 @@ test('Transfermóvil asks for an operation number without requiring an image',()
  assert.match(backend,/method==='card'&&b\.receipt/);
  assert.match(backend,/\['card','wallet'\]\.includes\(order\.method\)&&!order\.payment_reference/);
 });
+test('payment instructions show only the required destination and Transfermóvil confirmation number',()=>{
+ vm.runInContext(fn('checkoutPaymentInstructions','modal'),context);
+ context.s.payment='cup';context.s.paymentConfig={cupCard:'1234',cupConfirmPhone:'5678'};
+ const html=context.checkoutPaymentInstructions();
+ assert.match(html,/Tarjeta a la que transfieres/);
+ assert.match(html,/Número de confirmación/);
+ assert.match(html,/1234/);assert.match(html,/5678/);
+ assert.doesNotMatch(html,/VERIFICACIÓN AUTOMÁTICA|SUBE LA CAPTURA|payment-proof/);
+});
+test('first purchase review invitation is voluntary and tied to a paid completed order',()=>{
+ assert.match(source,/firstPaid=list\.filter\(o=>o\.status==='completed'&&o\.paymentStatus==='paid'\)/);
+ assert.match(source,/data-action="dismiss-first-review"/);
+ assert.match(source,/case 'dismiss-first-review'/);
+});

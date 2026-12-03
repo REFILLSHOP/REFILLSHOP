@@ -789,9 +789,9 @@ async function rsAdminStorefrontPresence(){
   const banner=document.getElementById('rs-store-hours');if(banner)banner.outerHTML=rsStoreStatusBanner();
  }catch(error){console.warn('Presencia ADM:',error?.message||error)}
 }
-let rsPublicReviews=null,rsReviewsLoading=false,rsMyReviews=[];
+let rsPublicReviews=null,rsReviewsLoading=false,rsMyReviews=[],rsMyReviewsLoadedUid='';
 async function rsLoadReviews(){if(rsReviewsLoading)return;rsReviewsLoading=true;try{const data=await edgeRequest('rs23-reviews','/public',{auth:false});rsPublicReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='inicio'&&!s.modal)render()}catch{rsPublicReviews=[]}finally{rsReviewsLoading=false}}
-async function rsLoadMyReviews(){if(!s.user)return;const uid=s.user.id;try{const data=await edgeRequest('rs23-reviews','/mine',{auth:true});if(s.user?.id===uid){rsMyReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='pedidos'&&!s.modal)render()}}catch{}}
+async function rsLoadMyReviews(){if(!s.user)return;const uid=s.user.id;try{const data=await edgeRequest('rs23-reviews','/mine',{auth:true});if(s.user?.id===uid){rsMyReviews=Array.isArray(data.reviews)?data.reviews:[];rsMyReviewsLoadedUid=uid;if(s.page==='pedidos'&&!s.modal)render()}}catch{}}
 async function rsOpenSupportChat(){
  if(!s.user){toast('Inicia sesión en Mi cuenta para escribir a soporte.');return;}
  s.modal='support-chat';s.supportData=null;modal();await rsRefreshSupport(true);
@@ -1149,9 +1149,12 @@ function orders(){
  const shown=filter==='active'?pending:filter==='completed'?complete:all;
  const banner=s.orderJustSent&&list.some(o=>o.ref===s.orderJustSent)?
   '<div class="rs-order-sent"><strong>Pedido recibido: #'+esc(s.orderJustSent)+'</strong><span>Tu solicitud se registró. El estado se actualizará cuando se confirme la entrega.</span></div>':'';
+ const firstPaid=list.filter(o=>o.status==='completed'&&o.paymentStatus==='paid').sort((a,b)=>Date.parse(a.createdAt||0)-Date.parse(b.createdAt||0))[0];
+ const reviewKey='first_review_dismissed_'+String(s.user?.id||'');
+ const firstReview=rsMyReviewsLoadedUid===s.user?.id&&firstPaid&&!rsMyReviews.length&&!getStored(reviewKey,false)?'<section class="rs-first-review card"><div><strong>¡Tu primera recarga está lista!</strong><p>¿Cómo te fue? Tu opinión ayudará a otras personas a comprar con confianza.</p></div><div><button class="btn primary" data-action="review-order" data-id="'+esc(firstPaid.id)+'">Escribir reseña</button><button class="btn ghost" data-action="dismiss-first-review">Ahora no</button></div></section>':'';
  return '<div class="catalog-top rs-simple-orders">'+
   '<div class="rs-simple-orders-header"><div><div class="eyebrow">REFILLS SHOP · PEDIDOS</div><h1 class="page-title">Mis pedidos</h1><p class="page-lead">Consulta el estado de cada compra sin pasos complicados.</p></div><button class="btn secondary small" data-action="refresh-orders">'+I('check','tiny')+' Actualizar</button></div>'+
-  banner+
+  banner+firstReview+
   '<div class="rs-order-filter-bar" role="group" aria-label="Filtrar pedidos">'+
   [['all','Todos',all.length],['active','En proceso',pending.length],['completed','Completados',complete.length]].map(row=>'<button type="button" data-action="orders-filter" data-filter="'+row[0]+'" class="'+(filter===row[0]?'active':'')+'">'+row[1]+' <b>'+row[2]+'</b></button>').join('')+'</div>'+
   (!shown.length?'<div class="card rs-orders-empty"><h3>'+(!all.length?'Todavía no tienes pedidos':'No hay pedidos de esta categoría')+'</h3><p>Cuando compres, podrás consultar aquí la entrega.</p><button class="btn primary" data-action="nav" data-page="recargas">Explorar juegos</button></div>':
@@ -1311,24 +1314,14 @@ async function copyPaymentValue(value,button){
 function rsPurchaseProgress(step,failed=false){const names=['Juego','Recarga','Pago','Listo'];return '<div role="group" aria-label="Progreso de compra" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 18px">'+names.map((n,i)=>'<div style="text-align:center;min-width:0"><div style="height:4px;border-radius:8px;margin-bottom:7px;background:'+(i<step?'#24aaff':'#263d5c')+'"></div><small style="color:'+(i<step?'#76ccff':'#92a4bd')+'">'+(i<step-1?'✓ ':i===step-1?String(step)+'. ':'')+esc(failed&&i===3?'Incidencia':n)+'</small></div>').join('')+'</div>';}
 function checkoutPaymentInstructions(){
  const method=s.payment;
- const data=method==='cup'?{name:'Tarjeta receptora · Transfermóvil',value:s.paymentConfig.cupCard,type:'Tarjeta CUP'}:
- method==='mitransfer'?{name:'Teléfono receptor · MiTransfer',value:s.paymentConfig.mitransferPhone,type:'Teléfono CUP'}:
- method==='sm'?{name:'Línea que recibe saldo móvil',value:s.paymentConfig.smReceiver,type:'Saldo móvil'}:
- method==='usdt'?{name:'Dirección USDT BEP-20',value:s.paymentConfig.usdtAddress,type:'BNB Smart Chain'}:
- {name:'Saldo de tu cuenta Refills Shop',value:'',type:'Wallet revendedor'};
- const explanation=method==='sm'?'Copia el número receptor y el importe exacto. Envía desde la línea que confirmaste en el paso anterior. Vuelve aquí y pulsa Ya pagué solo después de transferir.':
- method==='cup'?'Transfiere el importe exacto a la tarjeta indicada. Copia el número de operación de Transfermóvil para que podamos localizar el ingreso.':
- method==='mitransfer'?'Envía CUP a este teléfono mediante MiTransfer. Indica el número de la operación para localizarla. Se verificará la recepción antes de entregar.':
- method==='usdt'?'Primero crearemos el pedido y luego verás esta dirección y el campo de hash. Usa solo USDT BEP-20; el servidor comprobará token, importe y confirmaciones.':
- 'El importe se descontará del saldo de tu wallet de revendedor después de validar disponibilidad.';
- return '<section class="rs-pay-destination" aria-label="Datos para realizar el pago">'
-  +'<div class="rs-pay-dest-head"><span>1. DATOS PARA TRANSFERIR</span><span class="rs-pay-dest-mode">'+(method==='sm'||(method==='cup'&&s.paymentConfig.transfermovilAutoEnabled)||(method==='mitransfer'&&s.paymentConfig.mitransferAutoEnabled)?'VERIFICACIÓN AUTOMÁTICA':(['cup','mitransfer'].includes(method)?'EN REVISIÓN':'VERIFICACIÓN AUTOMÁTICA'))+'</span></div>'
-  +'<div class="rs-pay-copy-card"><h3>'+esc(data.name)+'</h3>'
-  +(data.value?'<div class="rs-pay-dest-value"><code>'+esc(data.value)+'</code><button class="btn secondary small" type="button" data-action="copy-pay-recipient">'+(method==='cup'?'Copiar tarjeta':method==='usdt'?'Copiar dirección':'Copiar número')+'</button></div>':'<div class="rs-pay-dest-value rs-pay-wallet-info">Pago desde tu saldo disponible</div>')+'</div>'
-  +(method==='cup'?'<div class="rs-cup-confirm-data rs-pay-copy-card"><h3>Número de confirmación de Transfermóvil</h3>'
-     +(s.paymentConfig.cupConfirmPhone?'<div class="rs-pay-dest-value"><code>'+esc(s.paymentConfig.cupConfirmPhone)+'</code><button class="btn secondary small" type="button" data-action="copy-pay-confirmation">Copiar número</button></div>':'<p class="rs-cup-confirm-warning">El número de confirmación todavía no está disponible. Contacta soporte antes de realizar la transferencia.</p>')
-     +'</div>':'')
-  +'<p>'+esc(explanation)+'</p></section>';
+ if(method==='balance')return '<p class="rs-pay-oneline">Se descontará de tu saldo disponible.</p>';
+ if(method==='usdt')return '<p class="rs-pay-oneline">Primero crea el pedido. La dirección de pago aparecerá después.</p>';
+ const receiver=method==='cup'?s.paymentConfig.cupCard:method==='mitransfer'?s.paymentConfig.mitransferPhone:s.paymentConfig.smReceiver;
+ const name=method==='cup'?'Tarjeta a la que transfieres':method==='mitransfer'?'Teléfono que recibe CUP':'Número que recibe saldo';
+ if(!receiver)return '<p class="rs-cup-confirm-warning">El destino no está disponible. Contacta soporte antes de pagar.</p>';
+ return '<section class="rs-pay-destination rs-pay-direct" aria-label="Datos para realizar el pago"><strong>Transfiere a este destino</strong><div class="rs-pay-dest-value"><span><small>'+esc(name)+'</small><code>'+esc(receiver)+'</code></span><button class="btn secondary small" type="button" data-action="copy-pay-recipient">Copiar</button></div>'+
+  (method==='cup'?'<div class="rs-pay-dest-value"><span><small>Número de confirmación</small><code>'+esc(s.paymentConfig.cupConfirmPhone||'No disponible')+'</code></span><button class="btn secondary small" type="button" data-action="copy-pay-confirmation" '+(s.paymentConfig.cupConfirmPhone?'':'disabled')+'>Copiar</button></div>':'')+
+  '<p>Envía el importe exacto. Después vuelve aquí y pulsa <strong>Ya pagué</strong>.</p></section>';
 }
 function modal(){
  if(!s.modal){modalRoot.innerHTML='';document.body.classList.remove('modal-open');return}
@@ -1367,7 +1360,7 @@ function modal(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
   const android=/Android/i.test(navigator.userAgent);
   const isChrome=android&&/Chrome\//.test(navigator.userAgent);
-  html=modalTitle(rsNativeVersion?'Actualizar app':'Instalar app','Refills Shop')+'<div class="card panel rs-install-help rs-app-install-panel">'+(rsAppRelease?'<a class="btn primary full" href="'+esc(rsAppRelease.url)+'" target="_blank" rel="noopener noreferrer">'+(rsNativeVersion?'Descargar actualización APK':'Descargar APK Android')+'</a>':'<p class="helper">'+(rsAppChecked?'La APK oficial firmada todavía no está disponible.':'Comprobando la versión de Android…')+'</p>')+(!rsNativeVersion?'<button class="btn secondary full" data-action="install-pwa">Instalar aplicación web</button>':'')+(rsNativeVersion?'<button class="btn secondary full" data-action="enable-native-notices">Activar notificaciones de pedidos</button>':'')+(ios?'<p>En Safari, toca Compartir y luego Añadir a pantalla de inicio.</p>':'<p>Abre el menú ⋮ de tu navegador y selecciona Instalar aplicación o Añadir a pantalla de inicio.</p>')+'<p class="helper">Si no aparece Instalar, puedes crear un acceso directo.</p></div>';
+  html=modalTitle(rsNativeVersion?'Actualizar app':'Instalar app','Refills Shop')+'<div class="card panel rs-install-help rs-app-install-panel">'+(rsAppRelease?'<a class="btn primary full" href="'+esc(rsAppRelease.url)+'" target="_blank" rel="noopener noreferrer">Descargar APK oficial</a>':'<a class="btn primary full" href="/REFILLSHOP/downloads/Refills-Shop-Android-prueba.apk" download="Refills-Shop-Android-prueba.apk">Descargar APK de prueba</a><small class="helper">Esta versión de prueba puede requerir desinstalar una versión firmada previamente.</small>')+(!rsNativeVersion?'<button class="btn secondary full" data-action="install-pwa">Instalar aplicación web</button>':'')+(rsNativeVersion?'<button class="btn secondary full" data-action="enable-native-notices">Activar notificaciones</button>':'')+(ios?'<p>En iPhone, usa Safari: Compartir → Añadir a pantalla de inicio.</p>':'<p>Android: descarga el APK o instala la aplicación web desde el menú del navegador.</p>')+'</div>';
   break;
  }
  case 'region-picker':{
@@ -1405,17 +1398,14 @@ case 'checkout':
   html=modalTitle('Completa tu pago',s.payment==='balance'?'Confirmación con saldo de revendedor':s.payment==='sm'?'Transfiere el saldo y confirma el envío dentro de 30 minutos':['mitransfer','cup'].includes(s.payment)?'Indica el número de operación dentro de 30 minutos':'Revisa los datos del pago')+rsPurchaseProgress(3)+
   `<div class="rs-checkout-simple"><div class="rs-payment-deadline" ${s.payment==='balance'?'hidden':''}><span>TIEMPO RESTANTE</span><strong id="rs-deadline-clock">--:--</strong><small>${s.payment==='sm'?'Si no confirmas el envío, la solicitud vencerá automáticamente.':['mitransfer','cup'].includes(s.payment)?'Si no registras la operación, la solicitud vencerá automáticamente.':'Consulta el estado del pedido antes de pagar de nuevo.'}</small></div>
    <div class="rs-checkout-total"><div><span>ENVÍA EXACTAMENTE</span><strong>${total?formatPriceValue(total.amount,total.currency):'No disponible'}</strong>${total&&s.payment!=='balance'?'<button class="btn secondary small" type="button" data-action="copy-pay-amount">Copiar importe</button>':''}</div><div><small>${esc(g?.name||'Recarga')} · ${esc(o?.title||'Paquete')}</small><small>Destino: ${esc(s.player||'Según producto')}</small>${s.checkoutSession?.couponCode?'<small>Cupón aplicado: '+esc(s.checkoutSession.couponCode)+'</small>':''}</div></div>
-   <div class="rs-checkout-method"><span>${paymentVisual(s.payment)}<strong>${esc(paymentName())}</strong></span></div>
    ${checkoutPaymentInstructions()}
    ${Array.isArray(o?.targetSchema)&&o.targetSchema.length?'<details class="rs-checkout-confirmed"><summary>Ver datos del jugador</summary>'+Object.entries(playerTargetData(o)).map(([key,value])=>'<span>'+esc((o.targetSchema.find(f=>f.key===key)||{}).label||key)+': <b>'+esc(value)+'</b></span>').join('')+'</details>':''}
    ${s.payment==='sm'?'<div class="rs-checkout-inputs"><strong>Línea de origen: '+esc(s.checkoutSession?.sourcePhone||'Sin informar')+'</strong><small>Confirma solo después de transferir el importe exacto.</small></div>':''}
    ${['cup','mitransfer'].includes(s.payment)?'<div class="rs-checkout-inputs"><label class="sheet-label" for="payment-reference">2. Número de operación</label><input id="payment-reference" class="field" type="text" autocomplete="off" maxlength="80" placeholder="Copia el código de tu transferencia" required><small>Está en el mensaje o comprobante. No necesitas subir una imagen.</small></div>':''}
 
-   ${['sm','cup','mitransfer'].includes(s.payment)?'<p class="helper">¿Ya transferiste antes de crear este pedido? No pagues de nuevo. Indica la referencia original para comprobar el ingreso.</p>':''}
    ${s.payment==='usdt'?'<div class="rs-checkout-safe">Primero registra el pedido para reservar su identificador. Después envía USDT y pega el hash en la siguiente pantalla. No transfieras antes de crear el pedido.</div>':''}
-   ${s.payment==='balance'?'<div class="rs-checkout-safe">Solo revendedores con suscripción activa y saldo suficiente pueden utilizar esta opción.</div>':''}
    <button class="btn primary full rs-checkout-submit" data-action="send-order">${I('check','tiny')} ${s.payment==='usdt'?'Crear pedido y continuar al hash':s.payment==='balance'?'Confirmar compra con saldo':['sm','cup','mitransfer'].includes(s.payment)?'Ya pagué':'Continuar'}</button>
-   <p class="rs-checkout-footnote">${s.payment==='usdt'?'La recarga comenzará cuando la blockchain confirme el pago.':s.payment==='balance'?'El servidor verificará tu saldo disponible.':s.payment==='sm'?'Comprobaremos que recibimos el saldo antes de entregar la recarga.':['mitransfer','cup'].includes(s.payment)?'Comprobaremos el ingreso antes de entregar la recarga. El código no confirma el pago por sí solo.':'Consulta el estado de tu pedido.'}</p>
+   <p class="rs-checkout-footnote">Confirmaremos el ingreso antes de entregar la recarga. No pagues dos veces.</p>
   </div>`;
   break;
  case 'usdt-wallet-pay':{
@@ -1796,6 +1786,7 @@ case 'qty-minus':s.qty=Math.max(1,s.qty-1);modal();break;case 'qty-plus':s.qty=M
 case 'save-profile':{const name=(document.getElementById('profile-name')?.value||'').trim();if(!name){toast('Escribe un nombre');return}s.nickname=name.slice(0,32);save('nickname',s.nickname);render();toast('Nombre guardado');break;}
 case 'order-details':s.selectedOrder=b.dataset.ref;s.modal='order';modal();void loadCustomerOrders();break;
 case 'review-order':{const o=s.orders.find(x=>x.id===b.dataset.id);if(!o||o.status!=='completed'||o.paymentStatus!=='paid'){toast('Solo puedes reseñar una compra entregada y pagada.');break}s.reviewOrderId=o.id;s.modal='review-order';modal();break;}
+case 'dismiss-first-review':save('first_review_dismissed_'+String(s.user?.id||''),true);render();break;
 case 'submit-review':{const id=s.reviewOrderId,rating=Number(document.getElementById('rs-review-rating')?.value),comment=String(document.getElementById('rs-review-comment')?.value||'').trim();if(comment.length<10||comment.length>400){toast('Escribe al menos 10 caracteres.');break}b.disabled=true;void (async()=>{try{await edgeRequest('rs23-reviews','/submit',{method:'POST',auth:true,body:{orderId:id,rating,comment}});const photo=document.getElementById('rs-review-photo')?.files?.[0];if(photo){if(photo.size>3145728)toast('Reseña guardada sin foto: supera 3 MB.');else try{const session=await validAuthSession(),response=await rsTimedFetch(RS_SUPABASE_URL+'/functions/v1/rs23-reviews/photo?orderId='+encodeURIComponent(id),{method:'POST',headers:{apikey:RS_SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':photo.type},body:photo},60000);if(!response.ok)throw Error()}catch{toast('Reseña guardada, pero no se adjuntó la foto.')}}s.modal=null;modal();await rsLoadMyReviews();toast('Reseña recibida. Aparecerá tras revisión.')}catch(err){toast(err.message||'No se pudo guardar la reseña.')}finally{b.disabled=false}})();break;}
 case 'orders-filter':s.orderFilter=b.dataset.filter||'all';render();break;
 case 'copy-order-summary':{const item=s.orders.find(x=>x.ref===b.dataset.ref);if(item){void navigator.clipboard.writeText(orderSummaryText(item)).then(()=>toast('Resumen copiado'),()=>toast('No se pudo copiar.'));}break;}
@@ -2093,7 +2084,7 @@ async function loadCustomerOrders(){
     payment:x.method==='mobile'?'Saldo móvil':x.method==='card'?'Transfermóvil':x.method==='wallet'?'MiTransfer':x.method==='usdt_wallet'?'USDT Wallet BEP-20':x.method==='usdt_bep20'?'USDT BEP-20':x.method,
     total:x.amount,currency:x.currency,status:x.status,paymentStatus:x.paymentStatus||'unpaid',deliveryTime:x.deliveryTime||x.delivery_time||'',deliverySeconds:x.deliverySeconds||x.delivery_seconds||'',
     paymentReference:x.paymentReference||'',paymentTxHash:x.paymentTxHash||'',refundReference:x.refundReference||'',
-    date:x.created?formatShopDateTime(x.created):'',totalText:(Number(x.amount||0).toLocaleString('es-ES')+' '+(x.currency||''))
+    createdAt:x.created||'',date:x.created?formatShopDateTime(x.created):'',totalText:(Number(x.amount||0).toLocaleString('es-ES')+' '+(x.currency||''))
    }));
    s.orderServerClock={server:Date.parse(result.serverNow),mono:performance.now()};s.orders=items;
    rsTrackOrders(items);

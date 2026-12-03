@@ -14,3 +14,6 @@ gradle :app:assembleDebug
 ## Seguridad
 No incluye claves privadas, contraseñas o tokens de servicio. Los pagos siguen verificándose en el backend de Supabase; el APK únicamente proporciona la interfaz nativa.
 El selector de archivos permite adjuntar capturas de los comprobantes mediante el proveedor de documentos del teléfono.
+
+## Avisos con la APK cerrada (preparado, aún sin activar)
+El proyecto tiene un módulo opcional de Firebase Cloud Messaging que solo se compila si existe `android/app/google-services.json` de un proyecto Firebase registrado con `com.refillshop.cuba`. Guarda ese archivo en GitHub Actions como secreto de compilación, sin poner credenciales del servidor en el APK. Para emitir avisos por cuenta faltan registrar cada token con el usuario autenticado y conectar el backend al envío FCM HTTP v1 mediante una cuenta de servicio privada. No envíes IDs de jugador, importes, números ni datos personales en el texto push: la notificación solo abre la app para consultar el pedido autenticado. Sin esta configuración, los avisos siguen funcionando mientras la aplicación está abierta.
