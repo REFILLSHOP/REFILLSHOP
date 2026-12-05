@@ -682,3 +682,6 @@ body.rs-mobile-fast .product,body.rs-mobile-fast .notice,body.rs-mobile-fast .pa
 .rs-wallet-flow .rs-pay-compact .rs-pay-dest-value code{width:auto;min-width:0;max-width:100%;flex:initial!important;overflow-wrap:anywhere;word-break:break-word;font-size:clamp(14px,4vw,20px)}
 .rs-wallet-flow .rs-pay-compact .rs-pay-dest-value .btn{flex:none;align-self:center}
 .rs-wallet-flow .rs-pay-compact p{margin:2px 0 0;color:#9eb9d7;font-size:11px;line-height:1.4}
+.rs-wallet-methods .rs-wallet-stage-head{padding:2px 3px}.rs-wallet-methods .payment-choice-list{display:grid;gap:8px}
+.rs-wallet-methods .rs-wallet-method{min-height:61px;border-radius:12px;background:linear-gradient(145deg,#102747,#09192f)}
+.rs-wallet-methods .rs-wallet-method small{color:#a1d2f8;font-weight:700}
