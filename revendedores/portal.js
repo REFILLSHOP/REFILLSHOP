@@ -11,7 +11,7 @@ const status=s=>({pending:'Pendiente',processing:'En proceso',partially_complete
 const date=s=>s?new Date(s).toLocaleDateString('es-ES',{year:'numeric',month:'short',day:'numeric'}):'Sin vencimiento';
 const timestamp=s=>{const d=new Date(s);return s&&Number.isFinite(d.getTime())?d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}):'—'};
 const imageURL=s=>/^https:\/\//i.test(String(s||''))?String(s):'/REFILLSHOP/assets/refills-icon.png';
-const S={client:null,user:null,profile:null,membership:null,rememberSession:true,bootstrap:null,wallet:{USDT:0,CUP:0,SM:0},rates:{buySmPerUsdt:0,cupPerSm:0},tiers:[],instructions:{},deposits:[],games:[],offers:[],orders:[],view:'inicio',planPreviewGameId:'',planPreviewRegion:'',authMode:'login',selectedGame:'',selectedOffer:'',pinOrder:'',pinValue:null,search:'',kindFilter:'recargas',depositStage:'methods',depositCurrency:'USDT',tier:'level2',currency:'USDT',pendingPlanId:null,pendingOrderId:null,busy:false,ready:false};
+const S={client:null,user:null,profile:null,membership:null,rememberSession:true,bootstrap:null,wallet:{USDT:0,CUP:0,SM:0},rates:{buySmPerUsdt:0,cupPerSm:0},tiers:[],instructions:{},deposits:[],games:[],offers:[],orders:[],view:'inicio',planPreviewGameId:'',planPreviewRegion:'',authMode:'login',selectedGame:'',selectedOffer:'',pinOrder:'',pinValue:null,search:'',kindFilter:'recargas',depositStage:'methods',depositCurrency:'USDT',depositMethod:'USDT',pendingCryptoDepositId:null,pendingCryptoAmount:0,tier:'level2',currency:'USDT',pendingPlanId:null,pendingOrderId:null,busy:false,ready:false};
 const BASE='/REFILLSHOP/revendedores';
 const ROUTES=new Set(['inicio','catalogo','planes','billetera','pedidos','cuenta','juego','compra','codigo']);
 function routeURL(view,extra=''){return BASE+'/'+(view==='inicio'?'':view+'/')+(extra?'?'+extra:'')}
@@ -165,36 +165,40 @@ function checkout(){
  <div class="grid grid-2"><form id="orderForm" class="panel pad"><h2>${o.kind==='pin'?'Entrega de código PIN':'Datos del jugador'}</h2>${targetFields(o)}<label class="field">Moneda a descontar<select name="currency" required><option value="USDT">USDT · ${usdt(o.resellerUsdt)}</option><option value="SM">SM · ${integer(o.resellerSm)}</option><option value="CUP">CUP · ${integer(o.resellerCup)}</option></select></label><label class="checks"><input name="accept" type="checkbox" required> Confirmo los datos, la región y el importe del pedido.</label><button class="button full" type="submit">Comprar con mi saldo</button><p class="help">El servidor vuelve a calcular el precio y verifica tu saldo antes de descontarlo. No envíes transferencias fuera de la wallet.</p></form>
  <aside class="panel pad"><span class="eyebrow">RESUMEN</span><h2>${esc(o.name)}</h2><p class="dim">${esc(g.name)} · ${esc(o.region)}</p><div class="checkout-summary panel"><strong>${usdt(o.resellerUsdt)} USDT</strong>${o.kind==='pin'?'<div class="pill">PIN · Entrega manual verificada</div>':''}<div class="dim">${integer(o.resellerSm)} SM · ${integer(o.resellerCup)} CUP</div></div><p class="dim tiny">Este es tu precio final según el plan activo. Si administración rechaza el pedido, el saldo se reintegra según las reglas del servidor.</p><button class="ghost full" data-view="billetera">Ver mi wallet</button></aside></div>`;
 }
-function instructions(currency){
- const i=S.instructions[currency]||{},v=currency==='USDT'?i.address:i.destination;
- const confirmation=currency==='CUP'?String(i.confirmPhone||''):'';
- return `<div class="payment-instructions"><b>${currency==='USDT'?'USDT · '+esc(i.network||'BEP-20'):currency==='CUP'?'CUP · Transfermóvil':'SM · Saldo móvil ETECSA'}</b><small class="dim">Datos de pago configurados por administración</small><code>${esc(v||'Pendiente de configurar')}</code>${v?`<button type="button" class="ghost small-button" data-copy="${esc(v)}">${currency==='CUP'?'Copiar tarjeta':'Copiar dato'}</button>`:''}${currency==='CUP'?`<div class="payment-confirm-number"><small>NÚMERO DE CONFIRMACIÓN</small><code>${esc(confirmation||'Pendiente de configurar')}</code>${confirmation?`<button type="button" class="ghost small-button" data-copy="${esc(confirmation)}">Copiar número</button>`:''}</div>`:''}<p class="help">Verifica la moneda, red, importe y destino antes de enviar fondos. Un comprobante no acredita automáticamente tu wallet.</p></div>`;
+function depositRate(currency){const sm=num(S.rates.buySmPerUsdt)*1.03,cup=num(S.rates.cupPerSm),rate=currency==='USDT'?1:currency==='SM'?sm:sm*cup;return Number.isFinite(rate)&&rate>0?rate:0}
+function depositRateText(currency){const rate=depositRate(currency);return rate?'1 USDT = '+rate.toLocaleString('es-ES',{maximumFractionDigits:4})+' '+currency:'Tasa no disponible'}
+function depositCopyRow(label,value){return '<div class="rs-pro-copy-row"><span><small>'+esc(label)+'</small><code>'+esc(value||'No disponible')+'</code></span><button type="button" class="ghost small-button" data-copy="'+esc(value||'')+'" '+(value?'':'disabled')+'>Copiar</button></div>'}
+function instructions(method){
+ const i=(method==='CARD'?S.instructions.CARD||S.instructions.CUP:S.instructions[method])||{};
+ const destination=method==='USDT'?i.address:i.destination;
+ return '<div class="rs-pro-payment-instructions">'+depositCopyRow(method==='USDT'?'Wallet receptora':method==='CARD'?'Número de tarjeta':method==='MITRANSFER'?'Teléfono receptor':'Número que recibe saldo',destination)+
+  (method==='CARD'?depositCopyRow('Número para confirmar la transferencia',i.confirmPhone||S.instructions.CUP?.confirmPhone||''):'')+'</div>';
 }
 function wallet(){
- const currency=['USDT','CUP','SM'].includes(S.depositCurrency)?S.depositCurrency:'USDT';
+ const method=['USDT','CARD','MITRANSFER','SM'].includes(S.depositMethod)?S.depositMethod:'USDT';
+ const currency=method==='CARD'||method==='MITRANSFER'?'CUP':method;
  const activationRequired=!!S.membership?.activationRequired||!S.membership?.planTier;
- const minimumDeposit=currency==='USDT'?5:currency==='SM'?Math.ceil(5*num(S.rates.buySmPerUsdt)):Math.ceil(5*num(S.rates.buySmPerUsdt)*num(S.rates.cupPerSm));
+ const minimumDeposit=currency==='USDT'?5:Math.ceil(5*depositRate(currency));
  const currencyInfo={
-  USDT:{title:'USDT · BEP-20',subtitle:'Hash o captura · revisión de pago',address:S.instructions.USDT?.address||'',method:'USDT'},
-  CUP:{title:'CUP · Transfermóvil',subtitle:'Tarjeta y número de confirmación · revisión manual',address:S.instructions.CUP?.destination&&S.instructions.CUP?.confirmPhone?S.instructions.CUP.destination:'',method:'CUP'},
-  SM:{title:'Saldo móvil ETECSA',subtitle:'Captura y número emisor · revisión manual',address:S.instructions.SM?.destination||'',method:'SM'}
+  USDT:{currency:'USDT',title:'USDT · BEP-20',address:S.instructions.USDT?.address||'',mark:'₮'},
+  SM:{currency:'SM',title:'Saldo móvil ETECSA',address:S.instructions.SM?.destination||'',mark:'SM'},
+  CARD:{currency:'CUP',title:'Tarjeta · Transfermóvil',address:S.instructions.CARD?.destination||S.instructions.CUP?.destination||'',mark:'CUP'},
+  MITRANSFER:{currency:'CUP',title:'MiTransfer',address:S.instructions.MITRANSFER?.destination||'',mark:'CUP'}
  };
- const selected=currencyInfo[currency];
+ const selected=currencyInfo[method];
+ if(S.depositStage==='details'&&(!selected.address||(method==='CARD'&&!(S.instructions.CARD?.confirmPhone||S.instructions.CUP?.confirmPhone))))S.depositStage='methods';
  const depositStep=S.depositStage==='details'?
-  '<div class="rs-pro-payflow"><div class="rs-pro-checkout-total"><small>IMPORTE A DEPOSITAR</small><strong id="depositAmountPreview">0.00 <em>'+currency+'</em></strong><p>Saldo actual: '+usdt(S.wallet.USDT)+' USDT · Se acreditará tras verificar el ingreso.</p></div>'+
-  '<div class="rs-pro-selected-method"><div><span class="rs-pro-method-mark">'+(currency==='USDT'?'₮':currency==='CUP'?'CUP':'SM')+'</span><strong>'+esc(selected.title)+'</strong></div><button type="button" class="ghost small-button" data-deposit-back>Cambiar</button></div>'+
-  '<div class="rs-pro-checkout-destination"><div class="rs-pro-checkout-overline"><small>DATOS PARA PAGAR</small><span>EN REVISIÓN</span></div>'+instructions(currency)+'</div>'+
-  '<form id="depositForm" class="rs-pro-checkout-form"><input type="hidden" id="depositCurrency" name="currency" value="'+currency+'">'+
-  '<label class="field">¿Cuánto deseas depositar? ('+currency+')<input id="depositAmount" name="amount" type="number" inputmode="decimal" min="'+(activationRequired?minimumDeposit:(currency==='USDT'?'0.01':'1'))+'" step="'+(currency==='USDT'?'0.01':'1')+'" required placeholder="'+(activationRequired?minimumDeposit.toLocaleString('es-ES'):'Importe exacto')+'"></label>'+
-  (currency==='SM'?'<label class="field">Número desde el que transferiste<input name="senderPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="off" required placeholder="Número de la línea que realizó el envío"></label>':'<input type="hidden" name="senderPhone" value="">')+
-  (currency==='USDT'?'<label class="field">Hash de transacción USDT (recomendado)<input name="txHash" type="text" maxlength="66" autocomplete="off" placeholder="0x…"></label>':'<input type="hidden" name="txHash" value="">')+
-  '<label class="field">Captura del comprobante '+(currency==='USDT'?'(si no envías hash)':'(obligatoria)')+'<input name="proof" type="file" accept="image/jpeg,image/png,image/webp" '+(currency==='USDT'?'':'required')+'></label>'+
-  '<p class="help">'+(activationRequired?'Primer depósito: mínimo '+minimumDeposit.toLocaleString('es-ES')+' '+currency+' (equivalente a 5 USDT). El saldo se acredita y el plan Gratis se activa al aprobar el pago.':'JPG, PNG o WEBP · máximo 5 MB. La captura o el hash no acreditan fondos por sí solos.')+'</p>'+
-  '<button class="button full rs-pro-deposit-submit" type="submit" '+(!selected.address?'disabled':'')+'>Enviar solicitud de depósito</button></form></div>':
-  '<div class="rs-pro-payflow"><div class="rs-pro-checkout-total"><small>TU SALDO DISPONIBLE</small><strong>'+usdt(S.wallet.USDT)+' <em>USDT</em></strong><p>Elige el método con el que deseas depositar.</p></div>'+
-  '<div class="rs-pro-choice-heading"><strong>Selecciona un método de depósito</strong><small>Después podrás copiar los datos y adjuntar el comprobante.</small></div>'+
-  '<div class="rs-pro-deposit-methods">'+Object.entries(currencyInfo).map(([value,item])=>'<button type="button" class="rs-pro-deposit-method" data-deposit-method="'+value+'" '+(!item.address?'disabled':'')+'><span class="rs-pro-method-mark">'+(value==='USDT'?'₮':value==='CUP'?'CUP':'SM')+'</span><span class="rs-pro-deposit-method-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(item.address?item.subtitle:'Cuenta receptora no configurada')+'</small></span><b>›</b></button>').join('')+'</div><p class="rs-pro-pay-notice">Las transferencias se confirman en el servidor antes de acreditar saldo en tu wallet.</p></div>';
- return '<span class="eyebrow">SALDO DEL REVENDEDOR</span><h1 class="heading">Mi billetera</h1><p class="sub">Deposita con los mismos pasos claros que al pagar una oferta. Puedes consultar aquí tus solicitudes recientes.</p>'+balanceSummary()+(activationRequired?'<section class="panel pad rs-pro-activation-note"><strong>Activa Gratis con un depósito mínimo de 5 USDT</strong><p>Se acepta el equivalente en CUP o SM según las tasas globales. La wallet se acredita y el plan se activa después de la verificación administrativa.</p></section>':'')+
+  '<div class="rs-pro-payflow rs-pro-payflow-new"><div class="rs-pro-deposit-progress"><span>✓ Método</span><span>2. Importe</span><span>3. Pago</span></div><div class="rs-pro-deposit-summary"><div class="rs-pro-summary-method"><span><small>Saldo actual: '+usdt(S.wallet.USDT)+' USDT</small><strong>'+esc(selected.title)+'</strong><small>'+esc(depositRateText(currency))+'</small></span><button type="button" class="ghost small-button" data-deposit-back>Cambiar</button></div><div class="rs-pro-summary-amount"><small>ENVÍA EXACTAMENTE</small><strong id="depositAmountPreview">0.00 <em>'+currency+'</em></strong><button type="button" class="ghost small-button" id="copyDepositAmount" disabled>Copiar</button><span id="depositUsdtPreview">Recibirás aproximadamente 0.00 USDT</span></div></div>'+
+  '<form id="depositForm" class="rs-pro-deposit-form"><input type="hidden" name="currency" value="'+currency+'"><input type="hidden" name="paymentMethod" value="'+method+'">'+
+  '<label class="field rs-pro-deposit-input">¿Cuánto deseas depositar? ('+currency+')<input id="depositAmount" name="amount" type="number" inputmode="decimal" min="'+(activationRequired?minimumDeposit:(currency==='USDT'?'1':'1'))+'" step="'+(currency==='USDT'?'0.01':'1')+'" required placeholder="'+(activationRequired?minimumDeposit.toLocaleString('es-ES'):'Escribe el importe')+'"></label>'+
+  '<section class="rs-pro-checkout-destination"><strong>Envía el importe a este destino'+(method==='USDT'?' · BEP-20':'')+'</strong>'+instructions(method)+'</section>'+
+  (method==='SM'?'<label class="field rs-pro-deposit-input">¿Desde qué línea enviaste el saldo?<input name="senderPhone" type="tel" inputmode="numeric" maxlength="8" autocomplete="off" required placeholder="8 dígitos, sin +53"></label>':'')+
+  (method==='USDT'?'<label class="field rs-pro-deposit-input">Hash de la transacción<input name="txHash" type="text" maxlength="66" autocomplete="off" required placeholder="0x…"></label>':'')+
+  (currency==='CUP'?'<label class="field rs-pro-deposit-input">Número de transacción<input name="paymentReference" type="text" maxlength="40" autocomplete="off" required placeholder="Código de la transferencia"></label>':'')+
+  '<p class="rs-pro-deposit-help">'+(activationRequired?'Para activar Gratis, deposita al menos '+minimumDeposit.toLocaleString('es-ES')+' '+currency+' (5 USDT).':'El pago se acreditará al verificarse. No vuelvas a transferir mientras esté pendiente.')+'</p>'+
+  '<button class="button full rs-pro-deposit-submit" type="submit" '+(!selected.address?'disabled':'')+'>Registrar depósito</button></form></div>':
+  '<div class="rs-pro-payflow rs-pro-payflow-new"><div class="rs-pro-deposit-progress"><span>1. Método</span><span>Importe</span><span>Pago</span></div><div class="rs-pro-deposit-summary"><div class="rs-pro-summary-method"><span><small>TU SALDO DISPONIBLE</small><strong>'+usdt(S.wallet.USDT)+' USDT</strong></span></div></div><div class="rs-pro-choice-heading"><strong>Elige cómo depositar</strong><small>Verás la tasa y los datos antes de pagar.</small></div><div class="rs-pro-deposit-methods">'+Object.entries(currencyInfo).map(([value,item])=>{const available=!!item.address&&(value!=='CARD'||!!(S.instructions.CARD?.confirmPhone||S.instructions.CUP?.confirmPhone))&&!!depositRate(item.currency);return '<button type="button" class="rs-pro-deposit-method" data-deposit-method="'+value+'" '+(available?'':'disabled')+'><span class="rs-pro-method-mark">'+item.mark+'</span><span class="rs-pro-deposit-method-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(available?depositRateText(item.currency):'Método no configurado')+'</small></span><b>›</b></button>'}).join('')+'</div></div>';
+ return '<span class="eyebrow">SALDO DEL REVENDEDOR</span><h1 class="heading">Depositar en wallet</h1><p class="sub">Elige un método, escribe el importe y confirma el pago.</p>'+(activationRequired?'<section class="panel pad rs-pro-activation-note"><strong>Activa Gratis con un depósito mínimo de 5 USDT</strong><p>También puedes enviar su equivalente en CUP o saldo móvil.</p></section>':'')+
  '<div class="grid grid-2 section rs-pro-wallet-layout"><section class="panel pad rs-pro-wallet-main"><div class="rs-pro-section-head"><h2>Depositar en wallet</h2><span class="pill">PAGO SEGURO</span></div>'+depositStep+'</section>'+
  '<section class="panel pad rs-pro-wallet-history"><h2>Recargas recientes</h2>'+(S.deposits.length?S.deposits.map(d=>'<div class="deposit-row"><div><strong>'+integer(d.amount)+' '+esc(d.currency)+'</strong><small>'+timestamp(d.createdAt)+'</small></div><span class="status '+esc(d.status)+'">'+esc(status(d.status))+'</span></div>').join(''):'<p class="empty">Aún no hay recargas registradas.</p>')+'</section></div>';
 }
@@ -253,12 +257,6 @@ function render(){
  $('content').innerHTML=!authed?auth():(S.view==='inicio'?home():S.view==='catalogo'?catalog():S.view==='juego'?gamePage():S.view==='compra'?checkout():S.view==='planes'?plans():S.view==='billetera'?wallet():S.view==='pedidos'?orders():S.view==='codigo'?pinPage():account());
 }
 async function go(view){if(!ROUTES.has(view))return;if(view==='billetera')S.depositStage='methods';S.view=view;updateURL(view);S.search='';if(view==='pedidos'){loading('Buscando tus pedidos');try{await loadOrders()}catch(e){fail(e)}}render();scrollTo({top:0,behavior:'instant'})}
-async function readProof(file){
- if(!file)return null;
- if(file.size>5*1024*1024)throw Error('La imagen no puede superar 5 MB.');
- if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Utiliza imágenes JPG, PNG o WEBP.');
- return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('No se pudo leer el comprobante.'));r.readAsDataURL(file)});
-}
 function createResellerClient(bootstrap){return window.supabase.createClient(bootstrap.supabaseUrl||SB,bootstrap.publishableKey||PUB,{auth:{persistSession:true,storage:S.rememberSession?window.localStorage:window.sessionStorage,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'refills-pro-reseller-auth-v1'}})}
 async function signout(){try{await S.client?.auth.signOut()}catch(e){fail(e)}S.user=null;S.profile=null;S.membership=null;S.wallet={USDT:0,CUP:0,SM:0};S.view='inicio';updateURL('inicio');render()}
 async function handleForm(f){
@@ -303,14 +301,22 @@ async function handleForm(f){
    const data=await req('rs12-reseller','/orders',{method:'POST',body:{offerId:o.id,clientRequestId:S.pendingOrderId,playerId,zoneId,targetPayload,currency}});
    S.pendingOrderId=null;await hydrate();await loadOrders();S.view='pedidos';updateURL('pedidos');render();notify('Pedido '+String(data.code||data.order?.code||'')+' registrado. Consulta su estado.');
   }else if(id==='depositForm'){
-   const currency=f.elements.currency.value,amount=Number(f.elements.amount.value),txHash=String(f.elements.txHash.value||'').trim(),senderPhone=String(f.elements.senderPhone.value||'').trim();
+   const currency=f.elements.currency.value,paymentMethod=f.elements.paymentMethod.value,amount=Number(f.elements.amount.value),txHash=String(f.elements.txHash?.value||'').trim(),senderPhone=String(f.elements.senderPhone?.value||'').trim(),paymentReference=String(f.elements.paymentReference?.value||'').trim().toUpperCase();
    if(!Number.isFinite(amount)||amount<=0||(currency!=='USDT'&&!Number.isInteger(amount)))throw Error('Revisa el importe. CUP y SM requieren valores enteros.');
-   if(S.membership?.activationRequired){const sm=num(S.rates.buySmPerUsdt),cup=num(S.rates.cupPerSm),equiv=currency==='USDT'?amount:currency==='SM'?amount/sm:amount/(sm*cup);if(!Number.isFinite(equiv)||equiv<5)throw Error('El primer depósito debe ser equivalente a 5.00 USDT o más.');}
-   if(currency==='SM'&&!/^\+?[1-9]\d{7,14}$/.test(senderPhone))throw Error('Para SM debes indicar el número que hizo la transferencia.');
-   const proofData=await readProof(f.elements.proof.files?.[0]);
-   if(!proofData&&!txHash)throw Error('Adjunta el comprobante o indica el hash USDT.');
-   await req('rs12-reseller','/wallet/deposits',{method:'POST',body:{currency,amount,txHash,senderPhone,proofData}});
-   S.depositStage='methods';await hydrate();render();notify('Solicitud enviada. Administración verificará tu recarga.');
+   const rate=depositRate(currency);if(!rate)throw Error('La tasa de cambio todavía no está disponible.');
+   if(S.membership?.activationRequired&&amount/rate<5)throw Error('El primer depósito debe equivaler al menos a 5 USDT.');
+   if(paymentMethod==='SM'&&!/^[56]\d{7}$/.test(senderPhone))throw Error('Escribe los 8 dígitos de la línea que envió el saldo.');
+   if(currency==='CUP'&&!/^[A-Z0-9]{6,40}$/.test(paymentReference))throw Error('Escribe el número de transacción de Transfermóvil o MiTransfer.');
+   if(paymentMethod==='USDT'){
+    if(amount<1||amount>1000||Math.round(amount*100)!==amount*100)throw Error('El depósito USDT debe ser entre 1 y 1000, con dos decimales.');
+    if(!/^0x[0-9a-f]{64}$/i.test(txHash))throw Error('Escribe el hash USDT BEP-20 completo.');
+    if(S.pendingCryptoDepositId&&S.pendingCryptoAmount!==amount){S.pendingCryptoDepositId=null;S.pendingCryptoAmount=0}
+    if(!S.pendingCryptoDepositId){const created=await req('rs12-reseller','/wallet/crypto/create',{method:'POST',body:{amount}});S.pendingCryptoDepositId=created.deposit.id;S.pendingCryptoAmount=amount}
+    const result=await req('rs12-reseller','/wallet/crypto/verify',{method:'POST',body:{id:S.pendingCryptoDepositId,txHash}});
+    if(result.status!=='confirmed'){notify(result.message||'Esperando confirmaciones en la red. Vuelve a comprobar el hash.');return}
+    S.pendingCryptoDepositId=null;S.pendingCryptoAmount=0;
+   }else await req('rs12-reseller','/wallet/deposits',{method:'POST',body:{currency,amount,paymentMethod,senderPhone,paymentReference}});
+   S.depositStage='methods';await hydrate();render();notify(paymentMethod==='USDT'?'¡Wallet recargada!':'Pago registrado. Verificaremos el ingreso.');
   }else if(id==='profileForm'){
    const fullName=f.elements.fullName.value.trim(),phoneValue=f.elements.phone.value.trim();
    if(!fullName||!phoneValue)throw Error('Completa tu nombre y teléfono.');
@@ -325,7 +331,7 @@ async function handleForm(f){
  finally{S.busy=false;if(button?.isConnected)button.disabled=false}
 }
 document.addEventListener('submit',e=>{if(e.target instanceof HTMLFormElement){e.preventDefault();void handleForm(e.target)}});
-document.addEventListener('input',e=>{if(e.target?.id==='depositAmount'){const el=$('depositAmountPreview');if(!el)return;const curr=S.depositCurrency;const amount=Number(e.target.value);el.innerHTML=(amount>0&&Number.isFinite(amount)?amount.toLocaleString('es-ES',{minimumFractionDigits:curr==='USDT'?2:0,maximumFractionDigits:curr==='USDT'?2:0}):'0.00')+' <em>'+curr+'</em>';}});
+document.addEventListener('input',e=>{if(e.target?.id==='depositAmount'){const el=$('depositAmountPreview'),estimate=$('depositUsdtPreview'),copy=$('copyDepositAmount');if(!el)return;const curr=S.depositCurrency,amount=Number(e.target.value),rate=depositRate(curr),valid=Number.isFinite(amount)&&amount>0;el.innerHTML=(valid?amount.toLocaleString('es-ES',{minimumFractionDigits:curr==='USDT'?2:0,maximumFractionDigits:curr==='USDT'?2:0}):'0.00')+' <em>'+curr+'</em>';if(estimate)estimate.textContent='Recibirás aproximadamente '+(valid&&rate?(Math.floor((amount/rate+1e-10)*100)/100).toFixed(2):'0.00')+' USDT';if(copy)copy.disabled=!valid;}});
 document.addEventListener('change',e=>{if(e.target?.id==='planPreviewGame'){S.planPreviewGameId=e.target.value;S.planPreviewRegion='';S.planPreviewId='';render();}if(e.target?.id==='planPreviewRegion'){S.planPreviewRegion=e.target.value;S.planPreviewId='';render();}if(e.target?.id==='planPreviewProduct'){S.planPreviewId=e.target.value;render();}});
 document.addEventListener('click',e=>{if(e.target?.id==='rsPricePreview'||e.target?.id==='rsTierReadOnlyPreview'){e.target.remove();}});
 document.addEventListener('click',async e=>{
@@ -333,8 +339,9 @@ document.addEventListener('click',async e=>{
  if(b.id==='signout'||b.id==='accountSignout')return void signout();
  if(b.dataset.auth){S.authMode=b.dataset.auth;render();return}
  if(b.dataset.view)return void go(b.dataset.view);
- if(b.dataset.depositMethod){if(['USDT','CUP','SM'].includes(b.dataset.depositMethod)){S.depositCurrency=b.dataset.depositMethod;S.depositStage='details';render();}return;}
+ if(b.dataset.depositMethod){if(['USDT','CARD','MITRANSFER','SM'].includes(b.dataset.depositMethod)){S.depositMethod=b.dataset.depositMethod;S.depositCurrency=['CARD','MITRANSFER'].includes(S.depositMethod)?'CUP':S.depositMethod;S.depositStage='details';render();}return;}
  if(b.hasAttribute('data-deposit-back')){S.depositStage='methods';render();return;}
+ if(b.id==='copyDepositAmount'){const amount=Number($('depositAmount')?.value);if(amount>0&&Number.isFinite(amount)){try{await navigator.clipboard.writeText(String(amount));b.textContent='Copiado';setTimeout(()=>{if(b.isConnected)b.textContent='Copiar'},1600)}catch{notify('Mantén pulsado el importe para copiarlo.',true)}}return}
  if(b.dataset.proKind){
   S.kindFilter=PRO_OFFER_GROUPS.some(x=>x[0]===b.dataset.proKind)?b.dataset.proKind:'recargas';
   updateURL('catalogo','tipo='+encodeURIComponent(S.kindFilter),true);
