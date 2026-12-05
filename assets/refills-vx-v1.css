@@ -647,3 +647,30 @@ body.rs-mobile-fast .product,body.rs-mobile-fast .notice,body.rs-mobile-fast .pa
 .modal:has([data-action="submit-reserved"]) .rs-pay-copy-card code{color:#a8d6ff}
 .modal:has([data-action="submit-reserved"]) [data-action="submit-reserved"]{min-height:52px;border-radius:14px}
 @media(max-width:600px){.modal:has(.rs-pay-flow) .modal-title,.modal:has(.rs-wallet-flow) .modal-title{margin-bottom:10px}.rs-wallet-flow .rs-checkout-total{display:grid!important;gap:5px!important}.rs-wallet-flow .rs-checkout-total>div:last-child{max-width:none!important}.rs-pay-flow .rs-pay-order-card{display:grid!important}}
+
+/* Pago móvil compacto: producto, importe, destino y confirmación en una sola vista. */
+.rs-pay-flow{gap:9px!important}
+.rs-pay-flow .rs-pay-order-card{display:grid;gap:0;padding:0;overflow:hidden;border:1px solid #2c517b;border-radius:16px;background:linear-gradient(145deg,#102746,#081629)}
+.rs-pay-flow .rs-pay-order-item{display:flex;align-items:center;gap:10px;padding:11px 13px;min-height:62px}
+.rs-pay-flow .rs-pay-order-item img{width:42px;height:42px;flex:0 0 42px;border-radius:10px}
+.rs-pay-flow .rs-pay-order-item>span{display:grid;gap:3px;min-width:0}
+.rs-pay-flow .rs-pay-order-item small{font-size:10px;letter-spacing:0;color:#a9c8e7;overflow-wrap:anywhere}
+.rs-pay-flow .rs-pay-order-item b{font-size:13px;line-height:1.25;letter-spacing:0;color:#f0f7ff;overflow-wrap:anywhere}
+.rs-pay-flow .rs-pay-order-amount{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;padding:10px 13px;border-top:1px solid #28466a;background:#07182d}
+.rs-pay-flow .rs-pay-order-amount>span{grid-column:1/-1;font-size:9px;letter-spacing:.08em;color:#99badc}
+.rs-pay-flow .rs-pay-order-amount strong{grid-column:1;font-size:clamp(23px,6vw,29px);line-height:1.1;white-space:normal;color:#dcf1ff}
+.rs-pay-flow .rs-pay-order-amount button{grid-column:2;grid-row:2;margin:0;min-height:39px;border-radius:10px}
+.rs-pay-flow .rs-payment-deadline{padding:8px 12px;border-radius:12px}
+.rs-pay-flow .rs-pay-compact{display:grid;gap:8px;padding:13px!important;border:1px solid #2a4e7b!important;border-radius:16px!important;background:linear-gradient(145deg,#0d2441,#071626)!important}
+.rs-pay-flow .rs-pay-compact>strong{font-size:12px;color:#dceeff}
+.rs-pay-flow .rs-pay-compact .rs-pay-dest-value{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;border:1px solid #31557f;border-radius:11px;background:#08182b;padding:9px 10px}
+.rs-pay-flow .rs-pay-compact .rs-pay-dest-value>span{display:grid;gap:3px;min-width:0}
+.rs-pay-flow .rs-pay-compact .rs-pay-dest-value small{font-size:10px;color:#a3bdd7}
+.rs-pay-flow .rs-pay-compact .rs-pay-dest-value code{display:block;flex:none;padding:0;background:none;border:0;border-radius:0;color:#a9ddff;font-size:clamp(18px,5vw,23px);letter-spacing:.025em;word-break:break-word}
+.rs-pay-flow .rs-pay-compact .rs-pay-dest-value .btn{min-height:39px;min-width:64px;padding:7px 10px;flex:none;border-radius:10px}
+.rs-pay-flow .rs-pay-source{margin:0;padding:10px 12px;border:1px solid #2b4a6c;border-radius:12px;background:#0b1d34;color:#bdd3e8;font-size:12px}
+.rs-pay-flow .rs-pay-source strong{color:#e7f4ff;font-size:15px;margin-left:6px;white-space:nowrap}
+.rs-pay-flow .rs-pay-reference{padding:12px;border-radius:13px}.rs-pay-flow .rs-pay-reference .sheet-label{margin:0}
+.rs-pay-flow .rs-checkout-footnote{margin:0;text-align:center;font-size:10px;line-height:1.35;color:#8eabc9}
+.rs-pay-flow .rs-checkout-submit{min-height:49px;border-radius:13px}
+@media(max-width:390px){.rs-pay-flow .rs-pay-order-item b{font-size:12px}.rs-pay-flow .rs-pay-compact .rs-pay-dest-value code{font-size:17px}}
