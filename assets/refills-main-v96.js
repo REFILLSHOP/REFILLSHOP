@@ -1339,9 +1339,9 @@ function checkoutPaymentInstructions(){
  const receiver=method==='cup'?s.paymentConfig.cupCard:method==='mitransfer'?s.paymentConfig.mitransferPhone:s.paymentConfig.smReceiver;
  const name=method==='cup'?'Tarjeta a la que transfieres':method==='mitransfer'?'Teléfono que recibe CUP':'Número que recibe saldo';
  if(!receiver)return '<p class="rs-cup-confirm-warning">El destino no está disponible. Contacta soporte antes de pagar.</p>';
- return '<section class="rs-pay-destination rs-pay-direct rs-pay-step" aria-label="Datos para realizar el pago"><span class="rs-pay-step-number">1</span><div class="rs-pay-step-body"><strong>Envía el importe a este destino</strong><div class="rs-pay-dest-value"><span><small>'+esc(name)+'</small><code>'+esc(receiver)+'</code></span><button class="btn secondary small" type="button" data-action="copy-pay-recipient">Copiar</button></div>'+
+ return '<section class="rs-pay-destination rs-pay-direct rs-pay-compact" aria-label="Datos para realizar el pago"><strong>Envía el importe a este destino</strong><div class="rs-pay-dest-value"><span><small>'+esc(name)+'</small><code>'+esc(receiver)+'</code></span><button class="btn secondary small" type="button" data-action="copy-pay-recipient">Copiar</button></div>'+
   (method==='cup'?'<div class="rs-pay-dest-value"><span><small>Número de confirmación</small><code>'+esc(s.paymentConfig.cupConfirmPhone||'No disponible')+'</code></span><button class="btn secondary small" type="button" data-action="copy-pay-confirmation" '+(s.paymentConfig.cupConfirmPhone?'':'disabled')+'>Copiar</button></div>':'')+
-  '<p>Envía el importe exacto. Cuando termines, registra el pago aquí.</p></div></section>';
+  '</section>';
 }
 function modal(){
  if(!s.modal){modalRoot.innerHTML='';document.body.classList.remove('modal-open');return}
@@ -1416,16 +1416,16 @@ function modal(){
 }
 case 'checkout':
   html=modalTitle('Completa tu pago','Sigue estos pasos para terminar tu recarga')+rsPurchaseProgress(3)+
-  `<div class="rs-checkout-simple rs-pay-flow"><div class="rs-checkout-total rs-pay-order-card"><div class="rs-pay-order-item">${g?'<img src="'+esc(photo(g))+'" alt="" loading="lazy">':''}<span><small>${esc(g?.name||'Recarga')}</small><b>${esc(o?.title||'Paquete')}</b><small>ID: ${esc(s.player||'Según producto')}</small></span></div><div class="rs-pay-order-amount"><span>TOTAL A PAGAR · ${esc(paymentName())}</span><strong>${total?formatPriceValue(total.amount,total.currency):'No disponible'}</strong>${total&&s.payment!=='balance'?'<button class="btn secondary small" type="button" data-action="copy-pay-amount">Copiar importe</button>':''}</div></div>
+  `<div class="rs-checkout-simple rs-pay-flow"><div class="rs-pay-order-card"><div class="rs-pay-order-item">${g?'<img src="'+esc(photo(g))+'" alt="" loading="lazy">':''}<span><small>${esc(g?.name||'Recarga')} · ID ${esc(s.player||'Según producto')}</small><b>${esc(o?.title||'Paquete')}</b></span></div><div class="rs-pay-order-amount"><span>ENVÍA EXACTAMENTE · ${esc(paymentName())}</span><strong>${total?formatPriceValue(total.amount,total.currency):'No disponible'}</strong>${total&&s.payment!=='balance'?'<button class="btn secondary small" type="button" data-action="copy-pay-amount">Copiar</button>':''}</div></div>
    <div class="rs-payment-deadline" ${s.payment==='balance'?'hidden':''}><span>TIEMPO RESTANTE</span><strong id="rs-deadline-clock">--:--</strong><small>No vuelvas a transferir si el pago está en verificación.</small></div>
    ${checkoutPaymentInstructions()}
-   ${Array.isArray(o?.targetSchema)&&o.targetSchema.length?'<details class="rs-checkout-confirmed"><summary>Ver datos del jugador</summary>'+Object.entries(playerTargetData(o)).map(([key,value])=>'<span>'+esc((o.targetSchema.find(f=>f.key===key)||{}).label||key)+': <b>'+esc(value)+'</b></span>').join('')+'</details>':''}
-   ${s.payment==='sm'?'<div class="rs-checkout-inputs rs-pay-step"><span class="rs-pay-step-number">2</span><div class="rs-pay-step-body"><strong>Confirma tu línea</strong><p>Desde: <b>'+esc(s.checkoutSession?.sourcePhone||'Sin informar')+'</b></p><small>El pago se reconocerá por esta línea y el importe exacto.</small></div></div>':''}
-   ${['cup','mitransfer'].includes(s.payment)?'<div class="rs-checkout-inputs rs-pay-step"><span class="rs-pay-step-number">2</span><div class="rs-pay-step-body"><label class="sheet-label" for="payment-reference">Número de operación</label><input id="payment-reference" class="field" type="text" autocomplete="off" maxlength="80" placeholder="Código de la transferencia" required><small>Está en el mensaje de confirmación. No necesitas subir una foto.</small></div></div>':''}
+   ${Array.isArray(o?.targetSchema)&&o.targetSchema.length>1?'<details class="rs-checkout-confirmed"><summary>Otros datos del destinatario</summary>'+Object.entries(playerTargetData(o)).filter(([key])=>!['player_id','playerId','id'].includes(key)).map(([key,value])=>'<span>'+esc((o.targetSchema.find(f=>f.key===key)||{}).label||key)+': <b>'+esc(value)+'</b></span>').join('')+'</details>':''}
+   ${s.payment==='sm'?'<p class="rs-pay-source">Desde tu línea <strong>'+esc(s.checkoutSession?.sourcePhone||'Sin informar')+'</strong></p>':''}
+   ${['cup','mitransfer'].includes(s.payment)?'<div class="rs-checkout-inputs rs-pay-reference"><label class="sheet-label" for="payment-reference">Número de operación</label><input id="payment-reference" class="field" type="text" autocomplete="off" maxlength="80" placeholder="Código de la transferencia" required><small>Lo encontrarás en el mensaje de confirmación; no necesitas foto.</small></div>':''}
 
    ${s.payment==='usdt'?'<div class="rs-checkout-safe">Primero registra el pedido para reservar su identificador. Después envía USDT y pega el hash en la siguiente pantalla. No transfieras antes de crear el pedido.</div>':''}
    <button class="btn primary full rs-checkout-submit" data-action="send-order">${I('check','tiny')} ${s.payment==='usdt'?'Crear pedido y continuar al hash':s.payment==='balance'?'Confirmar compra con saldo':['sm','cup','mitransfer'].includes(s.payment)?'Ya pagué':'Continuar'}</button>
-   <p class="rs-checkout-footnote">Comprobaremos el ingreso antes de entregar. No pagues dos veces.</p>
+   <p class="rs-checkout-footnote">Comprobaremos el ingreso automáticamente. No pagues dos veces.</p>
   </div>`;
   break;
  case 'usdt-wallet-pay':{
