@@ -1459,22 +1459,21 @@ case 'checkout':
   const options={
    USDT:{currency:'USDT',title:'USDT · BEP-20',subtitle:'Verificación automática en BNB Smart Chain',name:'Wallet receptora · USDT BEP-20',recipient:String(settings.USDT?.address||''),network:String(settings.USDT?.network||'BEP-20'),visual:paymentVisual('usdt'),note:'Envía el importe exacto en USDT BEP-20 a esta dirección. Después pega el hash de la transacción: la web comprobará automáticamente la red, el token, el importe y las confirmaciones antes de acreditar tu wallet.'},
    SM:{currency:'SM',title:'Saldo móvil ETECSA',subtitle:'Detección automática por línea emisora',name:'Número receptor · Saldo móvil',recipient:String(settings.SM?.destination||''),network:'SM',visual:paymentVisual('sm'),note:'Envía exactamente el importe desde la línea que indicas. Refills Pay verificará el ingreso; si la coincidencia no es única, quedará pendiente de revisión.'},
-   CARD:{currency:'CUP',title:'Tarjeta · Transfermóvil',subtitle:'Verificación por número de transacción',name:'Tarjeta receptora',recipient:String(settings.CARD?.destination||''),confirmPhone:String(settings.CARD?.confirmPhone||''),visual:paymentVisual('cup'),note:'Transfiere el importe exacto y escribe el número de transacción. Refills Pay comprobará el ingreso antes de acreditar USDT.'},
+   CARD:{currency:'CUP',title:'Tarjeta · Transfermóvil',subtitle:'Verificación por número de transacción',name:'Tarjeta receptora',recipient:String(settings.CARD?.destination||settings.CUP?.destination||''),confirmPhone:String(settings.CARD?.confirmPhone||settings.CUP?.confirmPhone||''),visual:paymentVisual('cup'),note:'Transfiere el importe exacto y escribe el número de transacción. Refills Pay comprobará el ingreso antes de acreditar USDT.'},
    MITRANSFER:{currency:'CUP',title:'MiTransfer',subtitle:'Verificación por número de transacción',name:'Teléfono receptor · MiTransfer',recipient:String(settings.MITRANSFER?.destination||''),visual:paymentVisual('mitransfer'),note:'Envía el importe exacto mediante MiTransfer y escribe el número de transacción. Refills Pay comprobará el ingreso antes de acreditar USDT.'}
   };
   let current=options[method];currency=current.currency;s.resellerDepositCurrency=currency;
-  if(s.resellerDepositStage==='details'&&!current.recipient)s.resellerDepositStage='methods'
+  if(s.resellerDepositStage==='details'&&(!current.recipient||(method==='CARD'&&!current.confirmPhone)))s.resellerDepositStage='methods'
   if(s.resellerDepositStage!=='details'){
-   html=modalTitle('Depositar en wallet','Elige cómo deseas recargar tu cuenta de revendedor')+
-    '<div class="rs-checkout-simple rs-wallet-deposit-ui"><div class="rs-checkout-total"><div><span>TU SALDO DISPONIBLE</span><strong>'+
-    Number(s.reseller.wallet?.USDT||0).toFixed(2)+' <small>USDT</small></strong></div><div><small>Recarga con USDT, saldo móvil, tarjeta o MiTransfer. Todo se convierte a USDT y se acredita tras verificar el pago.</small></div></div>'+
-    '<div class="rs-wallet-stage-head"><strong>Selecciona un método de depósito</strong><small>Los datos para pagar aparecerán en el siguiente paso.</small></div>'+
+   html=modalTitle('Depositar en wallet','Elige cómo deseas pagar')+
+    '<div class="rs-checkout-simple rs-pay-flow rs-wallet-deposit-ui rs-wallet-methods"><div class="rs-pay-order-card"><div class="rs-pay-order-item"><span><small>TU SALDO DISPONIBLE</small><b>'+Number(s.reseller.wallet?.USDT||0).toFixed(2)+' USDT</b></span></div></div>'+
+    '<div class="rs-wallet-stage-head"><strong>Selecciona un método</strong><small>Verás la tasa y los datos antes de pagar.</small></div>'+
     '<div class="payment-choice-list">'+Object.entries(options).map(([code,item])=>{
-     const available=!!item.recipient;
+     const available=!!item.recipient&&(code!=='CARD'||!!item.confirmPhone)&&(item.currency==='USDT'||(smRate>0&&cupRate>0));
      return '<button type="button" class="payment-choice rs-wallet-method" data-action="wallet-select-currency" data-currency="'+code+'" '+(!available?'disabled':'')+'>'+
      '<span class="payment-choice-icon">'+item.visual+'</span><span class="payment-choice-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(available?walletDepositRateLabel(item.currency,smRate,cupRate):'Método sin cuenta receptora configurada')+'</small></span><span class="payment-choice-arrow">'+I('arrow','tiny')+'</span></button>';
     }).join('')+'</div>'+
-    '<div class="rs-wallet-review-note">Todos los depósitos se convierten y acreditan en USDT después de verificar la transferencia. No compartas datos de tu cuenta con terceros.</div></div>';
+    '</div>';
    break;
   }
   const balance=Number(s.reseller.wallet?.USDT||0),minimumDeposit=currency==='USDT'?5:currency==='SM'?Math.ceil(5*smRate):Math.ceil(5*smRate*cupRate);
@@ -1780,7 +1779,7 @@ case 'install-refills':requestRefillsInstallation();break;case 'install-pwa':voi
 case 'wallet-select-currency':{s.resellerDepositMethod=b.dataset.currency;s.resellerDepositCurrency=b.dataset.currency==='SM'?'SM':b.dataset.currency==='USDT'?'USDT':'CUP';s.resellerDepositStage='details';modal();break;}
 case 'wallet-change-currency':{s.resellerDepositStage='methods';modal();break;}
 case 'wallet-copy-amount':{const val=Number(document.getElementById('wallet-amount')?.value);if(!Number.isFinite(val)||val<=0){toast('Escribe primero el importe.');break;}void copyPaymentValue(String(val),b);break;}
-case 'wallet-copy-confirmation':{void copyPaymentValue(s.resellerPortal?.paymentInstructions?.CARD?.confirmPhone,b);break;}
+case 'wallet-copy-confirmation':{void copyPaymentValue(s.resellerPortal?.paymentInstructions?.CARD?.confirmPhone||s.resellerPortal?.paymentInstructions?.CUP?.confirmPhone,b);break;}
 case 'wallet-copy-recipient':{const data=s.resellerPortal?.paymentInstructions||{};const method=s.resellerDepositMethod||'USDT';const val=method==='USDT'?data.USDT?.address:method==='SM'?data.SM?.destination:method==='CARD'?data.CARD?.destination:data.MITRANSFER?.destination;void copyPaymentValue(val,b);break;}
 case 'open-item':openDetail(b.dataset.id);break;
 case 'choose-region':openRegionGame(b.dataset.id,b.dataset.region);break;
