@@ -13,6 +13,9 @@ test('each wallet method displays the effective price of one USDT',()=>{
  assert.match(methods,/1 USDT = 1 USDT/);
  assert.match(methods,/1 USDT = 309 SM/);
  assert.match(methods,/1 USDT = 618 CUP/);
+ S.rates.buySmPerUsdt=329.2/1.03;
+ assert.equal(c.depositRateText('SM'),'1 USDT ≈ 329 SM');
+ S.rates.buySmPerUsdt=300;
 });
 test('card deposit presents card and confirmation number with adjacent copy buttons',()=>{
  S.depositStage='details';S.depositMethod='CARD';S.depositCurrency='CUP';
