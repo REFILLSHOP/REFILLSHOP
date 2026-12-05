@@ -1331,6 +1331,11 @@ async function copyPaymentValue(value,button){
  if(button){const old=button.textContent;button.textContent='Copiado';button.classList.add('rs-copied');clearTimeout(button.rsCopyTimer);button.rsCopyTimer=setTimeout(()=>{button.textContent=old==='Copiado'?'Copiar':old;button.classList.remove('rs-copied')},1600)}
 }
 function rsPurchaseProgress(step,failed=false){const names=['Juego','Recarga','Pago','Listo'];return '<div role="group" aria-label="Progreso de compra" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0 18px">'+names.map((n,i)=>'<div style="text-align:center;min-width:0"><div style="height:4px;border-radius:8px;margin-bottom:7px;background:'+(i<step?'#24aaff':'#263d5c')+'"></div><small style="color:'+(i<step?'#76ccff':'#92a4bd')+'">'+(i<step-1?'✓ ':i===step-1?String(step)+'. ':'')+esc(failed&&i===3?'Incidencia':n)+'</small></div>').join('')+'</div>';}
+function walletDepositRateLabel(currency,smRate,cupRate){
+ if(currency==='USDT')return '1 USDT = 1 USDT';
+ const rate=currency==='SM'?smRate:smRate*cupRate;
+ return Number.isFinite(rate)&&rate>0?'1 USDT = '+rate.toLocaleString('es-ES',{maximumFractionDigits:4})+' '+currency:'Tasa no disponible';
+}
 function checkoutPaymentInstructions(){
  const method=s.payment;
  if(method==='balance')return '<div class="rs-pay-step rs-pay-step-short"><span class="rs-pay-step-number">1</span><div><strong>Confirma tu compra</strong><p>El importe se descontará de tu saldo disponible.</p></div></div>';
@@ -1431,16 +1436,12 @@ case 'checkout':
  case 'usdt-wallet-pay':{
   const pay=s.usdtPayment||{};
   html=modalTitle('Pagar con USDT BEP-20','Envía el importe exacto desde tu wallet')+rsPurchaseProgress(3)+
-   `<div class="usdt-wallet-pay-v1"><div class="rs-payment-deadline"><span>TIEMPO PARA REGISTRAR EL HASH</span><strong id="rs-deadline-clock">--:--</strong><small>El pedido vencerá si no envías el hash a tiempo.</small></div>
-    <div class="usdt-pay-order"><small>PEDIDO</small><strong>${esc(pay.code||'—')}</strong></div>
-    <div class="usdt-pay-amount"><small>IMPORTE EXACTO</small><strong>${Number(pay.amount||0).toFixed(2)} USDT</strong><button class="btn secondary small" data-action="copy-pay-amount">Copiar importe</button></div>
-    <div class="usdt-pay-network"><span>Red</span><strong>BNB Smart Chain · BEP-20</strong></div>
-    <label class="sheet-label" for="usdt-wallet-address">Wallet receptora</label><textarea id="usdt-wallet-address" class="field" rows="2" readonly>${esc(pay.address||'')}</textarea>
-    <button class="btn secondary full" data-action="copy-usdt-address">Copiar dirección</button>
-    <label class="sheet-label" for="usdt-tx-hash">Hash de la transacción</label><input id="usdt-tx-hash" class="field" inputmode="text" autocomplete="off" placeholder="0x…" value="${esc(pay.txHash||'')}">
-    <p class="helper">El servidor comprobará el token USDT auténtico, la dirección, el importe y las confirmaciones. No envíes por TRC-20, ERC-20 ni otra red.</p>
+   `<div class="rs-checkout-simple rs-pay-flow"><div class="rs-pay-order-card"><div class="rs-pay-order-item"><span><small>Pedido ${esc(pay.code||'—')}</small><b>Pago con USDT · BEP-20</b></span></div><div class="rs-pay-order-amount"><span>ENVÍA EXACTAMENTE</span><strong>${Number(pay.amount||0).toFixed(2)} USDT</strong><button class="btn secondary small" type="button" data-action="copy-pay-amount">Copiar</button></div></div>
+    <div class="rs-payment-deadline"><span>TIEMPO RESTANTE</span><strong id="rs-deadline-clock">--:--</strong></div>
+    <section class="rs-pay-destination rs-pay-compact"><strong>Envía por BNB Smart Chain · BEP-20</strong><div class="rs-pay-dest-value"><span><small>Wallet receptora</small><code>${esc(pay.address||'No disponible')}</code></span><button class="btn secondary small" type="button" data-action="copy-usdt-address" ${pay.address?'':'disabled'}>Copiar</button></div></section>
+    <div class="rs-checkout-inputs rs-pay-reference"><label class="sheet-label" for="usdt-tx-hash">Hash de la transacción</label><input id="usdt-tx-hash" class="field" inputmode="text" autocomplete="off" placeholder="0x…" value="${esc(pay.txHash||'')}"><small>Usa solo USDT en BEP-20. Comprobaremos la transferencia automáticamente.</small></div>
     ${pay.message?`<div class="warn">${esc(pay.message)}</div>`:''}
-    <button class="btn primary full" data-action="verify-usdt-payment">Verificar pago automáticamente</button>
+    <button class="btn primary full rs-checkout-submit" data-action="verify-usdt-payment">Verificar pago</button>
    </div>`;
   break;
  }
@@ -1471,25 +1472,20 @@ case 'checkout':
     '<div class="payment-choice-list">'+Object.entries(options).map(([code,item])=>{
      const available=!!item.recipient;
      return '<button type="button" class="payment-choice rs-wallet-method" data-action="wallet-select-currency" data-currency="'+code+'" '+(!available?'disabled':'')+'>'+
-       '<span class="payment-choice-icon">'+item.visual+'</span><span class="payment-choice-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(available?item.subtitle:'Método sin cuenta receptora configurada')+'</small></span><span class="payment-choice-arrow">'+I('arrow','tiny')+'</span></button>';
+     '<span class="payment-choice-icon">'+item.visual+'</span><span class="payment-choice-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(available?walletDepositRateLabel(item.currency,smRate,cupRate):'Método sin cuenta receptora configurada')+'</small></span><span class="payment-choice-arrow">'+I('arrow','tiny')+'</span></button>';
     }).join('')+'</div>'+
     '<div class="rs-wallet-review-note">Todos los depósitos se convierten y acreditan en USDT después de verificar la transferencia. No compartas datos de tu cuenta con terceros.</div></div>';
    break;
   }
   const balance=Number(s.reseller.wallet?.USDT||0),minimumDeposit=currency==='USDT'?5:currency==='SM'?Math.ceil(5*smRate):Math.ceil(5*smRate*cupRate);
-  html=modalTitle('Depositar en wallet',activationRequired?'Activa Gratis con un depósito verificado':'Escribe el importe y confirma tu línea')+
-   '<div class="rs-checkout-simple rs-wallet-deposit-ui rs-wallet-flow"><div class="rs-checkout-total"><div><span>DEPÓSITO EN WALLET</span><strong id="wallet-deposit-preview">0.00 <small>'+currency+'</small></strong><small id="wallet-usdt-estimate">Recibirás aproximadamente 0.00 USDT</small></div><div><small>Saldo actual: '+balance.toFixed(2)+' USDT</small></div></div>'+
-   '<div class="rs-checkout-method"><span>'+current.visual+'<strong>'+esc(current.title)+'</strong></span><button type="button" class="btn ghost small" data-action="wallet-change-currency">Cambiar</button></div>'+
+  html=modalTitle('Depositar en wallet',activationRequired?'Para activar Gratis, deposita al menos 5 USDT':'Recibirás USDT tras verificar tu pago')+
+   '<div class="rs-checkout-simple rs-pay-flow rs-wallet-deposit-ui rs-wallet-flow"><div class="rs-pay-order-card"><div class="rs-pay-order-item"><span><small>Saldo actual: '+balance.toFixed(2)+' USDT</small><b>'+esc(current.title)+'</b><small>'+esc(walletDepositRateLabel(currency,smRate,cupRate))+'</small></span><button type="button" class="btn ghost small rs-wallet-change" data-action="wallet-change-currency">Cambiar</button></div><div class="rs-pay-order-amount"><span>ENVÍA EXACTAMENTE</span><strong id="wallet-deposit-preview">0.00 <small>'+currency+'</small></strong><button type="button" class="btn secondary small" data-action="wallet-copy-amount" disabled>Copiar</button><small id="wallet-usdt-estimate">Recibirás aproximadamente 0.00 USDT</small></div></div>'+
    '<div class="rs-checkout-inputs rs-wallet-amount-field"><label class="sheet-label" for="wallet-amount">¿Cuánto deseas depositar? ('+currency+')</label>'+
     '<input id="wallet-amount" class="field" type="number" inputmode="decimal" min="'+(activationRequired?minimumDeposit:(currency==='USDT'?'0.01':'1'))+'" step="'+(currency==='USDT'?'0.01':'1')+'" autocomplete="off" placeholder="'+(activationRequired?minimumDeposit.toLocaleString('es-ES'):(currency==='USDT'?'Ejemplo: 5.00':'Ejemplo: 500'))+'" required>'+
     '<small>'+(activationRequired?'Para activar Gratis, deposita al menos '+minimumDeposit.toLocaleString('es-ES')+' '+currency+' (equivalente a 5 USDT). Se activa cuando administración apruebe el ingreso.':'Envía exactamente el importe que indicas aquí.')+'</small><input id="wallet-currency" type="hidden" value="'+currency+'"><input id="wallet-payment-method" type="hidden" value="'+method+'"></div>'+
-   '<section class="rs-pay-destination"><div class="rs-pay-dest-head"><span>2 · ENVÍA EL IMPORTE EXACTO</span></div>'+
-    '<h3>'+esc(current.name)+'</h3>'+
-    '<div class="rs-pay-dest-value">'+(current.recipient?
-      '<code>'+esc(current.recipient)+'</code><button type="button" class="btn secondary small" data-action="wallet-copy-recipient">Copiar</button>':
-      '<span class="rs-wallet-missing">No hay datos receptores configurados. No envíes dinero.</span>')+'</div>'+
-    (currency==='USDT'?'<div class="rs-wallet-network">RED · '+esc(current.network)+'</div>':'')+
-    
+   '<section class="rs-pay-destination rs-pay-compact"><strong>Envía el importe a este destino'+(currency==='USDT'?' · '+esc(current.network):'')+'</strong>'+
+    '<div class="rs-pay-dest-value"><span><small>'+esc(current.name)+'</small><code>'+esc(current.recipient||'No disponible')+'</code></span><button type="button" class="btn secondary small" data-action="wallet-copy-recipient" '+(current.recipient?'':'disabled')+'>Copiar</button></div>'+
+    (method==='CARD'?'<div class="rs-pay-dest-value"><span><small>Número para confirmar la transferencia</small><code>'+esc(current.confirmPhone||'No disponible')+'</code></span><button type="button" class="btn secondary small" data-action="wallet-copy-confirmation" '+(current.confirmPhone?'':'disabled')+'>Copiar</button></div>':'')+
     '<p>'+esc(current.note)+'</p></section>'+
    '<div class="rs-checkout-inputs rs-wallet-evidence">'+
    (currency==='USDT'?'<label class="sheet-label" for="wallet-txhash">Hash de transacción (obligatorio para acreditar)</label><input id="wallet-txhash" class="field" type="text" autocomplete="off" placeholder="0x…" required><small>La acreditación se realiza automáticamente tras 40 confirmaciones en BNB Smart Chain.</small>':'')+
@@ -1730,7 +1726,7 @@ document.addEventListener('change',e=>{
   const target=document.querySelector('#modal-root .payment-instructions p');if(target)target.textContent=message;
  }
 });
-document.addEventListener('input',e=>{if(e.target?.id==='wallet-amount'){const el=document.getElementById('wallet-deposit-preview');const est=document.getElementById('wallet-usdt-estimate');const curr=s.resellerDepositCurrency||'USDT';const v=Number(e.target.value);const sm=Number(s.resellerPortal?.rates?.buySmPerUsdt||0)*1.03,cup=Number(s.resellerPortal?.rates?.cupPerSm||0);const usdt=curr==='USDT'?v:curr==='SM'?v/sm:v/(sm*cup);if(el)el.innerHTML=(Number.isFinite(v)&&v>0?v.toLocaleString('es-ES',{minimumFractionDigits:curr==='USDT'?2:0,maximumFractionDigits:curr==='USDT'?2:0}):'0.00')+' <small>'+curr+'</small>';if(est)est.textContent='Recibirás aproximadamente '+(Number.isFinite(usdt)&&usdt>0?usdt.toFixed(2):'0.00')+' USDT';}
+document.addEventListener('input',e=>{if(e.target?.id==='wallet-amount'){const el=document.getElementById('wallet-deposit-preview');const est=document.getElementById('wallet-usdt-estimate');const copy=document.querySelector('[data-action="wallet-copy-amount"]');const curr=s.resellerDepositCurrency||'USDT';const v=Number(e.target.value);const sm=Number(s.resellerPortal?.rates?.buySmPerUsdt||0)*1.03,cup=Number(s.resellerPortal?.rates?.cupPerSm||0);const usdt=curr==='USDT'?v:curr==='SM'?v/sm:v/(sm*cup);if(el)el.innerHTML=(Number.isFinite(v)&&v>0?v.toLocaleString('es-ES',{minimumFractionDigits:curr==='USDT'?2:0,maximumFractionDigits:curr==='USDT'?2:0}):'0.00')+' <small>'+curr+'</small>';if(copy)copy.disabled=!(Number.isFinite(v)&&v>0);if(est)est.textContent='Recibirás aproximadamente '+(Number.isFinite(usdt)&&usdt>0?(Math.floor((usdt+1e-10)*100)/100).toFixed(2):'0.00')+' USDT';}
 if(e.target.id==='catalog-search'){s.search=e.target.value;refreshCatalog()}if(e.target.id==='player-input'){s.player=e.target.value;s.playerCheck=null;queuePlayerVerification()}if(e.target.matches('.rs-target-field')){const offer=itemBy(s.detailId)?.offers?.[s.selected];if(offer){s.playerTargets[offer.id]||={};s.playerTargets[offer.id][e.target.dataset.targetKey]=e.target.value;s.playerCheck=null;queuePlayerVerification()}}});
 document.addEventListener('change',e=>{
  if(e.target.id==='rs-register-avatar'&&e.target.files?.[0]){
@@ -1783,8 +1779,9 @@ case 'use-player':{const input=document.getElementById('player-input');if(input)
 case 'install-refills':requestRefillsInstallation();break;case 'install-pwa':void rsInstallPwa();break;case 'enable-native-notices':try{window.RefillsAndroid?.enable();}catch{}break;case 'check-install-app':void checkRefillsInstall();break;case 'home-wallet-movements':s.modal='reseller-ledger';modal();break;
 case 'wallet-select-currency':{s.resellerDepositMethod=b.dataset.currency;s.resellerDepositCurrency=b.dataset.currency==='SM'?'SM':b.dataset.currency==='USDT'?'USDT':'CUP';s.resellerDepositStage='details';modal();break;}
 case 'wallet-change-currency':{s.resellerDepositStage='methods';modal();break;}
-case 'wallet-copy-confirmation':{const val=String(s.resellerPortal?.paymentInstructions?.CUP?.confirmationPhone||s.paymentConfig.cupConfirmPhone||'').trim();if(!val){toast('Falta el número de confirmación de CUP');break;}void navigator.clipboard?.writeText(val).then(()=>toast('Número de confirmación copiado'),()=>toast('Mantén pulsado el número para copiarlo'));break;}
-case 'wallet-copy-recipient':{const data=s.resellerPortal?.paymentInstructions||{};const method=s.resellerDepositMethod||'USDT';const val=method==='USDT'?data.USDT?.address:method==='SM'?data.SM?.destination:method==='CARD'?data.CARD?.destination:data.MITRANSFER?.destination;if(!val){toast('No hay cuenta receptora configurada');break;}void navigator.clipboard?.writeText(String(val)).then(()=>toast('Datos para pagar copiados'),()=>toast('Mantén pulsado el dato para copiarlo'));break;}
+case 'wallet-copy-amount':{const val=Number(document.getElementById('wallet-amount')?.value);if(!Number.isFinite(val)||val<=0){toast('Escribe primero el importe.');break;}void copyPaymentValue(String(val),b);break;}
+case 'wallet-copy-confirmation':{void copyPaymentValue(s.resellerPortal?.paymentInstructions?.CARD?.confirmPhone,b);break;}
+case 'wallet-copy-recipient':{const data=s.resellerPortal?.paymentInstructions||{};const method=s.resellerDepositMethod||'USDT';const val=method==='USDT'?data.USDT?.address:method==='SM'?data.SM?.destination:method==='CARD'?data.CARD?.destination:data.MITRANSFER?.destination;void copyPaymentValue(val,b);break;}
 case 'open-item':openDetail(b.dataset.id);break;
 case 'choose-region':openRegionGame(b.dataset.id,b.dataset.region);break;
 case 'modal':s.modal=b.dataset.modal;if(s.modal==='wallet'){openDepositCheckout();break}if(s.modal==='alerts'){rsNoticeAccount();rsMarkNoticesRead();void loadPublicChanges(true);}modal();break;
