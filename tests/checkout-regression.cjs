@@ -31,7 +31,7 @@ test('Google payment request short link is screened without claiming it is valid
 test('DLS guide starts with VPN and describes Google Play request link without accepting payment',()=>{const c=vm.createContext({s:{dlsGoogleLink:''},esc:context.esc});vm.runInContext(source.slice(source.indexOf('function rsDlsLinkFields('),source.indexOf('async function rsDlsSend(')),c);const html=c.rsDlsLinkFields();assert.ok(html.indexOf('Activa una VPN')<html.indexOf('Abre DLS'));assert.match(html,/Solicitar que otra persona pague/);assert.match(html,/la VPN por sí sola no cambia esa región/);assert.match(html,/No pagues hasta recibir su autorización/);});
 test('player card only offers saving after provider verification',()=>{const c=vm.createContext({s:{player:'123',playerCheck:{offerId:'offer',player:'123',status:'valid',name:'Jugador'}},esc:context.esc,I:()=>''});vm.runInContext(fn('playerVerificationCard','rsDlsAttachOffers'),c);assert.match(c.playerVerificationCard({id:'offer'}),/Guardar ID/);c.s.playerCheck.status='unverified';assert.doesNotMatch(c.playerVerificationCard({id:'offer'}),/Guardar ID/);});
 test('session renewal failure reuses a still valid token',async()=>{const c=vm.createContext({s:{authSession:{access_token:'valid',refresh_token:'refresh',expires_at:Math.floor(Date.now()/1000)+45}},rsSessionRefresh:null,authStoredSession:()=>null,authRequest:async()=>{throw Error('network')},clearAuthSession:()=>{},saveAuthSession:x=>x,Date,Math,Error});vm.runInContext(source.slice(source.indexOf('async function validAuthSession('),source.indexOf('async function edgeRequest(')),c);assert.equal((await c.validAuthSession()).access_token,'valid');});
-test('LATAM region copy does not imply North America',()=>{const c=vm.createContext({});vm.runInContext(source.slice(source.indexOf('function regionDisplayName('),source.indexOf('function gameFamilyKey(')),c);assert.match(c.regionDescription('LATAM'),/Latinoamérica/);assert.doesNotMatch(c.regionDescription('LATAM'),/América del Norte/);assert.equal(c.regionDisplayName('NA'),'Norte América');});
+test('LATAM region shows only its name and offer count',()=>{const c=vm.createContext({});vm.runInContext(source.slice(source.indexOf('function regionDisplayName('),source.indexOf('function gameFamilyKey(')),c);assert.equal(c.regionDisplayName('LATAM'),'Latinoamérica');assert.equal(c.regionDescription('LATAM'),'');assert.equal(c.regionDisplayName('NA'),'Norte América');});
 test('duplicate warning only matches an active purchase for the same recipient and offer',()=>{const c=vm.createContext({s:{orders:[{ref:'RS-OLD',gameId:'g',offerId:'o',player:'123',status:'pending',paymentStatus:'unpaid'},{ref:'RS-DONE',gameId:'g',offerId:'o',player:'999',status:'completed',paymentStatus:'paid'}]}});vm.runInContext(fn('rsPendingDuplicate','playerVerificationCard'),c);assert.equal(c.rsPendingDuplicate('g','o','123').ref,'RS-OLD');assert.equal(c.rsPendingDuplicate('g','o','999'),undefined);assert.equal(c.rsPendingDuplicate('g','different','123'),undefined);});
 test('Transfermóvil asks for an operation number without requiring an image',()=>{
  const checkout=source.slice(source.indexOf("case 'checkout':"),source.indexOf("case 'usdt-wallet-pay':"));
@@ -58,12 +58,19 @@ test('first purchase review invitation is voluntary and tied to a paid completed
  assert.match(source,/case 'dismiss-first-review'/);
 });
 test('international access and registration use the existing phone authentication fields',()=>{
- const c=vm.createContext({s:{authMode:'register',authCountry:'+52',authBusy:false,authError:'',rememberSession:true},RS_COUNTRIES:[['+53','Cuba +53'],['+52','México +52']],esc:x=>String(x),document:{querySelector:()=>({src:'logo.png'})}});
+ const c=vm.createContext({s:{authMode:'register',authCountry:'+52',authBusy:false,authError:'',rememberSession:true},RS_COUNTRIES:[['+53','Cuba +53'],['+52','México +52']],esc:x=>String(x),I:()=>'',document:{querySelector:()=>({src:'logo.png'})}});
  vm.runInContext(fn('authPage','resellerPreviewPage'),c);
  const register=c.authPage();
- assert.match(register,/name="fullName"/);assert.match(register,/name="countryCode"/);assert.match(register,/name="phone"/);assert.match(register,/name="password"/);
+ assert.match(register,/name="fullName"/);assert.match(register,/name="countryCode"/);assert.match(register,/name="phone"/);assert.match(register,/name="password"/);assert.match(register,/id="rs-register-avatar"/);
  assert.match(register,/<option value="\+52" selected>/);assert.doesNotMatch(register,/name="email"|VISTA PREVIA/);
  c.s.authMode='login';const login=c.authPage();assert.doesNotMatch(login,/name="fullName"/);assert.match(login,/name="rememberSession"/);assert.match(login,/auth-toggle-password/);
+});
+test('registration uploads an optional avatar after signing in',async()=>{
+ const events=[],s={authMode:'register',rememberSession:true,afterAuthPage:'inicio',pendingAvatarFile:{type:'image/png'},pendingAvatarPreview:'blob:foto'};
+ const c=vm.createContext({s,phoneFromAuthForm:()=>'+5351234567',save:()=>{},edgeRequest:async()=>{events.push('register')},signInWithPhone:async()=>{events.push('login');s.user={id:'new-user'}},uploadProfileAvatar:async()=>{events.push('avatar');return 'https://example.test/avatar.png'},loadRecentTopups:async()=>{},rsApplyReferral:async()=>'',render:()=>{},toast:()=>{},document:{querySelector:()=>null},URL:{revokeObjectURL:()=>{}},Error});
+ vm.runInContext(source.slice(source.indexOf('async function handleAuthSubmit('),source.indexOf('async function signOutRefills(')),c);
+ await c.handleAuthSubmit({querySelector:()=>null,elements:{fullName:{value:'Cliente Prueba'},password:{value:'prueba12345'},countryCode:{value:'+53'},website:{value:''}}});
+ assert.deepEqual(events,['register','login','avatar']);assert.equal(s.profile.avatarUrl,'https://example.test/avatar.png');assert.equal(s.pendingAvatarFile,null);
 });
 test('direct login link opens access for a guest after session restoration',()=>{
  const checks=source.match(/\['inicio','recargas','gift','login'\]\.includes\(requestedPage\)/g)||[];
