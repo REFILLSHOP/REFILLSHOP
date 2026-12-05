@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
                 if (uri == null) return true;
                 if (!"https".equalsIgnoreCase(uri.getScheme())) return true;
                 String host = uri.getHost();
-                if ("refillshop.github.io".equalsIgnoreCase(host) && uri.getPath()!=null && uri.getPath().startsWith("/REFILLSHOP/") && !uri.getPath().startsWith("/REFILLSHOP/admin/")) return false;
+                if ("refillshop.github.io".equalsIgnoreCase(host) && uri.getPath()!=null && uri.getPath().startsWith("/REFILLSHOP/")) return false;
                 if ("refillshop.github.io".equalsIgnoreCase(host)) return true;
                 try {
                     Intent external = new Intent(Intent.ACTION_VIEW,uri);

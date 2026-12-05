@@ -25,7 +25,7 @@ const RS_NOTICE_TTL=86400000;
  }catch{}
 })();
 /* El catálogo antiguo guardado en localStorage no se reintroduce. */
-const s={page:'inicio',authMode:'login',authBusy:false,authError:'',rememberSession:(()=>{try{return localStorage.getItem('refills_shop_remember_session')!=='false'}catch{return true}})(),afterAuthPage:'inicio',authSession:null,profile:null,member:false,resellerPortal:null,resellerLoading:false,wholesalePrices:{},resellerOrders:[],resellerDeposits:[],resellerCurrency:'USDT',resellerDepositCurrency:'USDT',resellerDepositMethod:'USDT',resellerDepositStage:'methods',detailId:null,search:'',filter:'todos',offerGroup:'recargas',regionChoice:null,playerTargets:{},playerCheck:null,resellerPreview:null,resellerPreviewTier:'free',sort:'name',payment:'sm',selected:0,player:'',checkoutSession:null,qty:1,modal:null,usdtPayment:null,recentTopups:[],recentTopupsLoaded:false,changes:[],changesLoaded:false,changesLastSeen:getStored('changesSeen',0),changesLastToast:0, nickname:getStored('nickname','Invitado'),favorites:getStored('favs',[]),orders:[],showFavs:false,selectedOrder:null, role:(window.REFILLS_SESSION&&window.REFILLS_SESSION.role)||'guest', user:(window.REFILLS_SESSION&&window.REFILLS_SESSION.user)||null,
+const s={page:'inicio',authMode:'login',authCountry:getStored('authCountry','+53'),authBusy:false,authError:'',rememberSession:(()=>{try{return localStorage.getItem('refills_shop_remember_session')!=='false'}catch{return true}})(),afterAuthPage:'inicio',authSession:null,profile:null,member:false,resellerPortal:null,resellerLoading:false,wholesalePrices:{},resellerOrders:[],resellerDeposits:[],resellerCurrency:'USDT',resellerDepositCurrency:'USDT',resellerDepositMethod:'USDT',resellerDepositStage:'methods',detailId:null,search:'',filter:'todos',offerGroup:'recargas',regionChoice:null,playerTargets:{},playerCheck:null,resellerPreview:null,resellerPreviewTier:'free',sort:'name',payment:'sm',selected:0,player:'',checkoutSession:null,qty:1,modal:null,usdtPayment:null,recentTopups:[],recentTopupsLoaded:false,changes:[],changesLoaded:false,changesLastSeen:getStored('changesSeen',0),changesLastToast:0, nickname:getStored('nickname','Invitado'),favorites:getStored('favs',[]),orders:[],showFavs:false,selectedOrder:null, role:(window.REFILLS_SESSION&&window.REFILLS_SESSION.role)||'guest', user:(window.REFILLS_SESSION&&window.REFILLS_SESSION.user)||null,
 rates:getStored('rates',{usdtSm:300,smCup:3,gainSM:0}), adminTab:'resumen',
 adminOrders:getStored('adminOrders',[]), reseller:getStored('reseller',{plan:null,wallet:{USDT:0,CUP:0,SM:0},ledger:[]}),
 paymentConfig:getStored('paymentConfig',{smReceiver:'',cupCard:'',cupConfirmPhone:'',usdtAddress:'',usdtEnabled:false,whatsappNumber:''}),
@@ -440,6 +440,7 @@ async function handleAuthSubmit(form){
  if(button){button.disabled=true;button.textContent=registering?'Creando cuenta…':'Comprobando cuenta…'}
  try{
   const phone=phoneFromAuthForm(form),password=String(form.elements.password?.value||'');
+  s.authCountry=String(form.elements.countryCode?.value||'+53');save('authCountry',s.authCountry);
   if(registering){
    const fullName=String(form.elements.fullName?.value||'').trim().replace(/\s+/g,' ');
    if(fullName.length<2||fullName.length>90)throw Error('Escribe tu nombre completo.');
@@ -467,7 +468,7 @@ async function handleAuthSubmit(form){
  }finally{
   s.authBusy=false;
   const current=document.querySelector('#auth-form [type="submit"]');
-  if(current){current.disabled=false;current.textContent=s.authMode==='register'?'Crear mi cuenta':'Iniciar sesión'}
+  if(current){current.disabled=false;current.textContent=s.authMode==='register'?'Crear cuenta':'Entrar a mi cuenta'}
  }
 }
 async function signOutRefills(){
@@ -752,11 +753,11 @@ function recentTopupsMarkup(){
  const rankTitle=n=>Number(n)===1?'Campeón':Number(n)===2?'Plata':'Bronce';
  const fmt=n=>Number(n||0).toLocaleString('es-CU',{maximumFractionDigits:2});
  const iconFor=x=>/^https?:\/\//i.test(String(x.imageUrl||''))||String(x.imageUrl||'').startsWith('/REFILLSHOP/')?'<img src="'+esc(x.imageUrl)+'" alt="" loading="lazy">':I('game');
- return '<div class="rs-community-v56" id="recent-topups"><section class="card recent-topups-v1 rs-activity-v55"><div class="recent-topups-head"><div><span class="eyebrow">ACTIVIDAD DE HOY · CUBA</span><h2>Últimas recargas</h2><p>Pedidos pagados y entregados.</p></div><div class="rs-day-total"><strong>'+esc(s.dayTotal??'—')+'</strong><small>Recargas hoy</small></div></div>'
+ return '<div class="rs-community-v56" id="recent-topups"><section class="card recent-topups-v1 rs-activity-v55"><div class="recent-topups-head"><div><span class="eyebrow">RECARGAS RECIENTES</span><h2>Últimas recargas</h2><p>Pedidos pagados y entregados.</p></div><div class="rs-day-total"><strong>'+esc(s.dayTotal??'—')+'</strong><small>Recargas hoy</small></div></div>'
  + (rows.length?'<div class="recent-topups-list">'+rows.map(x=>'<article class="recent-topup-row"><span class="recent-topup-icon">'+iconFor(x)+'</span><span class="recent-topup-copy"><strong>'+esc(x.game||'Recarga')+'</strong><small>'+esc(x.offer||'Producto digital')+'</small><small>'+esc(x.customer||'Cliente')+' · '+esc(x.createdAt?formatShopTime(x.createdAt):'Hoy')+'</small></span><span class="recent-topup-status completed">Entregada</span></article>').join('')+'</div>':'<div class="recent-topups-empty">'+(s.recentTopupsLoaded?'Todavía no hay recargas entregadas hoy.':'Consultando actividad…')+'</div>')
  + '</section><section class="card recent-topups-v1 rs-activity-v55 rs-customer-ranking"><div class="recent-topups-head"><div><span class="eyebrow">CLASIFICACIÓN SEMANAL</span><h2>Ranking semanal</h2><p>Clientes con mayor gasto durante la semana.</p></div><button class="btn ghost small" data-action="refresh-recent-topups" aria-label="Actualizar ranking">'+I('refresh')+'</button></div>'
  + (ranking.length?'<div class="rs-podium-v74" aria-label="Tres mejores clientes de la semana">'+ranking.map(x=>{const rank=Number(x.rank);return '<article class="rs-podium-card rs-podium-'+rank+'"><div class="rs-podium-medal">'+medal(rank)+'</div><span class="rs-podium-label">'+rankTitle(rank)+'</span><span class="rs-podium-avatar" aria-hidden="true">'+rankAvatar(x.customer)+'</span><strong class="rs-podium-name">'+esc(x.customer||'Cliente')+'</strong><span class="rs-podium-amount">'+esc(fmt(x.spentCup))+' <small>CUP</small></span></article>'}).join('')+'</div>':'<div class="recent-topups-empty">'+(s.recentTopupsLoaded?'Todavía no hay participantes.':'Consultando clasificación…')+'</div>')
- + '<div class="rs-rank-self"><article class="recent-topup-row"><span class="recent-topup-icon rs-rank-position">'+(mine?.rank?'#'+esc(mine.rank):'—')+'</span><span class="recent-topup-copy"><strong>Tu posición</strong><small>'+(!s.user?'Inicia sesión para ver tu posición':!mine?'Consultando tu clasificación…':mine.rank?'De '+esc(mine.participants)+' participantes':'Aún no tienes recargas completadas esta semana')+'</small></span><span class="rs-customer-spent">'+(mine?fmt(mine.spentCup)+' <small>CUP</small>':'—')+'</span></article></div><p class="rs-rank-note">Lunes a domingo · hora de Cuba. Importes equivalentes en CUP de recargas pagadas y completadas.</p></section></div>';
+ + '<div class="rs-rank-self"><article class="recent-topup-row"><span class="recent-topup-icon rs-rank-position">'+(mine?.rank?'#'+esc(mine.rank):'—')+'</span><span class="recent-topup-copy"><strong>Tu posición</strong><small>'+(!s.user?'Inicia sesión para ver tu posición':!mine?'Consultando tu clasificación…':mine.rank?'De '+esc(mine.participants)+' participantes':'Aún no tienes recargas completadas esta semana')+'</small></span><span class="rs-customer-spent">'+(mine?fmt(mine.spentCup)+' <small>CUP</small>':'—')+'</span></article></div><p class="rs-rank-note">Lunes a domingo · horario del negocio. Importes equivalentes en CUP de recargas pagadas y completadas.</p></section></div>';
 }
 async function loadRecentTopups(force=false){
  if(s.recentTopupsLoaded&&!force)return;
@@ -776,7 +777,7 @@ function rsClearReferral(){s.pendingReferral=null;try{sessionStorage.removeItem(
 async function rsApplyReferral(){const code=s.pendingReferral;if(!code||!s.user)return '';try{await edgeRequest('rs15-engagement','/referral',{method:'POST',body:{code}});rsClearReferral();return 'Invitación registrada correctamente.'}catch(err){if([400,409].includes(err.status))rsClearReferral();return err.message||'No se pudo registrar la invitación. Puedes introducir el código desde tu perfil.'}}
 function rsStoreStatusBanner(){const a=s.storeAvailability||{};if(typeof a.open!=='boolean')return '<div id="rs-store-hours" hidden></div>';const open=a.open===true,outside=a.withinHours===false;
  const heading=!open?'Pagos pausados':outside?'Recargas activas · fuera de horario':'Tienda abierta';
- const description=!open?'No transfieras dinero hasta que se activen los pagos.':outside?'Puedes comprar; atención manual de 10:00 a 22:00, hora de Cuba.':'Puedes realizar tu pedido.';
+ const description=!open?'No transfieras dinero hasta que se activen los pagos.':outside?'Puedes comprar ahora. La atención manual puede tardar más fuera del horario.':'Puedes realizar tu pedido.';
  const color=!open||outside?'#d6a348':'#257762';return '<div id="rs-store-hours" class="rs-store-hours" role="status" style="grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid '+color+';border-radius:12px;background:#0b1a30;color:#e0edff;margin:12px 0"><span style="width:9px;height:9px;border-radius:50%;flex:none;background:'+(!open||outside?'#ffcc62':'#42d6a0')+'"></span><div><strong style="font-size:13px">'+heading+'</strong><small style="display:block;color:#a9c0dd;font-size:12px;margin-top:3px">'+description+'</small></div></div>'}
 let rsStorefrontLastInteraction=Date.now();
 for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,()=>{rsStorefrontLastInteraction=Date.now()},{passive:true});
@@ -1644,7 +1645,7 @@ async function rsSaveReceipt(ref){
  const logo=new Image();logo.src='/REFILLSHOP/assets/refills-app-192.png';try{await logo.decode();ctx.drawImage(logo,740,60,90,90)}catch{}
  const rows=[['Juego',o.gameName],['Oferta',o.offer],['Estado del pedido',clientOrderStatus(o.status).label],['Estado del pago',o.paymentStatus==='paid'?'Confirmado':o.paymentStatus==='refunded'?'Reembolsado':'Esperando verificación'],['Importe',o.totalText],['ID / destinatario',o.player],...(o.playerName?[['Cuenta',o.playerName]]:[]),['Fecha y hora · Cuba',o.date],['Método',o.payment],['Número de pedido',o.ref]];
  let y=230;for(const [label,value] of rows){ctx.font='20px sans-serif';ctx.fillStyle='#9eafc7';ctx.fillText(label,64,y);y+=32;ctx.font='bold 25px sans-serif';ctx.fillStyle='#f2f7ff';const text=String(value||'—');let line='';for(const ch of text){if(ctx.measureText(line+ch).width>770){ctx.fillText(line,64,y);y+=30;line='';}line+=ch;}ctx.fillText(line,64,y);y+=48;}
- ctx.fillStyle='#9eafc7';ctx.font='18px sans-serif';ctx.fillText('Estado consultado: '+new Date().toLocaleString('es-CU',{timeZone:'America/Havana'}),64,1150);
+ ctx.fillStyle='#9eafc7';ctx.font='18px sans-serif';ctx.fillText('Estado consultado: '+new Date().toLocaleString('es-ES'),64,1150);
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error();const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Refills-Shop-'+String(ref).replace(/[^a-z0-9-]/gi,'')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);toast('Comprobante preparado para guardar.');
  }catch{toast('No se pudo guardar la imagen. Puedes copiar el comprobante.');}
 }
@@ -1697,6 +1698,7 @@ function refreshCatalog(){const isGift=s.page==='gift',container=document.getEle
 document.addEventListener('submit',e=>{if(e.target?.id==='auth-form'){e.preventDefault();void handleAuthSubmit(e.target)}});
 document.addEventListener('change',e=>{
  if(e.target?.id==='remember-session'){s.rememberSession=!!e.target.checked;try{localStorage.setItem('refills_shop_remember_session',String(s.rememberSession))}catch{}}
+ if(e.target?.id==='auth-country'){s.authCountry=e.target.value;save('authCountry',s.authCountry)}
  if(e.target?.id==='reseller-currency')s.resellerCurrency=e.target.value;
  if(e.target?.id==='rs-saved-player'&&e.target.value){const game=itemBy(s.detailId),offer=game?.offers?.[s.selected],row=savedPlayerAccounts().find(x=>x.gameId===game?.id&&x.region===String(s.regionChoice||'Global')&&x.player===e.target.value);if(row&&offer){s.player=row.player;s.playerCheck=null;rsPlayerVerifyGeneration++;render();queuePlayerVerification();}}
  if(e.target?.id==='wallet-currency'){
@@ -1712,6 +1714,7 @@ document.addEventListener('change',e=>{if(e.target.id==='sort-catalog'){s.sort=e
 document.addEventListener('keydown',e=>{if(e.target?.id==='rs-support-message'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.querySelector('.rs-support-modal [data-action="support-send"]')?.click();return}if(e.key==='Escape'&&s.modal){s.modal=null;modal()}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('brand')){e.preventDefault();navigate('inicio')}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('product-clickable')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{rsUnlockNoticeSound();let b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='backdrop'&&e.target!==b)return;e.preventDefault();switch(action){
 case 'auth-mode':s.authMode=b.dataset.mode==='register'?'register':'login';s.authError='';render();break;
+case 'auth-toggle-password':{const input=document.getElementById('auth-password');if(!input)break;const visible=input.type==='text';input.type=visible?'password':'text';b.textContent=visible?'Mostrar':'Ocultar';b.setAttribute('aria-label',visible?'Mostrar contraseña':'Ocultar contraseña');b.setAttribute('aria-pressed',String(!visible));input.focus();break;}
 case 'auth-logout':void signOutRefills();break;
 case 'open-tickets':void rsOpenSupportChat();break;
 case 'support-refresh':void rsRefreshSupport(true);break;
@@ -1800,25 +1803,23 @@ function fmtMoney(v){return Number(v||0).toLocaleString('es-ES',{maximumFraction
 function adminSave(k,v){save(k,v)}
 function authPage(){
  const registering=s.authMode==='register';
- const countryOptions=RS_COUNTRIES.map(([value,label])=>`<option value="${esc(value)}" ${value==='+53'?'selected':''}>${esc(label)}</option>`).join('');
- return `<div class="auth-page-v7"><section class="auth-card-v7">
-  <div class="auth-brand-v7"><div class="brandmark"><img src="${document.querySelector('.brandmark img')?.src||''}" alt="Refills Shop"></div><span><strong>REFILLS SHOP</strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></div>
-  <div class="eyebrow">ACCESO SEGURO A TU CUENTA</div>
-  <h1>${registering?'Crea tu cuenta':'Bienvenido de nuevo'}</h1>
-  <p class="auth-lead-v7">${registering?'Crea tu cuenta para guardar pedidos y pagar con seguridad.':'Entra para consultar tus pedidos y continuar una compra.'}</p>
-  <div class="rs-auth-steps"><span>1. Elige tu juego</span><span>2. Revisa el precio</span><span>3. Entra para pagar</span></div>
-  <div class="auth-tabs-v7"><button type="button" data-action="auth-mode" data-mode="login" class="${!registering?'active':''}">Iniciar sesión</button><button type="button" data-action="auth-mode" data-mode="register" class="${registering?'active':''}">Crear cuenta</button></div>
+ const countryOptions=RS_COUNTRIES.map(([value,label])=>`<option value="${esc(value)}" ${value===s.authCountry?'selected':''}>${esc(label)}</option>`).join('');
+ return `<div class="auth-page-v7 rs-auth-new"><section class="auth-card-v7">
+  <div class="auth-brand-v7"><div class="brandmark"><img src="${document.querySelector('.brandmark img')?.src||''}" alt=""></div><span><strong>REFILLS SHOP</strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></div>
+  <div class="eyebrow">TU CUENTA</div>
+  <h1>${registering?'Crea tu cuenta en un minuto':'Entra a tu cuenta'}</h1>
+  <p class="auth-lead-v7">${registering?'Guarda tus pedidos y sigue cada recarga desde aquí.':'Consulta tus pedidos y continúa donde lo dejaste.'}</p>
+  <div class="auth-tabs-v7" role="tablist" aria-label="Acceso a la cuenta"><button type="button" role="tab" aria-selected="${!registering}" data-action="auth-mode" data-mode="login" class="${!registering?'active':''}">Entrar</button><button type="button" role="tab" aria-selected="${registering}" data-action="auth-mode" data-mode="register" class="${registering?'active':''}">Crear cuenta</button></div>
   <form id="auth-form" class="auth-form-v7" autocomplete="on">
-   ${registering?`<div class="field-wrap"><label for="auth-fullname">Nombre completo</label><input id="auth-fullname" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="90" placeholder="Tu nombre y apellidos" required></div>`:''}
-   <div class="field-wrap"><label for="auth-country">País y número de teléfono</label><div class="phone-grid-v7"><select id="auth-country" name="countryCode" required>${countryOptions}</select><input id="auth-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Tu número de teléfono" minlength="5" maxlength="18" required></div><small class="helper">Para Cuba (+53), escribe los 8 dígitos de tu línea; pueden comenzar por 5 o 6.</small></div>
-   <div class="field-wrap"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${registering?'new-password':'current-password'}" minlength="${registering?'10':'1'}" maxlength="72" placeholder="${registering?'Mínimo 10 caracteres, letras y números':'Tu contraseña'}" required></div>
-   ${!registering?`<label class="remember-row-v7" for="remember-session"><input id="remember-session" name="rememberSession" type="checkbox" ${s.rememberSession?'checked':''}><span><strong>Recordar mi sesión</strong><small>No tendrás que iniciar sesión cada vez en este dispositivo.</small></span></label>`:''}
+   ${registering?`<div class="field-wrap"><label for="auth-fullname">Tu nombre</label><input id="auth-fullname" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="90" placeholder="Nombre y apellidos" required></div>`:''}
+   <div class="field-wrap"><label for="auth-phone">Número de teléfono</label><div class="phone-grid-v7"><select id="auth-country" name="countryCode" aria-label="Prefijo del país" required>${countryOptions}</select><input id="auth-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Tu número" minlength="5" maxlength="18" required></div><small class="helper">Elige el prefijo de tu país. Usaremos este número para identificar tu cuenta.</small></div>
+   <div class="field-wrap"><label for="auth-password">Contraseña</label><div class="rs-auth-password"><input id="auth-password" name="password" type="password" autocomplete="${registering?'new-password':'current-password'}" minlength="${registering?'10':'1'}" maxlength="72" placeholder="${registering?'Crea una contraseña':'Tu contraseña'}" required><button type="button" data-action="auth-toggle-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div>${registering?'<small class="helper">Mínimo 10 caracteres, con letras y números.</small>':''}</div>
+   ${!registering?`<label class="remember-row-v7" for="remember-session"><input id="remember-session" name="rememberSession" type="checkbox" ${s.rememberSession?'checked':''}><span>Recordar sesión en este dispositivo</span></label>`:''}
    ${registering?`<input class="auth-honeypot-v7" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">`:''}
    ${s.authError?`<div class="auth-error-v7" role="alert">${esc(s.authError)}</div>`:''}
-   <button class="btn primary auth-submit-v7" type="submit" ${s.authBusy?'disabled':''}>${s.authBusy?'Conectando…':registering?'Crear mi cuenta':'Iniciar sesión'}</button>
+   <button class="btn primary auth-submit-v7" type="submit" ${s.authBusy?'disabled':''}>${s.authBusy?'Conectando…':registering?'Crear cuenta':'Entrar a mi cuenta'}</button>
   </form>
-  <button type="button" class="rs-install-entry" data-action="install-refills"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Instalar app</span></button>
-  <button type="button" class="btn ghost full rs-auth-explore" data-action="nav" data-page="inicio">Ver tienda sin cuenta</button>
+  <button type="button" class="btn ghost full rs-auth-explore" data-action="nav" data-page="inicio">Explorar la tienda sin entrar</button>
  </section></div>`;
 }
 
@@ -2208,5 +2209,7 @@ if(document.readyState==='complete')window.setTimeout(finishAppSplash,220);
 else window.addEventListener('load',()=>window.setTimeout(finishAppSplash,220),{once:true});
 // Recuperación si alguna imagen externa o red no acaba de responder.
 window.setTimeout(finishAppSplash,1450);
+// Interfaz de lectura y navegación para el asistente de recarga rápida.
+window.RSX={s,ITEMS,itemBy,photo,esc,I,toast,render,navigate,openRegionGame,offerGroup,gameFamilyName,gameRegionOptions,displayPrice,paymentName,clientOrderStatus,queuePlayerVerification,savedPlayerAccounts};
 })();
 

@@ -50,3 +50,11 @@ test('first purchase review invitation is voluntary and tied to a paid completed
  assert.match(source,/data-action="dismiss-first-review"/);
  assert.match(source,/case 'dismiss-first-review'/);
 });
+test('international access and registration use the existing phone authentication fields',()=>{
+ const c=vm.createContext({s:{authMode:'register',authCountry:'+52',authBusy:false,authError:'',rememberSession:true},RS_COUNTRIES:[['+53','Cuba +53'],['+52','México +52']],esc:x=>String(x),document:{querySelector:()=>({src:'logo.png'})}});
+ vm.runInContext(fn('authPage','resellerPreviewPage'),c);
+ const register=c.authPage();
+ assert.match(register,/name="fullName"/);assert.match(register,/name="countryCode"/);assert.match(register,/name="phone"/);assert.match(register,/name="password"/);
+ assert.match(register,/<option value="\+52" selected>/);assert.doesNotMatch(register,/name="email"|VISTA PREVIA/);
+ c.s.authMode='login';const login=c.authPage();assert.doesNotMatch(login,/name="fullName"/);assert.match(login,/name="rememberSession"/);assert.match(login,/auth-toggle-password/);
+});
