@@ -1334,7 +1334,7 @@ function rsPurchaseProgress(step,failed=false){const names=['Juego','Recarga','P
 function walletDepositRateLabel(currency,smRate,cupRate){
  if(currency==='USDT')return '1 USDT = 1 USDT';
  const rate=currency==='SM'?smRate:smRate*cupRate;
- return Number.isFinite(rate)&&rate>0?'1 USDT = '+rate.toLocaleString('es-ES',{maximumFractionDigits:4})+' '+currency:'Tasa no disponible';
+ return Number.isFinite(rate)&&rate>0?'1 USDT '+(Number.isInteger(rate)?'= ':'≈ ')+Math.floor(rate).toLocaleString('es-ES')+' '+currency:'Tasa no disponible';
 }
 function checkoutPaymentInstructions(){
  const method=s.payment;
