@@ -674,3 +674,11 @@ body.rs-mobile-fast .product,body.rs-mobile-fast .notice,body.rs-mobile-fast .pa
 .rs-pay-flow .rs-checkout-footnote{margin:0;text-align:center;font-size:10px;line-height:1.35;color:#8eabc9}
 .rs-pay-flow .rs-checkout-submit{min-height:49px;border-radius:13px}
 @media(max-width:390px){.rs-pay-flow .rs-pay-order-item b{font-size:12px}.rs-pay-flow .rs-pay-compact .rs-pay-dest-value code{font-size:17px}}
+.rs-wallet-flow .rs-pay-order-item{justify-content:space-between}
+.rs-wallet-flow .rs-wallet-change{flex:none;min-height:36px;padding:6px 9px}
+.rs-wallet-flow .rs-pay-order-amount #wallet-usdt-estimate{grid-column:1/-1;grid-row:3;color:#9ecff2;font-size:11px;letter-spacing:0}
+.rs-wallet-flow .rs-pay-compact .rs-pay-dest-value{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0}
+.rs-wallet-flow .rs-pay-compact .rs-pay-dest-value>span{min-width:0;flex:1 1 auto}
+.rs-wallet-flow .rs-pay-compact .rs-pay-dest-value code{width:auto;min-width:0;max-width:100%;flex:initial!important;overflow-wrap:anywhere;word-break:break-word;font-size:clamp(14px,4vw,20px)}
+.rs-wallet-flow .rs-pay-compact .rs-pay-dest-value .btn{flex:none;align-self:center}
+.rs-wallet-flow .rs-pay-compact p{margin:2px 0 0;color:#9eb9d7;font-size:11px;line-height:1.4}
