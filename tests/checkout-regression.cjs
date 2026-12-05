@@ -1,11 +1,11 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
 const source=fs.readFileSync('assets/refills-main-v96.js','utf8');
 test('guests can open public offers and news',async()=>{
- const s={user:null,modal:null,promoData:null},calls=[];
- const c=vm.createContext({s,toast:()=>{},modal:()=>calls.push(s.modal),edgeRequest:async()=>({promos:[{code:'PUBLICO'}]}),loadPublicChanges:async()=>{},Promise,document:{}});
+ const s={user:null,modal:null,promoData:null},calls=[];let privateCalls=0,publicCalls=0;
+ const c=vm.createContext({s,toast:()=>{throw Error('No debe mostrar un error de sesión')},modal:()=>calls.push(s.modal),edgeRequest:async()=>{privateCalls++;throw Error('Requiere sesión')},loadPublicChanges:async()=>{publicCalls++},Promise,document:{}});
  vm.runInContext(source.slice(source.indexOf('async function rsEngage('),source.indexOf('function modalTitle(',source.indexOf('async function rsEngage('))),c);
  await c.rsEngage('open-promos');
- assert.equal(s.modal,'news');assert.equal(s.promoData[0].code,'PUBLICO');assert.equal(calls.length,2);
+ assert.equal(s.modal,'news');assert.equal(s.promoData.length,0);assert.equal(calls.length,2);assert.equal(publicCalls,1);assert.equal(privateCalls,0);
 });
 function fn(name,next){return source.slice(source.indexOf('function '+name+'('),source.indexOf('function '+next+'('));}
 const context=vm.createContext({esc:x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),itemBy:()=>null,ITEMS:[],I:()=>'',rsReserveActions:()=>'',fmtMoney:String,s:{orders:[]}});
