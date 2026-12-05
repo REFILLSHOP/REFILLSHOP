@@ -83,6 +83,8 @@ const qk={
   el:null,body:null,foot:null,head:null
 };
 const OFFER_TABS=[['recargas','Recargas'],['pases','Pases'],['membresias','Membresías'],['pin','PIN'],['coleccionables','Coleccionables']];
+const REGION_NAMES={BR:'Brasil',LATAM:'Latinoamérica',TW:'Taiwán',EU:'Europa',CIS:'Comunidad de Estados Independientes',ID:'Indonesia',USA:'Estados Unidos',NA:'Norteamérica',GLOBAL:'Global'};
+const regionName=value=>REGION_NAMES[String(value||'').toUpperCase()]||String(value||'Global');
 
 function qkGame(){return itemBy(qk.gameId)||null}
 function qkOffers(){
@@ -268,7 +270,7 @@ function qkRegionsView(){
   const g=qkGame();const regs=gameRegionOptions(g);
   return '<p class="vx-qk-lead">Selecciona la zona que aparece en la oferta del juego.</p>'
     +'<div class="vx-qk-regions">'+regs.map(r=>'<button type="button" class="vx-qk-region '+(r.region===qk.region?'active':'')+'" data-vx-act="region" data-id="'+escAttr(r.id)+'" data-region="'+escAttr(r.region)+'">'
-      +'<strong>'+esc(r.region||'Global')+'</strong><small>'+esc(r.name)+' · '+r.offerCount+' recargas</small></button>').join('')+'</div>';
+      +'<strong>'+esc(regionName(r.region))+'</strong><small>'+esc(r.name)+' · '+r.offerCount+' '+(r.offerCount===1?'recarga':'recargas')+'</small></button>').join('')+'</div>';
 }
 function qkOffersView(){
   const g=qkGame();
@@ -277,7 +279,7 @@ function qkOffersView(){
     const n=all.filter(x=>offerGroup(x.o)===id).length;
     return '<button type="button" class="vx-qk-tab '+(qk.tab===id?'active':'')+'" data-vx-act="tab" data-value="'+id+'">'+t+'<span>'+n+'</span></button>';
   }).join('');
-  const list=qkOffers();
+  const list=qkOffers().sort((a,b)=>Number(a.o.cup||Infinity)-Number(b.o.cup||Infinity));
   return '<div class="vx-qk-tabs">'+tabs+'</div><div class="vx-qk-offers">'+(
     list.length?list.map(({o,i})=>{
       const amount=displayPrice(o);
