@@ -712,13 +712,13 @@ function vxInit(){
       e.preventDefault();qkOpen();
     }
   });
-  const obs=new MutationObserver(()=>{vxEnhance()});
+  let enhanceQueued=false;
+  const obs=new MutationObserver(()=>{if(enhanceQueued)return;enhanceQueued=true;requestAnimationFrame(()=>{enhanceQueued=false;vxEnhance()})});
   const app=document.getElementById('app');
   const modalRoot=document.getElementById('modal-root');
   if(app)obs.observe(app,{childList:true,subtree:false});
   if(modalRoot)obs.observe(modalRoot,{childList:true,subtree:false});
   vxEnhance();
-  setInterval(vxWatchOrders,9000);
   /* La APK puede pedir abrir una ruta (por ejemplo, el detalle de un pedido). */
   document.addEventListener('refills:route',e=>{
     try{
