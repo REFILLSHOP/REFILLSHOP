@@ -1,5 +1,12 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
 const source=fs.readFileSync('assets/refills-main-v96.js','utf8');
+test('guests can open public offers and news',async()=>{
+ const s={user:null,modal:null,promoData:null},calls=[];
+ const c=vm.createContext({s,toast:()=>{},modal:()=>calls.push(s.modal),edgeRequest:async()=>({promos:[{code:'PUBLICO'}]}),loadPublicChanges:async()=>{},Promise,document:{}});
+ vm.runInContext(source.slice(source.indexOf('async function rsEngage('),source.indexOf('function modalTitle(',source.indexOf('async function rsEngage('))),c);
+ await c.rsEngage('open-promos');
+ assert.equal(s.modal,'news');assert.equal(s.promoData[0].code,'PUBLICO');assert.equal(calls.length,2);
+});
 function fn(name,next){return source.slice(source.indexOf('function '+name+'('),source.indexOf('function '+next+'('));}
 const context=vm.createContext({esc:x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),itemBy:()=>null,ITEMS:[],I:()=>'',rsReserveActions:()=>'',fmtMoney:String,s:{orders:[]}});
 vm.runInContext(fn('clientOrderStatus','recentTopupStatus')+fn('rsReceiptMarkup','rsOpenReceipt')+fn('orderSummaryText','rsReserved')+fn('rsPurchaseProgress','checkoutPaymentInstructions'),context);

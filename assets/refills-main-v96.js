@@ -1194,15 +1194,15 @@ function profile(){
 }
 async function rsEngage(action,button){
  if(!s.user&&action!=='open-promos'){toast('Inicia sesión para continuar.');return}
- const uid=s.user.id;
+ const uid=s.user?.id||null;
  if(button)button.disabled=true;
  try{
-  if(action==='open-promos'){s.modal='news';s.promoData=null;modal();const [x]=await Promise.all([edgeRequest('rs15-engagement','/promos'),loadPublicChanges(true)]);if(s.user?.id===uid&&s.modal==='news'){s.promoData=x.promos||[];modal()}}
+  if(action==='open-promos'){s.modal='news';s.promoData=null;modal();const [x]=await Promise.all([edgeRequest('rs15-engagement','/promos'),loadPublicChanges(true)]);if((!uid||s.user?.id===uid)&&s.modal==='news'){s.promoData=x.promos||[];modal()}}
   if(action==='open-rewards'){s.modal='engagement';s.engageData=null;modal();const x=await edgeRequest('rs15-engagement','/me');if(s.user?.id===uid&&s.modal==='engagement'){s.engageData=x;modal()}}
   if(action==='claim-referral'){const code=String(document.getElementById('rs-referral-code')?.value||'').trim();await edgeRequest('rs15-engagement','/referral',{method:'POST',body:{code}});toast('Referido registrado.');if(s.user?.id===uid&&s.modal==='engagement')await rsEngage('open-rewards')}
   if(action==='open-tickets'){s.modal='tickets';s.ticketData=null;modal();const x=await edgeRequest('rs15-engagement','/tickets');if(s.user?.id===uid&&s.modal==='tickets'){s.ticketData=x.tickets||[];modal()}}
   if(action==='create-ticket'){const subject=String(document.getElementById('rs-ticket-subject')?.value||'').trim(),message=String(document.getElementById('rs-ticket-message')?.value||'').trim();if(subject.length<3||message.length<5)throw Error('Completa el asunto y el mensaje.');await edgeRequest('rs15-engagement','/tickets',{method:'POST',body:{subject,message}});toast('Solicitud enviada a soporte.');if(s.user?.id===uid&&s.modal==='tickets')await rsEngage('open-tickets')}
- }catch(e){toast(e.message||'No se pudo consultar el servicio.');if(s.user?.id===uid&&['engagement','tickets'].includes(s.modal)){if(s.modal==='engagement'&&!s.engageData)s.engageData={error:true};if(s.modal==='tickets'&&s.ticketData===null)s.ticketData={error:true};if(action.startsWith('open-'))modal()}if(s.user?.id===uid&&s.modal==='news'&&action==='open-promos'){s.promoData={error:true};modal()}}
+ }catch(e){toast(e.message||'No se pudo consultar el servicio.');if(s.user?.id===uid&&['engagement','tickets'].includes(s.modal)){if(s.modal==='engagement'&&!s.engageData)s.engageData={error:true};if(s.modal==='tickets'&&s.ticketData===null)s.ticketData={error:true};if(action.startsWith('open-'))modal()}if((!uid||s.user?.id===uid)&&s.modal==='news'&&action==='open-promos'){s.promoData={error:true};modal()}}
  finally{if(button)button.disabled=false}
 }
 function modalTitle(title,desc=''){return `<div class="modal-title"><div><h2>${title}</h2>${desc?`<p>${desc}</p>`:''}</div><button class="xbtn" data-action="close" aria-label="Cerrar">${I('close')}</button></div>`}
