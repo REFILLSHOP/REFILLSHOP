@@ -12,6 +12,13 @@ async function service<T=unknown>(path:string, method='GET',data?:unknown):Promi
  const resp=await fetch(SB+path,{method,headers:reqHeaders(SECRET),body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(10000)});
  const json=await resp.json().catch(()=>null);if(!resp.ok)throw Error('Supabase HTTP '+resp.status+' '+errMsg(json));return json as T;
 }
+async function avatarUrl(path:unknown):Promise<string|null>{
+ if(typeof path!=='string'||!/^[-0-9a-f]{36}\/[-0-9a-f]{36}\.(jpg|png|webp)$/.test(path))return null;
+ const response=await fetch(SB+'/storage/v1/object/sign/rs36-avatars/'+path,{method:'POST',headers:reqHeaders(SECRET),body:JSON.stringify({expiresIn:3600}),signal:AbortSignal.timeout(10000)});
+ if(!response.ok)return null;
+ const data=await response.json();
+ return typeof data.signedURL==='string'?SB+'/storage/v1'+data.signedURL:null;
+}
 function normalizePhone(v:unknown):string|null {
  const raw=String(v||'').trim();if(!/^\+[0-9()\s.\-]+$/.test(raw))return null;
  const s=raw.replace(/[^0-9]/g,'');if(!/^[1-9][0-9]{7,14}$/.test(s))return null;
@@ -268,7 +275,8 @@ Deno.serve(async req=>{
   if(req.method==='GET'&&action==='/client-config')return respond({supabaseUrl:SB,publishableKey:PUBLISHABLE,googleLoginEnabled:false},200,cors);
   if(req.method==='GET'&&action==='/recent-topups'){
    const activity=await service<any>('/rest/v1/rpc/rs_rewards_activity','POST',{});
-   return respond({...activity,ranking:Array.isArray(activity.ranking)?activity.ranking.slice(0,3):[]},200,cors);
+   const ranking=await Promise.all((Array.isArray(activity.ranking)?activity.ranking:[]).slice(0,3).map(async(x:any)=>{const {avatarPath,...publicRank}=x;return {...publicRank,avatarUrl:await avatarUrl(avatarPath)}}));
+   return respond({...activity,ranking},200,cors);
   }
   if(req.method==='GET'&&action==='/rewards/rank/me'){
    const u=await userFromRequest(req);if(!u)return respond({error:'Inicia sesión'},401,cors);
@@ -325,10 +333,28 @@ Deno.serve(async req=>{
   if(req.method==='GET'&&action==='/profile'){
    const user=await userFromRequest(req);if(!user)return respond({error:'Inicia sesión'},401,cors);
    const [p,w,m]=await Promise.all([
-    service<any[]>('/rest/v1/rs5_profiles?select=full_name,phone&user_id=eq.'+encodeURIComponent(user.id)),
+    service<any[]>('/rest/v1/rs5_profiles?select=full_name,phone,avatar_path&user_id=eq.'+encodeURIComponent(user.id)),
     service<any[]>('/rest/v1/rs5_wallets?select=balance_usdt&user_id=eq.'+encodeURIComponent(user.id)),
     service<any[]>('/rest/v1/rs5_reseller_memberships?select=expires_at&user_id=eq.'+encodeURIComponent(user.id))]);
-   const active=!!m[0]&&Date.parse(m[0].expires_at)>Date.now();return respond({profile:p[0]?{fullName:p[0].full_name,phone:p[0].phone}:null,resellerActive:active,expiresAt:active?m[0].expires_at:null,walletUsdt:active?(w[0]?Number(w[0].balance_usdt):0):null},200,cors);
+   const active=!!m[0]&&Date.parse(m[0].expires_at)>Date.now();return respond({profile:p[0]?{fullName:p[0].full_name,phone:p[0].phone,avatarUrl:await avatarUrl(p[0].avatar_path)}:null,resellerActive:active,expiresAt:active?m[0].expires_at:null,walletUsdt:active?(w[0]?Number(w[0].balance_usdt):0):null},200,cors);
+  }
+  if(req.method==='POST'&&action==='/profile/avatar'){
+   const user=await userFromRequest(req);if(!user)return respond({error:'Inicia sesión para cambiar tu foto.'},401,cors);
+   const type=req.headers.get('content-type')||'';
+   if(!['image/jpeg','image/png','image/webp'].includes(type))return respond({error:'Usa una imagen JPG, PNG o WebP.'},415,cors);
+   const bytes=await req.arrayBuffer();if(!bytes.byteLength||bytes.byteLength>1572864)return respond({error:'La foto debe pesar menos de 1,5 MB.'},413,cors);
+   const sig=new Uint8Array(bytes.slice(0,12)),head=String.fromCharCode(...sig);
+   const valid=type==='image/jpeg'?sig[0]===255&&sig[1]===216:type==='image/png'?head.startsWith('\x89PNG'):head.startsWith('RIFF')&&head.slice(8,12)==='WEBP';
+   if(!valid)return respond({error:'El archivo no es una imagen válida.'},415,cors);
+   const previous=await service<any[]>('/rest/v1/rs5_profiles?select=avatar_path&user_id=eq.'+encodeURIComponent(user.id)+'&limit=1');
+   if(!previous.length)return respond({error:'No se encontró tu perfil.'},404,cors);
+   const path=user.id+'/'+crypto.randomUUID()+'.'+(type==='image/jpeg'?'jpg':type==='image/png'?'png':'webp');
+   const uploaded=await fetch(SB+'/storage/v1/object/rs36-avatars/'+path,{method:'POST',headers:{apikey:SECRET,authorization:'Bearer '+SECRET,'content-type':type,'x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(15000)});
+   if(!uploaded.ok)return respond({error:'No se pudo subir la foto.'},503,cors);
+   await service('/rest/v1/rs5_profiles?user_id=eq.'+encodeURIComponent(user.id),'PATCH',{avatar_path:path,updated_at:new Date().toISOString()});
+   const old=String(previous[0].avatar_path||'');
+   if(old.startsWith(user.id+'/'))void fetch(SB+'/storage/v1/object/rs36-avatars',{method:'DELETE',headers:reqHeaders(SECRET),body:JSON.stringify({prefixes:[old]})}).catch(()=>{});
+   return respond({ok:true,avatarUrl:await avatarUrl(path)},201,cors);
   }
   if(req.method==='GET'&&action==='/reseller/storefront'){
    const user=await userFromRequest(req);if(!user)return respond({error:'Inicia sesión'},401,cors);
@@ -756,9 +782,19 @@ Deno.serve(async req=>{
    const adminUser=await userFromRequest(req);
    if(!adminUser||adminUser.app_metadata?.role!=='refills_admin')return respond({error:'No autorizado: inicia sesión con tu cuenta administradora.'},403,cors);
    if(action==='/admin/rewards'&&req.method==='GET'){
-    const coupons=await service<any[]>('/rest/v1/rs_rewards_coupons?select=code,percent,active,max_uses,expires_at,reward_week&order=created_at.desc&limit=100');
+    const coupons=await service<any[]>('/rest/v1/rs_rewards_coupons?select=code,percent,active,max_uses,expires_at,reward_week,owner_id&order=created_at.desc&limit=100');
+    const owners=[...new Set(coupons.map(x=>String(x.owner_id||'')).filter(coUuid))];
+    const profiles=owners.length?await service<any[]>('/rest/v1/rs5_profiles?select=user_id,full_name,phone&user_id=in.('+owners.join(',')+')'):[];
+    const names=new Map(profiles.map(x=>[x.user_id,{name:x.full_name,phone:x.phone}]));
     const keys=await service<any[]>('/rest/v1/rs_partner_keys?select=id,label,active,created_at,scope,owner_id&order=created_at.desc&limit=100');
-    return respond({coupons,keys},200,cors);
+    return respond({coupons:coupons.map(x=>({...x,owner:names.get(x.owner_id)||null})),keys},200,cors);
+   }
+   if(action==='/admin/announcement'&&req.method==='POST'){
+    const raw=await req.text();if(raw.length>1000)return respond({error:'Aviso demasiado largo'},413,cors);
+    const b=JSON.parse(raw||'{}'),title=String(b.title||'').trim(),detail=String(b.detail||'').trim();
+    if(title.length<5||title.length>100||detail.length<10||detail.length>240)return respond({error:'Escribe un título de 5–100 caracteres y un mensaje de 10–240.'},400,cors);
+    const rows=await service<any[]>('/rest/v1/rs_public_events?select=id,kind,title,detail,created_at','POST',{kind:'announcement',title,detail});
+    return respond({ok:true,event:rows?.[0]||null},201,cors);
    }
    if(action==='/admin/rewards/coupon'&&req.method==='POST'){
     const b=await req.json(),code=String(b.code||'').trim().toUpperCase(),pct=Number(b.percent),maxUses=Number(b.maxUses),days=Number(b.days);

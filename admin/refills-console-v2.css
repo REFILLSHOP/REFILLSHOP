@@ -42,3 +42,17 @@ body::before,.ambient{display:none!important}
 #admin-view .rs-dashboard-intro{background:#102542!important}
 #admin-view .rs-dashboard-intro h2{font-size:24px}
 @media(max-width:740px){.main-content{padding:16px 12px 50px}.view-heading{padding-bottom:12px}.view-heading h1{font-size:27px}.view-heading p{font-size:13px}.sidebar nav{padding:5px 10px;gap:6px;background:#081424}.side-item{min-height:44px;font-size:13px}.rs-admin-tab{font-size:13px}#admin-view .surface{padding:14px}#admin-view .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-view .grid.two,#admin-view .grid.three{grid-template-columns:1fr}#admin-view .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-view .record{padding:12px}#admin-view .rs-admin-glance-states span{font-size:14px}}
+
+/* La misma superficie ilustrada del escaparate, con controles grandes para el móvil. */
+body{background:#040a17!important}
+.sidebar,.admin-topbar{background:linear-gradient(155deg,#0b1e40,#050d20)!important;border-color:rgba(101,166,255,.28)}
+.side-item.active,.rs-admin-tab.active{background:linear-gradient(135deg,#236cc2,#103260)!important;border:1px solid rgba(105,222,255,.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+#admin-view .surface,#admin-view .record,#admin-view .metric,#admin-view .quick-card{background:linear-gradient(145deg,#0e2752,#081a38 58%,#050e21)!important;border:1px solid rgba(97,164,255,.3)!important;box-shadow:inset 0 1px 0 rgba(170,213,255,.1),0 10px 24px -17px #000!important}
+#admin-view .rs-marketing-workspace{min-width:0;overflow:hidden}
+#admin-view .rs-marketing-stage{min-width:0;max-width:100%;overflow:auto}
+#admin-view .rs-marketing-poster{max-width:100%}
+.rs-admin-compact-search{display:flex;align-items:center;gap:7px;max-width:min(230px,52vw);padding:7px 10px;border:1px solid rgba(97,164,255,.32);border-radius:11px;background:#081a36;color:#79c8ff}
+.rs-admin-compact-search svg{flex:none;width:17px;height:17px}
+.rs-admin-compact-search input{width:100%;min-width:0;background:transparent;border:0!important;outline:0;color:#eef7ff;font-size:14px}
+.rs-announcement-admin textarea{resize:vertical}
+@media(max-width:740px){.view-heading{gap:9px}.heading-actions{display:flex;align-items:center;gap:7px;max-width:100%}.rs-admin-compact-search{max-width:46vw}.rs-admin-compact-search input{width:76px}.rs-admin-compact-search:focus-within input{width:min(190px,34vw)}#admin-view .rs-marketing-stage{padding:5px}#admin-view .rs-marketing-poster{width:100%;min-width:0;box-sizing:border-box}#admin-view .rs-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-view .rs-market-stat{min-width:0}}

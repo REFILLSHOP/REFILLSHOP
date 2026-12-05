@@ -396,7 +396,7 @@ async function loadAccountProfile(authUser=s.authSession?.user){
  rsNoticeAccount();
  s.role=authUser.app_metadata?.role==='refills_admin'?'admin':(s.member?'reseller':'customer');
  if(s.role==='admin')void rsAdminStorefrontPresence();
- void loadCustomerOrders();void loadMyRewards();
+ void loadCustomerOrders();void loadMyRewards();void rsLoadMyReviews();
  if(s.member)await loadResellerPortal(true,false);
  else{s.resellerPortal=null;s.wholesalePrices={};s.reseller={...s.reseller,plan:null,wallet:{USDT:0,CUP:0,SM:0}}}
  return data;
@@ -505,7 +505,7 @@ async function submitResellerDeposit(){
  const paymentReference=String(document.getElementById('wallet-reference')?.value||'').trim().toUpperCase();
  const button=document.querySelector('[data-action="reseller-deposit-submit"]');
  if(!Number.isFinite(amount)||amount<=0){toast('Introduce un importe válido.');return}
- if(s.resellerPortal?.membership?.activationRequired){const sm=Number(s.resellerPortal.rates?.buySmPerUsdt||0),cup=Number(s.resellerPortal.rates?.cupPerSm||0),equiv=currency==='USDT'?amount:currency==='SM'?amount/sm:amount/(sm*cup);if(!Number.isFinite(equiv)||equiv<5){toast('El primer depósito debe ser equivalente a 5.00 USDT o más.');return}}
+ if(s.resellerPortal?.membership?.activationRequired){const sm=Number(s.resellerPortal.rates?.buySmPerUsdt||0)*1.03,cup=Number(s.resellerPortal.rates?.cupPerSm||0),equiv=currency==='USDT'?amount:currency==='SM'?amount/sm:amount/(sm*cup);if(!Number.isFinite(equiv)||equiv<5){toast('El primer depósito debe ser equivalente a 5.00 USDT o más.');return}}
  if(currency!=='USDT'&&!Number.isInteger(amount)){toast('Los importes en CUP y saldo móvil deben ser números enteros.');return}
  if(paymentMethod==='USDT'&&!txHash){toast('Pega el hash de la transferencia BEP-20 para verificarla automáticamente.');return}
  if(currency==='CUP'&&!/^[A-Z0-9]{6,40}$/.test(paymentReference)){toast('Escribe el número de transacción de la transferencia.');return}
@@ -660,12 +660,11 @@ function headerNav(){
  updateChangeBadge();
 }
 function card(g){
- const fav=s.favorites.includes(g.id),o=[...(g.offers||[])].sort((a,b)=>offerAmountForSorting(a)-offerAmountForSorting(b))[0],count=g.offers?.length||0,price=o?displayPrice(o):'Sin ofertas';
+ const o=[...(g.offers||[])].sort((a,b)=>offerAmountForSorting(a)-offerAmountForSorting(b))[0],count=g.offers?.length||0,price=o?displayPrice(o):'Sin ofertas';
  return `<article class="product product-horizontal product-clickable" data-action="open-item" data-id="${g.id}" role="button" tabindex="0" aria-label="Abrir ${esc(g.name)}">
   <div class="product-cover"><img loading="lazy" decoding="async" src="${photo(g)}" alt="${esc(g.name)}"></div>
   <div class="product-info"><strong class="product-name">${esc(g.name)}</strong><div class="product-kind">${count?count+' '+(count===1?'oferta':'ofertas'):'Próximamente'}${o?' · '+esc(o.title):''}</div><div class="product-desc">${esc(g.desc||'')}</div></div>
   <div class="product-payment"><small>${o?esc(paymentName()):'Catálogo'}</small><strong>${price}</strong><span class="product-tap-hint">Toca para abrir ${I('arrow','tiny')}</span></div>
-  <button class="favorite ${fav?'active':''}" data-action="fav" data-id="${g.id}" title="${fav?'Eliminar de favoritos':'Añadir a favoritos'}" aria-label="Favorito ${esc(g.name)}">${I('star')}</button>
  </article>`;
 }
 function minitile(g){return `<button class="tile" data-action="open-item" data-id="${g.id}"><div class="tile-image"><img loading="lazy" decoding="async" src="${photo(g)}" alt=""></div><span class="tile-name">${esc(g.name)}</span></button>`}
@@ -708,6 +707,7 @@ async function loadPublicChanges(force=false){
    }
   }
   if(newest>rsNotice.publicSeenId){
+   for(const event of s.changes.filter(e=>Number(e.id)>rsNotice.publicSeenId&&e.kind==='announcement').slice(0,3))rsSystemNotice(event.title,event.detail,'announcement-'+event.id,'store');
    const fresh=s.changes.filter(e=>Number(e.id)>rsNotice.publicSeenId&&e.kind==='price_down');
    for(const event of fresh.slice(0,5)){
     const game=s.favorites.map(itemBy).find(g=>g&&String(event.detail||'').includes('de '+gameFamilyName(g)+' ·'));
@@ -718,6 +718,7 @@ async function loadPublicChanges(force=false){
   }
   updateChangeBadge();
   if(s.modal==='alerts')modal();
+  if(s.page==='inicio'&&!s.modal)render();
  }catch(err){console.warn('Refills updates:',err?.message||err)}
 }
 
@@ -756,7 +757,7 @@ function recentTopupsMarkup(){
  return '<div class="rs-community-v56" id="recent-topups"><section class="card recent-topups-v1 rs-activity-v55"><div class="recent-topups-head"><div><span class="eyebrow">RECARGAS RECIENTES</span><h2>Últimas recargas</h2><p>Pedidos pagados y entregados.</p></div><div class="rs-day-total"><strong>'+esc(s.dayTotal??'—')+'</strong><small>Recargas hoy</small></div></div>'
  + (rows.length?'<div class="recent-topups-list">'+rows.map(x=>'<article class="recent-topup-row"><span class="recent-topup-icon">'+iconFor(x)+'</span><span class="recent-topup-copy"><strong>'+esc(x.game||'Recarga')+'</strong><small>'+esc(x.offer||'Producto digital')+'</small><small>'+esc(x.customer||'Cliente')+' · '+esc(x.createdAt?formatShopTime(x.createdAt):'Hoy')+'</small></span><span class="recent-topup-status completed">Entregada</span></article>').join('')+'</div>':'<div class="recent-topups-empty">'+(s.recentTopupsLoaded?'Todavía no hay recargas entregadas hoy.':'Consultando actividad…')+'</div>')
  + '</section><section class="card recent-topups-v1 rs-activity-v55 rs-customer-ranking"><div class="recent-topups-head"><div><span class="eyebrow">CLASIFICACIÓN SEMANAL</span><h2>Ranking semanal</h2><p>Clientes con mayor gasto durante la semana.</p></div><button class="btn ghost small" data-action="refresh-recent-topups" aria-label="Actualizar ranking">'+I('refresh')+'</button></div>'
- + (ranking.length?'<div class="rs-podium-v74" aria-label="Tres mejores clientes de la semana">'+ranking.map(x=>{const rank=Number(x.rank);return '<article class="rs-podium-card rs-podium-'+rank+'"><div class="rs-podium-medal">'+medal(rank)+'</div><span class="rs-podium-label">'+rankTitle(rank)+'</span><span class="rs-podium-avatar" aria-hidden="true">'+rankAvatar(x.customer)+'</span><strong class="rs-podium-name">'+esc(x.customer||'Cliente')+'</strong><span class="rs-podium-amount">'+esc(fmt(x.spentCup))+' <small>CUP</small></span></article>'}).join('')+'</div>':'<div class="recent-topups-empty">'+(s.recentTopupsLoaded?'Todavía no hay participantes.':'Consultando clasificación…')+'</div>')
+ + (ranking.length?'<div class="rs-podium-v74" aria-label="Tres mejores clientes de la semana">'+ranking.map(x=>{const rank=Number(x.rank);return '<article class="rs-podium-card rs-podium-'+rank+'"><div class="rs-podium-medal">'+medal(rank)+'</div><span class="rs-podium-label">'+rankTitle(rank)+'</span><span class="rs-podium-avatar" aria-hidden="true">'+(x.avatarUrl?'<img src="'+esc(x.avatarUrl)+'" alt="">':rankAvatar(x.customer))+'</span><strong class="rs-podium-name">'+esc(x.customer||'Cliente')+'</strong><span class="rs-podium-amount">'+esc(fmt(x.spentCup))+' <small>CUP</small></span></article>'}).join('')+'</div>':'<div class="recent-topups-empty">'+(s.recentTopupsLoaded?'Todavía no hay participantes.':'Consultando clasificación…')+'</div>')
  + '<div class="rs-rank-self"><article class="recent-topup-row"><span class="recent-topup-icon rs-rank-position">'+(mine?.rank?'#'+esc(mine.rank):'—')+'</span><span class="recent-topup-copy"><strong>Tu posición</strong><small>'+(!s.user?'Inicia sesión para ver tu posición':!mine?'Consultando tu clasificación…':mine.rank?'De '+esc(mine.participants)+' participantes':'Aún no tienes recargas completadas esta semana')+'</small></span><span class="rs-customer-spent">'+(mine?fmt(mine.spentCup)+' <small>CUP</small>':'—')+'</span></article></div><p class="rs-rank-note">Lunes a domingo · horario del negocio. Importes equivalentes en CUP de recargas pagadas y completadas.</p></section></div>';
 }
 async function loadRecentTopups(force=false){
@@ -792,7 +793,7 @@ async function rsAdminStorefrontPresence(){
 }
 let rsPublicReviews=null,rsReviewsLoading=false,rsMyReviews=[],rsMyReviewsLoadedUid='';
 async function rsLoadReviews(){if(rsReviewsLoading)return;rsReviewsLoading=true;try{const data=await edgeRequest('rs23-reviews','/public',{auth:false});rsPublicReviews=Array.isArray(data.reviews)?data.reviews:[];if(s.page==='inicio'&&!s.modal)render()}catch{rsPublicReviews=[]}finally{rsReviewsLoading=false}}
-async function rsLoadMyReviews(){if(!s.user)return;const uid=s.user.id;try{const data=await edgeRequest('rs23-reviews','/mine',{auth:true});if(s.user?.id===uid){rsMyReviews=Array.isArray(data.reviews)?data.reviews:[];rsMyReviewsLoadedUid=uid;if(s.page==='pedidos'&&!s.modal)render()}}catch{}}
+async function rsLoadMyReviews(){if(!s.user)return;const uid=s.user.id;try{const data=await edgeRequest('rs23-reviews','/mine',{auth:true});if(s.user?.id===uid){rsMyReviews=Array.isArray(data.reviews)?data.reviews:[];rsMyReviewsLoadedUid=uid;if(['pedidos','inicio'].includes(s.page)&&!s.modal)render()}}catch{}}
 async function rsOpenSupportChat(){
  if(!s.user){toast('Inicia sesión en Mi cuenta para escribir a soporte.');return;}
  s.modal='support-chat';s.supportData=null;modal();await rsRefreshSupport(true);
@@ -838,6 +839,10 @@ function home(){
  const hasPlan=resellerHasPlan();
  const wallet=s.reseller?.wallet||{};
  const usdtBalance=hasPlan?Number(wallet.USDT||0):0;
+ const firstPaid=(s.orders||[]).filter(o=>o.status==='completed'&&o.paymentStatus==='paid').sort((a,b)=>Date.parse(a.createdAt||0)-Date.parse(b.createdAt||0))[0];
+ const announcement=(s.changes||[]).find(e=>e.kind==='announcement');
+ const announcementCard=announcement?'<button class="rs-news-home card" data-action="open-promos"><small>AVISO DE REFILLS SHOP</small><strong>'+esc(announcement.title)+'</strong><span>'+esc(announcement.detail)+'</span></button>':'';
+ const reviewPrompt=s.user&&rsMyReviewsLoadedUid===s.user.id&&firstPaid&&!rsMyReviews.length&&!getStored('first_review_dismissed_'+s.user.id,false)?'<section class="rs-first-review card"><div><strong>Tu recarga está lista</strong><p>¿Cómo fue tu experiencia? Deja una reseña para otros clientes.</p></div><div><button class="btn primary" data-action="review-order" data-id="'+esc(firstPaid.id)+'">Escribir reseña</button><button class="btn ghost" data-action="dismiss-first-review">Ahora no</button></div></section>':'';
  const walletHero=!s.user?`<section class="card home-balance-v6 rs-guest-hero"><span class="eyebrow">REFILLS SHOP · RECARGAS DIGITALES</span><h1>Tu próximo juego empieza aquí</h1><p>Explora las ofertas y comprueba el precio. Crearás tu cuenta antes de confirmar una compra.</p><div class="home-balance-actions"><button class="btn primary" data-action="nav" data-page="recargas">Explorar recargas</button><button class="btn secondary" data-action="nav" data-page="login">Entrar o crear cuenta</button></div></section>`:`<section class="card home-balance-v6">
   <div class="home-balance-heading">
    <span class="home-balance-title">${I('wallet')} Hola, ${esc(greeting)}. Tu saldo</span>
@@ -849,9 +854,9 @@ function home(){
    <button class="btn secondary" data-action="home-wallet-movements">${I('file')} <span>Movimientos</span></button>
    <button class="btn secondary" data-action="nav" data-page="revendedores">${I('wallet')} <span>Cuenta revendedor</span></button>
   </div>
-  ${!hasPlan?`<p class="home-wallet-hint">Activa tu plan Gratis, Level 2 o Level 3 para utilizar el monedero.</p>`:''}
+  ${!hasPlan?`<p class="home-wallet-hint">Para activar tu plan revendedor, deposita al menos 5 USDT o su equivalente en CUP o saldo móvil.</p>`:''}
  </section>`;
- return `${rsStoreStatusBanner()}${walletHero}
+ return `${rsStoreStatusBanner()}${walletHero}${announcementCard}${reviewPrompt}
  <button type="button" class="rs-install-entry" data-action="install-refills" aria-label="Instalar Refills Shop en este dispositivo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Instalar app</span></button>
  <div class="notice-grid"><button class="notice" data-action="open-promos"><span class="notice-icon">${I('spark')}</span><span><strong>Ofertas y novedades</strong><small>Descubre recargas y productos</small></span>${I('arrow','tiny arrow')}</button><button class="notice" data-action="nav" data-page="pedidos"><span class="notice-icon">${I('file')}</span><span><strong>Mis pedidos</strong><small>Consulta tus recargas</small></span>${I('arrow','tiny arrow')}</button></div>
  ${sectionMini('Móvil, internet y más',['nauta','cubacel','vpn','sms'],'recargas')}
@@ -875,10 +880,10 @@ function gameFamilyName(g){
 }
 function regionDisplayName(region){
  const key=String(region||'Global').trim().toUpperCase();
- const names={BR:'Brasil',BRASIL:'Brasil',EU:'Europa',US:'Estados Unidos',USA:'Estados Unidos',NA:'Norte América',ID:'Indonesia',TW:'Taiwán',CIS:'Comunidad de Estados Independientes',LATAM:'Latinoamérica (LATAM)',SEA:'Sudeste Asiático',MENA:'Oriente Medio y Norte de África',GLOBAL:'Global'};
+ const names={BR:'Brasil',BRASIL:'Brasil',EU:'Europa',US:'Estados Unidos',USA:'Estados Unidos',NA:'Norte América',SA:'Sudamérica',ID:'Indonesia',TW:'Taiwán',CIS:'Comunidad de Estados Independientes',LATAM:'Latinoamérica',SEA:'Sudeste Asiático',MENA:'Oriente Medio y Norte de África',GLOBAL:'Global'};
  return names[key]||String(region||'Global');
 }
-function regionDescription(region){return String(region||'').toUpperCase()==='LATAM'?'Latinoamérica: México, Centroamérica, el Caribe y Sudamérica. Comprueba los países admitidos para esta oferta.':''}
+function regionDescription(region){return String(region||'').toUpperCase()==='LATAM'?'Latinoamérica: comprueba que tu cuenta pertenezca a la zona admitida por esta oferta.':''}
 function gameFamilyKey(g){
  return (gameFamilyName(g)||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 }
@@ -925,10 +930,10 @@ function catalog(isGift=false){
  const list=ITEMS.filter(g=>(isGift?g.category==='gift':s.filter==='todos'?g.category!=='gift':g.category===s.filter))
  .filter(g=>g.name.toLowerCase().includes(s.search.trim().toLowerCase())||(g.desc||'').toLowerCase().includes(s.search.trim().toLowerCase()));
  list.sort(s.sort==='price'?(a,b)=>minPrice(a)-minPrice(b):s.sort==='z'?(a,b)=>b.name.localeCompare(a.name):((a,b)=>a.name.localeCompare(b.name)));
- const visible=s.showFavs?list.filter(g=>s.favorites.includes(g.id)):list;
+ const visible=list;
  return `<div class="catalog-top"><div class="eyebrow">REFILLS SHOP / CATÁLOGO</div><h1 class="page-title">${isGift?'Gift Cards':'Recargas'}</h1><p class="page-lead">${isGift?'Tarjetas de regalo y códigos digitales':'Juegos, recargas móviles y servicios digitales'}</p>
  <div class="catalog-toolbar"><label class="searchbox">${I('search')}<input id="catalog-search" autocomplete="off" type="search" placeholder="Buscar juego o tarjeta..." value="${esc(s.search)}"></label><select id="sort-catalog" class="select" aria-label="Ordenar catálogo"><option value="name" ${s.sort==='name'?'selected':''}>A-Z</option><option value="price" ${s.sort==='price'?'selected':''}>Menor precio</option><option value="z" ${s.sort==='z'?'selected':''}>Z-A</option></select></div>
- <div class="chip-row">${(isGift?[['todos','Todas las tarjetas']]:[['todos','Todo'],['juegos','Juegos'],['movil','Móvil e internet']]).map(([id,l])=>`<button class="chip ${s.filter===id?'active':''}" data-action="filter" data-value="${id}">${l}</button>`).join('')}<button class="chip ${s.showFavs?'active':''}" data-action="only-favs">${I('star','tiny')} Favoritos</button></div>
+ <div class="chip-row">${(isGift?[['todos','Todas las tarjetas']]:[['todos','Todo'],['juegos','Juegos'],['movil','Móvil e internet']]).map(([id,l])=>`<button class="chip ${s.filter===id?'active':''}" data-action="filter" data-value="${id}">${l}</button>`).join('')}</div>
  <div class="section-head" style="margin-top:0"><h2>${visible.length} productos disponibles</h2></div><div id="catalog-results">${visible.length?`<div class="catalog-grid">${catalogueFamilyCards(visible)}</div>`:`<div class="empty">${I('search')}<h3>${ITEMS.length?'No hay resultados':'Próximamente nuevas recargas'}</h3><p>${ITEMS.length?'Prueba con otro nombre o cambia los filtros.':'Estamos preparando el catálogo. Los productos aparecerán cuando el administrador los publique.'}</p><button class="btn secondary" data-action="reset-filters">Mostrar todos</button></div>`}</div></div>`;
 }
 
@@ -986,7 +991,7 @@ function savedPlayerAccounts(){
 }
 function savedPlayerPicker(g){
  const rows=savedPlayerAccounts().filter(x=>x.gameId===g.id&&x.region===String(s.regionChoice||'Global'));
- return rows.length?'<div class="rs-saved-player-picker"><label for="rs-saved-player">Mis cuentas guardadas</label><div class="rs-saved-player-actions"><select id="rs-saved-player" class="field"><option value="">Elegir cuenta…</option>'+rows.map(x=>'<option value="'+esc(x.player)+'">'+esc((x.name?x.name+' · ':'')+x.player)+'</option>').join('')+'</select><button class="btn ghost small" data-action="remove-player" type="button">Quitar ID</button></div><small>Guardadas en este dispositivo.</small></div>':'';
+ return '<div class="rs-saved-player-picker"><strong>Mis cuentas de '+esc(g.name)+'</strong>'+(rows.length?'<div class="rs-saved-player-list">'+rows.map(x=>'<button type="button" class="rs-saved-player-item" data-action="use-player" data-player="'+esc(x.player)+'"><span><b>'+esc(x.name||'Cuenta guardada')+'</b><small>ID '+esc(x.player)+'</small></span><span>Usar</span></button>').join('')+'</div><small>Guardadas en este dispositivo.</small>':'<p class="helper">Cuando se confirme un ID podrás guardarlo aquí para comprar de nuevo.</p>')+'</div>';
 }
 function rsPendingDuplicate(gameId,offerId,player){
  return (s.orders||[]).find(x=>x.gameId===gameId&&x.offerId===offerId&&String(x.player||'').trim()===String(player||'').trim()&&x.paymentStatus!=='refunded'&&['pending','processing','uploading'].includes(String(x.status||'').toLowerCase()));
@@ -995,7 +1000,7 @@ function playerVerificationCard(offer){
  const check=s.playerCheck;
  if(!check||check.offerId!==offer?.id||check.player!==s.player)return '';
  const valid=check.status==='valid',invalid=check.status==='invalid';
- return '<div class="rs-player-card '+(valid?'valid':invalid?'invalid':'unknown')+'" role="status"><span class="rs-player-card-icon">'+I(valid?'check':invalid?'close':'info')+'</span><div class="rs-player-card-copy"><small>'+esc(valid?'CUENTA VERIFICADA':invalid?'REVISA EL ID':'CONSULTA NO DISPONIBLE')+'</small><strong>'+esc(valid?(check.name||'ID confirmado'):invalid?'No se encontró la cuenta':'No pudimos consultar el nombre')+'</strong><span>'+esc(valid?'ID '+s.player:check.message||'Inténtalo de nuevo.')+'</span></div>'+(valid?'<button type="button" class="btn secondary small" data-action="save-player">Guardar ID</button>':'<button type="button" class="btn secondary small" data-action="verify-player">Reintentar</button>')+'</div>';
+ return '<div class="rs-player-card '+(valid?'valid':invalid?'invalid':'unknown')+'" role="status"><span class="rs-player-card-icon">'+I(valid?'check':invalid?'close':'info')+'</span><div class="rs-player-card-copy"><small>'+esc(valid?'CUENTA VERIFICADA':invalid?'REVISA EL ID':'CONSULTA NO DISPONIBLE')+'</small><strong>'+esc(valid?(check.name||'ID confirmado'):invalid?'No se encontró la cuenta':'No pudimos consultar el nombre')+'</strong><span>'+esc(valid?'ID '+s.player:check.message||'Inténtalo de nuevo.')+'</span></div>'+(valid?'<button type="button" class="btn secondary small" data-action="save-player">Guardar ID</button>':'')+'</div>';
 }
 
 let rsPlayerVerifyDebounce=null;
@@ -1090,7 +1095,7 @@ function detail(){
  <div class="detail-head"><div class="detail-icon"><img src="${photo(g)}" alt="${esc(g.name)}"></div><div><h1>${esc(g.name)}</h1><p>${esc(g.region)} · ${esc(g.desc)}</p></div></div>
  ${rsPurchaseProgress(2)}
  <div class="detail-layout"><div>
- ${g.manualDls?rsDlsLinkFields():` <section class="card panel ${o.kind==='pin'?'rs-pin-no-player':''}"><h2><span class="stage">1</span>${o.kind==='pin'?'Entrega de código PIN':g.category==='gift'?'Datos del destinatario':g.category==='movil'?'Introduce tu dato de recarga':'Escribe tu ID de jugador'}</h2>${o.kind==='pin'?`<p class="rs-pin-intro">Este producto entrega un código digital y no necesita ID de jugador. Elige la oferta y continúa con el pago.</p>`:''}<div class="input-group"><input class="field" id="player-input" maxlength="80" autocomplete="off" value="${esc(s.player)}" placeholder="${g.category==='juegos'?'ID del jugador':g.category==='gift'?'Correo o ID destinatario':'Número o cuenta de destino'}"><button class="btn secondary" data-action="verify-player">${I('check','tiny')} Revisar ID</button></div><p class="helper">Escribe el ID una sola vez. Cuando la cuenta sea válida aparecerá el nombre del jugador.</p>${playerExtraFields(o)}${savedPlayerPicker(g)}${playerVerificationCard(o)}</section>`}
+ ${g.manualDls?rsDlsLinkFields():` <section class="card panel ${o.kind==='pin'?'rs-pin-no-player':''}"><h2><span class="stage">1</span>${o.kind==='pin'?'Entrega de código PIN':g.category==='gift'?'Datos del destinatario':g.category==='movil'?'Introduce tu dato de recarga':'Escribe tu ID de jugador'}</h2>${o.kind==='pin'?`<p class="rs-pin-intro">Este producto entrega un código digital y no necesita ID de jugador. Elige la oferta y continúa con el pago.</p>`:''}<div class="input-group"><input class="field" id="player-input" maxlength="80" autocomplete="off" value="${esc(s.player)}" placeholder="${g.category==='juegos'?'ID del jugador':g.category==='gift'?'Correo o ID destinatario':'Número o cuenta de destino'}"><button class="btn secondary vx-paste-btn" type="button" data-action="paste-player">${I('copy','tiny')} Pegar</button></div><p class="helper">El ID se verifica automáticamente al escribirlo.</p>${playerExtraFields(o)}${playerVerificationCard(o)}${savedPlayerPicker(g)}</section>`}
  <section class="card panel"><h2><span class="stage">2</span>Elige tu oferta</h2><div class="payment-selector"><div><strong>Método de pago</strong><small>Selecciona cómo quieres pagar.</small></div>${payPills()}</div>
  ${s.payment==='cash_usd'?'<p class="helper" style="padding:10px 12px;border:1px solid #315a88;border-radius:10px;margin:12px 0">USD efectivo: consulta todos los precios. Solo puedes comprar ofertas cuyo precio final sea de al menos 10 USD. El total se redondea de 1 en 1 USD (no de 5 en 5).</p>':''}
  <div class="rs-offer-tabs" role="group" aria-label="Categorías de ofertas">${OFFER_TABS.map(([id,title])=>{const count=g.offers.filter(o=>offerGroup(o)===id&&(!s.regionChoice||String(o.region||'Global')===s.regionChoice)).length;return `<button class="rs-offer-tab ${s.offerGroup===id?'active':''}" data-action="offer-group" data-value="${id}" type="button" aria-pressed="${s.offerGroup===id}">${title}<span>${count}</span></button>`}).join('')}</div><div class="offers-grid">${filteredOffers.length?filteredOffers.map(({offer,index:i})=>{const selected=s.selected===i,amount=displayPrice(offer),belowMinimum=s.payment==='cash_usd'&&!cashUsdEligible(offer);return `<button type="button" class="offer-row ${selected?'active':''}" data-action="select-offer" data-index="${i}" aria-pressed="${selected}">
@@ -1098,10 +1103,7 @@ function detail(){
  <span class="offer-info"><strong>${esc(offer.title)}</strong><small>${esc(offer.bonus||g.region||'Recarga digital')}</small><small class="offer-game-name">${esc(g.name)}</small></span>
  <span class="offer-payment"><small>${I(PAYMENT_METHODS[s.payment].icon,'tiny')} ${esc(paymentName())}</small><strong>${amount}</strong>${belowMinimum?'<small style="color:#ffbf78">No alcanza el mínimo</small>':''}</span>
  </button>`}).join(''):`<div class="rs-empty-offers">No hay ofertas de esta categoría para este juego.</div>`}</div></section></div>
- <aside class="card summary-panel"><h2>Resumen de compra</h2><div class="summary-product"><img src="${photo(g)}" alt=""><strong>${esc(g.name)}<div class="muted" style="margin-top:5px;font-weight:500">${esc(o.title)}</div></strong></div><div class="summary-list"><div class="summary-row"><span>Destino</span><strong>${esc(g.manualDls?'Solicitud de Google Play':s.player||'Por indicar')}</strong></div><div class="summary-row"><span>Pago</span><strong>${esc(paymentName())}</strong></div><div class="summary-row"><span>Precio</span><strong>${selectedPrice}</strong></div></div><div class="divider"></div><div class="summary-row"><span>Total</span><strong class="summary-total">${selectedPrice}</strong></div>
- ${!methodAvailable?`<p class="helper">${g.manualDls?'Para DLS elige saldo móvil, Transfermóvil o MiTransfer.':cashMinimum?(cashUsdRateCents()<=0?'La tasa USD efectivo todavía no está configurada.':'Elige una oferta con precio final de al menos 10 USD.'):s.payment==='balance'?(resellerHasPlan()?'Esta oferta aún no tiene un precio válido para pagar con saldo.':'Activa uno de los tres planes de revendedor para usar el saldo de la web.'):'Este método todavía no está habilitado.'}</p>`:''}
- <button class="btn primary full" style="margin-top:17px" data-action="checkout" ${!methodAvailable?'disabled':''}>${I('credit','tiny')} Continuar con el pago</button>
-</aside></div>`;
+ <div class="rs-detail-submit">${!methodAvailable?'<p class="helper">Este método no está disponible para esta oferta. Elige otro método de pago.</p>':''}<button class="btn primary" data-action="checkout" ${!methodAvailable?'disabled':''}>${I('credit','tiny')} Pagar ${selectedPrice}</button></div></div>`;
 }
 function rsReceiptMarkup(o,ref){
  if(!o)return '<div class="card panel"><h2>Consultando pedido</h2><button class="btn secondary full" data-action="refresh-orders">Actualizar estado</button></div>';
@@ -1179,8 +1181,8 @@ function profile(){
  const walletBlock=plan?'<section class="rs-account-wallet"><div><small>MONEDERO · '+esc(s.reseller.plan)+'</small><strong>'+Number(wallet.USDT||0).toFixed(2)+' <em>USDT</em></strong><span>Saldo disponible</span></div><div class="rs-account-wallet-actions"><button class="btn primary" data-action="home-wallet-deposit">'+I('plus','tiny')+' Depositar</button><button class="btn secondary" data-action="home-wallet-movements">'+I('file','tiny')+' Movimientos</button></div></section>':section('Cuenta mayorista',row('wallet','Planes de revendedores','Accede a precios mayoristas y wallet','data-action="nav" data-page="revendedores"'));
  let body='';
  if(active==='activity'){
- const recent=orders.slice(0,3),fav=s.favorites.map(itemBy).filter(Boolean);
- body=section('Mis compras',row('file','Historial de pedidos','Consulta estados, códigos y comprobantes','data-action="nav" data-page="pedidos"')+(recent.length?'<div class="rs-account-recent">'+recent.map(o=>{const st=clientOrderStatus(o.status);return '<button type="button" class="rs-account-order" data-action="order-details" data-ref="'+esc(o.ref)+'"><span><strong>'+esc(o.gameName||'Pedido')+'</strong><small>'+esc(o.offer||o.ref||'')+'</small></span><span><b>'+esc(o.totalText||'')+'</b><small class="order-status-v4 '+st.key+'">'+esc(st.label)+'</small></span></button>'}).join('')+'</div>':'<p class="rs-account-empty">Todavía no hay pedidos recientes.</p>'))+walletBlock+section('Mis favoritos',fav.length?'<div class="rs-account-favorites">'+fav.map(minitile).join('')+'</div>':row('star','Explorar juegos','Encuentra tus recargas favoritas','data-action="nav" data-page="recargas"'));
+ const recent=orders.slice(0,3);
+ body=section('Mis compras',row('file','Historial de pedidos','Consulta estados, códigos y comprobantes','data-action="nav" data-page="pedidos"')+(recent.length?'<div class="rs-account-recent">'+recent.map(o=>{const st=clientOrderStatus(o.status);return '<button type="button" class="rs-account-order" data-action="order-details" data-ref="'+esc(o.ref)+'"><span><strong>'+esc(o.gameName||'Pedido')+'</strong><small>'+esc(o.offer||o.ref||'')+'</small></span><span><b>'+esc(o.totalText||'')+'</b><small class="order-status-v4 '+st.key+'">'+esc(st.label)+'</small></span></button>'}).join('')+'</div>':'<p class="rs-account-empty">Todavía no hay pedidos recientes.</p>'))+walletBlock;
  }
  if(active==='benefits'){
  body=section('Programa de beneficios',row('star','Referidos y puntos','Consulta tus puntos y comparte tu código','data-action="open-rewards"')+row('gift','Promociones y novedades','Cupones de bienvenida y ofertas relámpago','data-action="open-promos"')+row('spark','Ranking semanal','Consulta los clientes destacados','data-action="nav" data-page="inicio"'))+section('Mis cupones',(coupons.length?coupons.map(c=>'<div class="rs-account-coupon"><span><strong>−'+esc(c.percent)+'%</strong><small>Vence '+esc(formatShopDateTime(c.expiresAt))+'</small><code>'+esc(c.code)+'</code></span><button class="btn secondary small" data-action="copy-reward" data-code="'+esc(c.code)+'">Copiar</button></div>').join(''):'<p class="rs-account-empty">'+(s.rewardsLoaded?'No tienes cupones personales disponibles.':'No se han consultado tus cupones todavía.')+'</p>')+'<button type="button" class="rs-account-refresh" data-action="refresh-rewards">Actualizar cupones</button>');
@@ -1188,10 +1190,10 @@ function profile(){
  if(active==='settings'){
  body=section('Datos de mi cuenta','<div class="rs-account-data"><span>Nombre</span><strong>'+esc(name)+'</strong></div><div class="rs-account-data"><span>Teléfono</span><strong>'+esc(phone)+'</strong></div><div class="rs-account-data"><span>Tipo de cuenta</span><strong>'+esc(role)+'</strong></div>')+section('Preferencias',row('bell','Notificaciones y sonidos','Personaliza los avisos de la tienda','data-action="modal" data-modal="alerts"')+row('settings','Rendimiento','Comprueba la fluidez de la web','data-action="rs-test-fps"'))+(s.role==='admin'?section('Administración','<a class="rs-account-link" href="/REFILLSHOP/admin/"><span class="rs-account-icon">'+I('shield')+'</span><span class="rs-account-link-copy"><strong>Administración</strong><small>Centro de control privado</small></span>'+I('arrow','tiny')+'</a>'):'')+'<button class="rs-account-logout" data-action="auth-logout">Cerrar sesión</button>';
  }
- return '<div class="rs-account-v64"><section class="rs-account-hero"><div class="rs-account-hero-top"><span>MI CUENTA</span><button type="button" aria-label="Configuración de cuenta" class="rs-account-gear" data-action="profile-tab" data-value="settings">'+I('settings')+'</button></div><div class="rs-account-identity"><div class="rs-account-avatar">'+esc(initial)+'</div><div><span class="rs-account-role">'+esc(role)+(plan?' · '+esc(s.reseller.plan):'')+'</span><h1>'+esc(name)+'</h1><small>'+esc(phone)+'</small></div></div><div class="rs-account-stats"><button data-action="nav" data-page="pedidos"><strong>'+done+'</strong><small>Entregadas</small></button><button data-action="nav" data-page="pedidos"><strong>'+pending+'</strong><small>En curso</small></button><button data-action="profile-tab" data-value="benefits"><strong>'+coupons.length+'</strong><small>Cupones</small></button></div></section><div class="rs-account-quick"><button data-action="open-rewards">'+I('star')+'<span>Mis puntos</span></button><button data-action="open-promos">'+I('gift')+'<span>Ofertas</span></button><button data-action="open-tickets">'+I('headset')+'<span>Soporte</span></button></div><nav class="rs-account-tabs" aria-label="Secciones de perfil">'+[['activity','Actividad'],['benefits','Beneficios'],['settings','Ajustes']].map(([id,label])=>'<button type="button" data-action="profile-tab" data-value="'+id+'" class="'+(active===id?'active':'')+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav><div class="rs-account-body">'+body+'</div>'+rsSocialChannels()+'<p class="rs-account-foot">REFILLS SHOP · TU CUENTA DIGITAL</p></div>';
+ return '<div class="rs-account-v64"><section class="rs-account-hero"><div class="rs-account-hero-top"><span>MI CUENTA</span><button type="button" aria-label="Configuración de cuenta" class="rs-account-gear" data-action="profile-tab" data-value="settings">'+I('settings')+'</button></div><div class="rs-account-identity"><label class="rs-avatar-edit" title="Cambiar foto de perfil"><span class="rs-account-avatar">'+(s.profile?.avatarUrl?'<img src="'+esc(s.profile.avatarUrl)+'" alt="Tu foto de perfil">':esc(initial))+'</span><input id="rs-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden><small>Editar foto</small></label><div><span class="rs-account-role">'+esc(role)+(plan?' · '+esc(s.reseller.plan):'')+'</span><h1>'+esc(name)+'</h1><small>'+esc(phone)+'</small></div></div><div class="rs-account-stats"><button data-action="nav" data-page="pedidos"><strong>'+done+'</strong><small>Entregadas</small></button><button data-action="nav" data-page="pedidos"><strong>'+pending+'</strong><small>En curso</small></button><button data-action="profile-tab" data-value="benefits"><strong>'+coupons.length+'</strong><small>Cupones</small></button></div></section><div class="rs-account-quick"><button data-action="open-rewards">'+I('star')+'<span>Mis puntos</span></button><button data-action="open-promos">'+I('gift')+'<span>Ofertas</span></button><button data-action="open-tickets">'+I('headset')+'<span>Soporte</span></button></div><nav class="rs-account-tabs" aria-label="Secciones de perfil">'+[['activity','Actividad'],['benefits','Beneficios'],['settings','Ajustes']].map(([id,label])=>'<button type="button" data-action="profile-tab" data-value="'+id+'" class="'+(active===id?'active':'')+'" '+(active===id?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav><div class="rs-account-body">'+body+'</div>'+rsSocialChannels()+'<p class="rs-account-foot">REFILLS SHOP · TU CUENTA DIGITAL</p></div>';
 }
 async function rsEngage(action,button){
- if(!s.user){toast('Inicia sesión para continuar.');return}
+ if(!s.user&&action!=='open-promos'){toast('Inicia sesión para continuar.');return}
  const uid=s.user.id;
  if(button)button.disabled=true;
  try{
@@ -1433,7 +1435,7 @@ case 'checkout':
   }
   const settings=s.resellerPortal?.paymentInstructions||{};
   const activationRequired=!!s.resellerPortal?.membership?.activationRequired;
-  const smRate=Number(s.resellerPortal?.rates?.buySmPerUsdt||0),cupRate=Number(s.resellerPortal?.rates?.cupPerSm||0);
+  const smRate=Number(s.resellerPortal?.rates?.buySmPerUsdt||0)*1.03,cupRate=Number(s.resellerPortal?.rates?.cupPerSm||0);
   let currency=['USDT','CUP','SM'].includes(s.resellerDepositCurrency)?s.resellerDepositCurrency:'USDT';
   const method=s.resellerDepositMethod||'USDT';
   const options={
@@ -1515,8 +1517,11 @@ case 'checkout':
  case 'help':
   html=modalTitle('¿Cómo funciona?','Compra en tres pasos')+`<div class="setting"><span class="set-icon">${I('search')}</span><span class="set-copy"><strong>1. Busca tu juego</strong><small>Explora el catálogo y selecciona tu recarga.</small></span></div><div class="setting"><span class="set-icon">${I('diamond')}</span><span class="set-copy"><strong>2. Escribe el ID y elige el paquete</strong><small>Indica el destinatario y el método de pago.</small></span></div><div class="setting"><span class="set-icon">${I('check')}</span><span class="set-copy"><strong>3. Confirma tu pedido</strong><small>Consulta su estado desde el apartado Pedidos.</small></span></div><button class="btn primary full" data-action="modal-nav" data-page="recargas">Ir al catálogo</button>`;break;
  case 'news':{
-   const promos=s.promoData,drops=(s.changes||[]).filter(e=>e.kind==='price_down');
-   html=modalTitle('Ofertas y novedades','Promociones vigentes y bajadas de precio')+'<div class="rs-checkout-simple"><h3>Cupones disponibles</h3>'+(promos===null?'<p>Cargando promociones…</p>':!Array.isArray(promos)?'<button class="btn secondary full" data-action="open-promos">Consultar promociones</button>':promos.length?promos.map(p=>'<section class="card panel"><h3>'+esc(p.percent)+'% de descuento · '+(p.first_purchase_only?'Primera compra':'Oferta relámpago')+'</h3><small>Vence '+esc(formatShopDateTime(p.expires_at))+'</small><div class="summary-row"><code>'+esc(p.code)+'</code><button class="btn secondary small" data-action="copy-reward" data-code="'+esc(p.code)+'">Copiar</button></div></section>').join(''):'<p class="helper">No hay promociones aplicables en este momento.</p>')+'<h3>Bajadas de precio · últimas 24 h</h3>'+(drops.length?drops.map(e=>'<section class="card panel"><h3>'+esc(e.title)+'</h3><p>'+esc(e.detail)+'</p><small>'+esc(formatShopDateTime(e.createdAt))+'</small></section>').join(''):'<p class="helper">No hay bajadas registradas en las novedades recientes.</p>')+'<button class="btn primary full" data-action="modal-nav" data-page="recargas">Explorar catálogo</button></div>';break;
+   const promos=s.promoData,events=(s.changes||[]).filter(e=>e.kind==='announcement'||e.kind==='price_down');
+   html=modalTitle('Ofertas y novedades','Avisos y descuentos de Refills Shop')+'<div class="rs-news-list">'+
+    (events.length?events.map(e=>'<article class="rs-news-item"><small>'+esc(e.kind==='announcement'?'AVISO DE LA TIENDA':'PRECIO ACTUALIZADO')+' · '+esc(formatShopDateTime(e.createdAt))+'</small><strong>'+esc(e.title)+'</strong><p>'+esc(e.detail)+'</p></article>').join(''):'<p class="helper">No hay avisos nuevos.</p>')+
+    '<h3>Promociones disponibles</h3>'+(promos===null?'<p class="helper">Consultando descuentos…</p>':!Array.isArray(promos)?'<button class="btn secondary full" data-action="open-promos">Reintentar</button>':promos.length?promos.map(p=>'<article class="rs-news-item"><strong>'+esc(p.percent)+'% de descuento</strong><small>Hasta '+esc(formatShopDateTime(p.expires_at))+'</small><div class="summary-row"><code>'+esc(p.code)+'</code><button class="btn secondary small" data-action="copy-reward" data-code="'+esc(p.code)+'">Copiar</button></div></article>').join(''):'<p class="helper">No hay cupones vigentes.</p>')+
+    '<button class="btn primary full" data-action="modal-nav" data-page="recargas">Explorar recargas</button></div>';break;
   }
  case 'review-order':{
   const o=s.orders.find(x=>x.id===s.reviewOrderId);
@@ -1708,9 +1713,22 @@ document.addEventListener('change',e=>{
   const target=document.querySelector('#modal-root .payment-instructions p');if(target)target.textContent=message;
  }
 });
-document.addEventListener('input',e=>{if(e.target?.id==='wallet-amount'){const el=document.getElementById('wallet-deposit-preview');const est=document.getElementById('wallet-usdt-estimate');const curr=s.resellerDepositCurrency||'USDT';const v=Number(e.target.value);const sm=Number(s.resellerPortal?.rates?.buySmPerUsdt||0),cup=Number(s.resellerPortal?.rates?.cupPerSm||0);const usdt=curr==='USDT'?v:curr==='SM'?v/sm:v/(sm*cup);if(el)el.innerHTML=(Number.isFinite(v)&&v>0?v.toLocaleString('es-ES',{minimumFractionDigits:curr==='USDT'?2:0,maximumFractionDigits:curr==='USDT'?2:0}):'0.00')+' <small>'+curr+'</small>';if(est)est.textContent='Saldo estimado: '+(Number.isFinite(usdt)&&usdt>0?usdt.toFixed(2):'0.00')+' USDT';}
+document.addEventListener('input',e=>{if(e.target?.id==='wallet-amount'){const el=document.getElementById('wallet-deposit-preview');const est=document.getElementById('wallet-usdt-estimate');const curr=s.resellerDepositCurrency||'USDT';const v=Number(e.target.value);const sm=Number(s.resellerPortal?.rates?.buySmPerUsdt||0)*1.03,cup=Number(s.resellerPortal?.rates?.cupPerSm||0);const usdt=curr==='USDT'?v:curr==='SM'?v/sm:v/(sm*cup);if(el)el.innerHTML=(Number.isFinite(v)&&v>0?v.toLocaleString('es-ES',{minimumFractionDigits:curr==='USDT'?2:0,maximumFractionDigits:curr==='USDT'?2:0}):'0.00')+' <small>'+curr+'</small>';if(est)est.textContent='Saldo estimado: '+(Number.isFinite(usdt)&&usdt>0?usdt.toFixed(2):'0.00')+' USDT';}
 if(e.target.id==='catalog-search'){s.search=e.target.value;refreshCatalog()}if(e.target.id==='player-input'){s.player=e.target.value;s.playerCheck=null;queuePlayerVerification()}if(e.target.matches('.rs-target-field')){const offer=itemBy(s.detailId)?.offers?.[s.selected];if(offer){s.playerTargets[offer.id]||={};s.playerTargets[offer.id][e.target.dataset.targetKey]=e.target.value;s.playerCheck=null;queuePlayerVerification()}}});
-document.addEventListener('change',e=>{if(e.target.id==='sort-catalog'){s.sort=e.target.value;refreshCatalog()}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='rs-avatar-file'&&e.target.files?.[0]){
+  const file=e.target.files[0],uid=s.user?.id;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>1572864){toast('Elige una foto JPG, PNG o WebP de menos de 1,5 MB.');return}
+  void (async()=>{try{
+   const session=await validAuthSession();
+   const response=await rsTimedFetch(RS_SUPABASE_URL+'/functions/v1/rs10-api/profile/avatar',{method:'POST',headers:{apikey:RS_SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':file.type},body:file},30000);
+   const data=await response.json();if(!response.ok)throw Error(data.error||'No se pudo guardar la foto.');
+   if(s.user?.id===uid){s.profile={...s.profile,avatarUrl:data.avatarUrl};render();void loadRecentTopups(true)}
+   toast('Foto actualizada. Se mostrará en el ranking si entras en el Top 3.');
+  }catch(error){toast(error.message||'No se pudo subir la foto.')}})();return;
+ }
+ if(e.target.id==='sort-catalog'){s.sort=e.target.value;refreshCatalog()}
+});
 document.addEventListener('keydown',e=>{if(e.target?.id==='rs-support-message'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.querySelector('.rs-support-modal [data-action="support-send"]')?.click();return}if(e.key==='Escape'&&s.modal){s.modal=null;modal()}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('brand')){e.preventDefault();navigate('inicio')}if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('product-clickable')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{rsUnlockNoticeSound();let b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='backdrop'&&e.target!==b)return;e.preventDefault();switch(action){
 case 'auth-mode':s.authMode=b.dataset.mode==='register'?'register':'login';s.authError='';render();break;
@@ -1737,7 +1755,9 @@ case 'preview-back':if(s.previewRegion){s.previewRegion='';render(true);s.modal=
 case 'reseller-deposit-submit':void submitResellerDeposit();break;
 
 case 'nav':navigate(b.dataset.page);break;case 'modal-nav':navigate(b.dataset.page);break;
-case 'home-wallet-deposit':if(resellerHasPlan())openDepositCheckout();else{s.modal='wallet';modal()}break;
+case 'home-wallet-deposit':if(!s.resellerPortal){void loadResellerPortal(true,false).then(portal=>{if(portal)openDepositCheckout()}).catch(error=>toast(error.message||'No se pudo preparar el depósito.'));}else openDepositCheckout();break;
+case 'paste-player':{const input=document.getElementById('player-input');if(!input)break;void navigator.clipboard?.readText().then(value=>{if(value){input.value=value.trim();input.dispatchEvent(new Event('input',{bubbles:true}));toast('ID pegado.')}}).catch(()=>toast('Mantén pulsado el campo y elige Pegar.'));break;}
+case 'use-player':{const input=document.getElementById('player-input');if(input){input.value=b.dataset.player||'';input.dispatchEvent(new Event('input',{bubbles:true}));toast('Cuenta seleccionada.');}break;}
 case 'install-refills':requestRefillsInstallation();break;case 'install-pwa':void rsInstallPwa();break;case 'enable-native-notices':try{window.RefillsAndroid?.enable();}catch{}break;case 'check-install-app':void checkRefillsInstall();break;case 'home-wallet-movements':s.modal='reseller-ledger';modal();break;
 case 'wallet-select-currency':{s.resellerDepositMethod=b.dataset.currency;s.resellerDepositCurrency=b.dataset.currency==='SM'?'SM':b.dataset.currency==='USDT'?'USDT':'CUP';s.resellerDepositStage='details';modal();break;}
 case 'wallet-change-currency':{s.resellerDepositStage='methods';modal();break;}
@@ -1862,7 +1882,7 @@ function resellerPage(){
  if(tab==='summary')content='<div class="rs-pro-overview"><section class="rs-pro-panel"><div class="rs-pro-panel-title"><h2>Mi suscripción</h2><span class="rs-pro-status">'+esc(active?'Activa':'Pendiente')+'</span></div><strong class="rs-pro-current">'+esc(name)+'</strong><p>'+esc(planDate)+'</p><button class="btn secondary full" data-action="rs-pro-tab" data-value="plans">Ver planes y precios</button></section><section class="rs-pro-panel"><div class="rs-pro-panel-title"><h2>Actividad reciente</h2><button class="text-link" data-action="rs-pro-tab" data-value="activity">Ver todo</button></div>'+(depositRows||empty('Todavía no tienes depósitos.'))+'</section></div>';
  if(tab==='plans'){
   const q=p.qualification||{},spent=Number(q.spentUsdt||0),largest=Number(q.largestDepositUsdt||0);
-  content='<section class="rs-pro-panel rs-pro-plan-intro"><h2>Niveles por actividad</h2><p>Se activan automáticamente al completar compras durante el último mes o confirmar un depósito individual. No hay cuota de suscripción.</p><small>Compras completadas: '+spent.toFixed(2)+' USDT · Mayor depósito verificado: '+largest.toFixed(2)+' USDT</small></section><div class="rs-pro-plans">'+plans.map(t=>{const free=t.tier==='free',current=active&&t.tier===tier,label=free?'Level 1 · Gratis':t.tier==='level2'?'Level 2':'Level 3',spend=t.tier==='level3'?100:35,deposit=t.tier==='level3'?90:30;return '<article class="rs-pro-panel rs-pro-plan '+(current?'is-current':'')+'"><div class="rs-pro-panel-title"><span class="rs-pro-plan-label">'+esc(label)+'</span>'+(current?'<span class="rs-pro-status">Tu nivel</span>':'')+'</div><h3>+'+Number(t.markupPercent||7)+'% sobre el precio base</h3><p>'+(free?'Nivel base sin vencimiento':'Gasta '+spend+' USDT en un mes o deposita '+deposit+' USDT de una vez. Vigencia: un mes.')+'</p>'+(free?'<small>Se activa tras el primer depósito mínimo de 5 USDT equivalentes.</small>':'<small>Progreso de compras: '+Math.min(spend,spent).toFixed(2)+' / '+spend+' USDT · Depósito mayor: '+Math.min(deposit,largest).toFixed(2)+' / '+deposit+' USDT</small>')+'<div class="rs-pro-plan-benefits"><span>Catálogo mayorista</span><span>Compras con wallet</span><span>Precios actualizados</span></div>'+(!current?'<button class="btn secondary full" data-action="home-wallet-deposit">Depositar en wallet</button>':'')+'<button class="btn ghost full" data-action="reseller-preview" data-tier="'+esc(t.tier)+'">'+I('eye','tiny')+' Ver precios</button></article>'}).join('')+'</div>';
+  content='<section class="rs-pro-panel rs-pro-plan-intro"><h2>Niveles por actividad</h2><p>Se activan automáticamente al completar compras durante el último mes o confirmar un depósito individual. No hay cuota de suscripción.</p><small>Compras completadas: '+spent.toFixed(2)+' USDT · Mayor depósito verificado: '+largest.toFixed(2)+' USDT</small></section><div class="rs-pro-plans">'+plans.map(t=>{const free=t.tier==='free',current=active&&t.tier===tier,label=free?'Level 1 · Gratis':t.tier==='level2'?'Level 2':'Level 3',spend=t.tier==='level3'?100:35,deposit=t.tier==='level3'?90:30;return '<article class="rs-pro-panel rs-pro-plan '+(current?'is-current':'')+'"><div class="rs-pro-panel-title"><span class="rs-pro-plan-label">'+esc(label)+'</span>'+(current?'<span class="rs-pro-status">Tu nivel</span>':'')+'</div><h3>'+esc(label)+'</h3><p>'+(free?'Nivel base sin vencimiento':'Gasta '+spend+' USDT en un mes o deposita '+deposit+' USDT de una vez. Vigencia: un mes.')+'</p>'+(free?'<small>Se activa tras el primer depósito mínimo de 5 USDT equivalentes.</small>':'<small>Progreso de compras: '+Math.min(spend,spent).toFixed(2)+' / '+spend+' USDT · Depósito mayor: '+Math.min(deposit,largest).toFixed(2)+' / '+deposit+' USDT</small>')+'<div class="rs-pro-plan-benefits"><span>Catálogo mayorista</span><span>Compras con wallet</span><span>Precios actualizados</span></div>'+(!current?'<button class="btn secondary full" data-action="home-wallet-deposit">Depositar en wallet</button>':'')+'<button class="btn ghost full" data-action="reseller-preview" data-tier="'+esc(t.tier)+'">'+I('eye','tiny')+' Ver precios</button></article>'}).join('')+'</div>';
  }
  if(tab==='activity')content='<div class="rs-pro-overview"><section class="rs-pro-panel"><div class="rs-pro-panel-title"><h2>Depósitos recientes</h2></div>'+(depositRows||empty('Todavía no hay depósitos.'))+'</section><section class="rs-pro-panel"><div class="rs-pro-panel-title"><h2>Compras recientes</h2></div>'+(orderRows||empty('Todavía no hay compras mayoristas.'))+'</section></div><button class="btn secondary full" data-action="home-wallet-movements">Ver historial completo</button>';
  return '<div class="rs-pro-next"><header class="rs-pro-head"><div><small>REFILLS PRO</small><h1>Revendedores</h1><p>Tu negocio, en un solo lugar.</p></div><button class="rs-pro-refresh" data-action="reseller-refresh" aria-label="Actualizar cuenta">&#8635;</button></header><section class="rs-pro-wallet"><div class="rs-pro-wallet-top"><span>WALLET MAYORISTA</span><span class="rs-pro-wallet-tag">'+esc(name)+'</span></div><div class="rs-pro-amount">'+Number(w.USDT||0).toFixed(2)+' <small>USDT</small></div><p>Saldo disponible</p><div class="rs-pro-alt"><span>CUP <b>'+fmtMoney(w.CUP||0)+'</b></span><span>SM <b>'+fmtMoney(w.SM||0)+'</b></span></div><div class="rs-pro-wallet-buttons"><button class="btn primary" data-action="home-wallet-deposit">'+I('plus','tiny')+' Depositar</button><button class="btn secondary" data-action="home-wallet-movements">'+I('file','tiny')+' Movimientos</button></div></section>'+(!active?'<div class="rs-pro-activation"><strong>Activa el plan Gratis</strong><p>Normalmente requiere un depósito de 5 USDT equivalentes. El dinero se acredita a tu wallet al aprobarse.</p></div>':'')+'<div class="rs-pro-shortcuts">'+quick('game','Catálogo','data-action="nav" data-page="recargas"')+quick('star','Planes','data-action="rs-pro-tab" data-value="plans"')+quick('file','Compras','data-action="rs-pro-tab" data-value="activity"')+quick('headset','Soporte','data-action="open-tickets"')+'</div><nav class="rs-pro-tabs" aria-label="Panel de revendedor">'+[['summary','Resumen'],['plans','Planes'],['activity','Actividad']].map(([id,label])=>'<button data-action="rs-pro-tab" data-value="'+id+'" class="'+(id===tab?'active':'')+'" '+(id===tab?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav><div class="rs-pro-body">'+content+'</div></div>';
@@ -2090,7 +2110,7 @@ async function loadCustomerOrders(){
    s.orderServerClock={server:Date.parse(result.serverNow),mono:performance.now()};s.orders=items;
    rsTrackOrders(items);
    headerNav();
-   if((s.page==='pedidos'||s.page==='perfil')&&(!s.modal||s.modal==='order')&&(JSON.stringify(items)!==oldOrdersJson||dlsChanged)){
+   if((s.page==='pedidos'||s.page==='perfil'||s.page==='inicio')&&(!s.modal||s.modal==='order')&&(JSON.stringify(items)!==oldOrdersJson||dlsChanged)){
     const y=window.scrollY;render();window.scrollTo(0,y);
     if(s.modal==='order')modal();
    }
@@ -2164,9 +2184,10 @@ function rsUpdateCycle(force=false){
  if(s.user){
   if(s.role==='admin')due('presence',60000,()=>rsAdminStorefrontPresence());
   due('orders',s.modal==='order'||s.page==='pedidos'?8000:15000,()=>loadCustomerOrders());
-  due('changes',90000,()=>loadPublicChanges(true));
+  due('changes',20000,()=>loadPublicChanges(true));
   if(s.member)due('reseller',110000,()=>rsPollResellerEvents());
  }
+ if(!s.user)due('changes',20000,()=>loadPublicChanges(true));
  if(['inicio','recargas','gift'].includes(s.page)&&!s.modal){
   due('catalog',30000,()=>loadLiveCatalog(true));
  }

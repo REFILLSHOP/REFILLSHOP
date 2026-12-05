@@ -289,7 +289,7 @@ Deno.serve(async(req:Request)=>{
    if((paymentMethod==="USDT"&&currency!=="USDT")||(paymentMethod==="SM"&&currency!=="SM")||(["CARD","MITRANSFER"].includes(paymentMethod)&&currency!=="CUP"))return respond({error:"El método y la moneda no coinciden."},400,cors);
    if(currency!=="USDT"&&!Number.isInteger(amount))return respond({error:"Los importes en CUP y SM deben ser números enteros."},400,cors);
    const settings=await resellerSettings();
-   const smRate=Number(settings.buy_sm_per_usdt||0),cupRate=Number(settings.cup_per_sm||0);
+   const smRate=Number(settings.buy_sm_per_usdt||0)*1.03,cupRate=Number(settings.cup_per_sm||0);
    if(smRate<=0||cupRate<=0)return respond({error:"Las tasas de conversión de la wallet no están configuradas."},503,cors);
    const activationEquivalent=currency==="USDT"?amount:currency==="SM"?amount/smRate:amount/(smRate*cupRate);
    const creditedUsdt=Math.floor((activationEquivalent+1e-10)*100)/100;

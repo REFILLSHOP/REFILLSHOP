@@ -418,12 +418,17 @@ function vxBuyBar(){
     if(bar)bar.remove();
     return;
   }
-  if(bar)return;
   const g=itemBy(s.detailId);
   const o=g?.offers?.[s.selected];
   if(!g||!o)return;
   const amount=displayPrice(o);
   const title=String(o.title||g.name).slice(0,34);
+  if(bar){
+    bar.querySelector('.vx-buybar-info strong').textContent=title;
+    bar.querySelector('.vx-buybar-info span').textContent=amount+' · '+paymentName();
+    bar.querySelector('[data-vx-pay]').disabled=!!document.querySelector('[data-action="checkout"]')?.disabled;
+    return;
+  }
   const el=document.createElement('div');
   el.id='vx-buybar';
   el.className='vx-buybar';
@@ -432,9 +437,8 @@ function vxBuyBar(){
   el.addEventListener('click',e=>{
     if(!e.target.closest('[data-vx-pay]'))return;
     const btn=document.querySelector('[data-action="checkout"]');
-    if(!btn){vxToast('Revisa los datos de la recarga.');return}
-    btn.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});
-    setTimeout(()=>btn.click(),220);
+    if(!btn||btn.disabled){vxToast('Elige un método de pago disponible.');return}
+    btn.click();
     haptic(12);
   });
   document.body.appendChild(el);
