@@ -2145,7 +2145,7 @@ else if(location.hash.startsWith('#producto/')){const id=decodeURIComponent(loca
 else if(labels[location.hash.slice(1)])requestedPage=location.hash.slice(1);
 s.afterAuthPage=requestedPage==='login'?'inicio':requestedPage;
 s.user=null;s.role='guest';s.authSession=null;s.profile=null;s.member=false;s.resellerPortal=null;
-s.page=['inicio','recargas','gift'].includes(requestedPage)?requestedPage:'inicio';
+s.page=['inicio','recargas','gift','login'].includes(requestedPage)?requestedPage:'inicio';
 if(rsReadReferral())s.authMode='register';
 render();
 loadLiveCatalog();
@@ -2189,10 +2189,10 @@ window.addEventListener('online',()=>{void syncPaymentClock();rsUpdateCycle(true
    if(s.page==='revendedores'&&!s.resellerPortal)await loadResellerPortal(true,false);
    if(s.page==='admin'&&s.role!=='admin')s.page='inicio';
   }else{
-   s.user=null;s.profile=null;s.member=false;s.role='guest';s.page=['inicio','recargas','gift'].includes(requestedPage)?requestedPage:'inicio';
+   s.user=null;s.profile=null;s.member=false;s.role='guest';s.page=['inicio','recargas','gift','login'].includes(requestedPage)?requestedPage:'inicio';
   }
  }catch(error){
-  s.user=null;s.profile=null;s.member=false;s.role='guest';s.page=['inicio','recargas','gift'].includes(requestedPage)?requestedPage:'inicio';s.authError='No se pudo sincronizar tu cuenta. Revisa tu conexión e inténtalo otra vez.';
+  s.user=null;s.profile=null;s.member=false;s.role='guest';s.page=['inicio','recargas','gift','login'].includes(requestedPage)?requestedPage:'inicio';s.authError='No se pudo sincronizar tu cuenta. Revisa tu conexión e inténtalo otra vez.';
   console.warn('Refills Shop auth restore:',error?.message||error);
  }
  render(true);

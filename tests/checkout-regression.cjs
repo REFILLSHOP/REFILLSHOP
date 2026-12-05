@@ -58,3 +58,7 @@ test('international access and registration use the existing phone authenticatio
  assert.match(register,/<option value="\+52" selected>/);assert.doesNotMatch(register,/name="email"|VISTA PREVIA/);
  c.s.authMode='login';const login=c.authPage();assert.doesNotMatch(login,/name="fullName"/);assert.match(login,/name="rememberSession"/);assert.match(login,/auth-toggle-password/);
 });
+test('direct login link opens access for a guest after session restoration',()=>{
+ const checks=source.match(/\['inicio','recargas','gift','login'\]\.includes\(requestedPage\)/g)||[];
+ assert.equal(checks.length,3);
+});
