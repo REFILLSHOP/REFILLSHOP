@@ -57,6 +57,8 @@ test('wallet deposits show the effective customer exchange rate',()=>{
  assert.equal(c.walletDepositRateLabel('USDT',300,2),'1 USDT = 1 USDT');
  assert.equal(c.walletDepositRateLabel('SM',300,2),'1 USDT = 300 SM');
  assert.equal(c.walletDepositRateLabel('CUP',300,2),'1 USDT = 600 CUP');
+ assert.equal(c.walletDepositRateLabel('SM',329.2,2),'1 USDT ≈ 329 SM');
+ assert.equal(c.walletDepositRateLabel('CUP',164.6,2),'1 USDT ≈ 329 CUP');
  assert.equal(c.walletDepositRateLabel('CUP',0,0),'Tasa no disponible');
 });
 test('wallet card has both copy actions beside its payment data',()=>{
