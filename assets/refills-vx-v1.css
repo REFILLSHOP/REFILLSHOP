@@ -568,3 +568,82 @@ body[data-rs-page="detalle"] .rs-support-launch{
   .vx-qk-sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(100%,520px);border-radius:26px;border-bottom:1px solid rgba(96,164,255,.42);max-height:88dvh}
   @keyframes vxSheetUp{from{transform:translate(-50%,calc(-50% + 22px));opacity:.4}to{transform:translate(-50%,-50%);opacity:1}}
 }
+
+/* Perfil y pagos claros: superficies oscuras, bordes azules y lectura rápida. */
+.rs-profile-new{max-width:760px;gap:14px}
+.rs-profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#9bc6f6;font-size:11px;font-weight:800;letter-spacing:.12em;padding:2px 3px}
+.rs-profile-head button{width:40px;height:40px;display:grid;place-items:center;border:1px solid #315781;border-radius:12px;background:#0c2443;color:#d9efff}
+.rs-profile-card{padding:20px;border:1px solid #32649c;border-radius:22px;background:radial-gradient(ellipse at 95% 0%,#194d83 0%,transparent 58%),linear-gradient(145deg,#102d51,#071626 75%);box-shadow:0 14px 32px #01071270}
+.rs-profile-identity{display:flex;align-items:center;gap:17px;min-width:0}
+.rs-profile-photo{position:relative;display:block;flex:0 0 88px;width:88px;height:88px;cursor:pointer}
+.rs-profile-photo-image{display:grid;place-items:center;width:88px;height:88px;overflow:hidden;border:2px solid #68b4ff;border-radius:24px;background:linear-gradient(145deg,#238af0,#123367);color:#fff;font-size:28px;font-weight:850;box-shadow:0 8px 22px #020a1e70}
+.rs-profile-photo-image img,.rs-register-photo img{width:100%;height:100%;object-fit:cover}
+.rs-profile-camera{position:absolute;right:-5px;bottom:-4px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#318cff;border:2px solid #0a1a30;color:#fff}
+.rs-profile-camera .svg,.rs-profile-photo-hint .svg{width:16px;height:16px}
+.rs-profile-name{min-width:0;display:grid;gap:5px}
+.rs-profile-name small{font-size:10px;color:#7fc4ff;text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+.rs-profile-name h1{font-size:clamp(20px,5vw,30px);line-height:1.1;margin:0;overflow-wrap:anywhere}
+.rs-profile-name span{font-size:12px;color:#afc6df;overflow-wrap:anywhere}
+.rs-profile-photo-hint{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:17px 0 0;color:#9fd5ff;font-size:12px;font-weight:750;cursor:pointer}
+.rs-profile-photo-hint small{color:#89a8c7;font-size:10px;font-weight:500}
+.rs-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:18px;padding-top:15px;border-top:1px solid #335879}
+.rs-profile-stats button{display:grid;gap:3px;justify-items:center;border:0;border-right:1px solid #335879;background:none;color:#f1f8ff;padding:4px 2px;min-width:0}
+.rs-profile-stats button:last-child{border:0}
+.rs-profile-stats strong{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.rs-profile-stats span{font-size:11px;color:#a9c2dc}
+.rs-profile-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rs-profile-actions button{min-width:0;min-height:72px;display:grid;place-items:center;align-content:center;gap:7px;padding:9px 3px;border:1px solid #2d4f77;border-radius:15px;background:linear-gradient(155deg,#102b50,#0a1b33);color:#e8f4ff;font-size:11px;font-weight:750}
+.rs-profile-actions .svg{width:21px;height:21px;color:#6cbdff}
+.rs-profile-new .rs-account-tabs{border-radius:15px}
+.rs-profile-new .rs-account-panel,.rs-profile-new .rs-account-wallet{background:linear-gradient(145deg,#102747,#09192f);border-color:#2d5079;border-radius:16px}
+.rs-profile-new .rs-account-body{grid-template-columns:1fr}
+.rs-register-photo{display:grid;justify-items:center;gap:5px;padding:16px 12px;border:1px dashed #4c81b8;border-radius:16px;background:linear-gradient(145deg,#10294a,#091a31);color:#e9f5ff;cursor:pointer;text-align:center}
+.rs-register-photo>span{width:68px;height:68px;overflow:hidden;display:grid;place-items:center;border-radius:20px;border:1px solid #67b4ff;background:#193d6a;color:#8acbff}
+.rs-register-photo .svg{width:27px;height:27px}
+.rs-register-photo strong{font-size:13px}.rs-register-photo small{font-size:10px;color:#a4bad2}
+.rs-pay-flow,.rs-wallet-flow{gap:12px}
+.rs-pay-flow .rs-pay-order-card{display:grid;gap:0;padding:0;overflow:hidden;border:1px solid #31547c;border-radius:19px;background:linear-gradient(145deg,#102b50,#071728)}
+.rs-pay-order-item{display:flex;align-items:center;gap:12px;padding:15px;min-width:0}
+.rs-pay-order-item img{width:49px;height:49px;flex:0 0 49px;object-fit:cover;border-radius:12px}
+.rs-pay-order-item>span{display:grid;gap:3px;min-width:0}.rs-pay-order-item b{font-size:15px;color:#f3f8ff;overflow-wrap:anywhere}
+.rs-pay-order-item small{font-size:11px;color:#a8c2e0}
+.rs-pay-order-amount{display:grid;gap:3px;padding:13px 15px;border-top:1px solid #28466a;background:#081527}
+.rs-pay-order-amount>span{font-size:10px;color:#99b8db;font-weight:800;letter-spacing:.07em}
+.rs-pay-order-amount strong{font-size:clamp(24px,6vw,32px);color:#f2f9ff;line-height:1.2}
+.rs-pay-order-amount button{justify-self:start;margin-top:6px}
+.rs-pay-flow .rs-payment-deadline{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px 14px;background:#10223b}
+.rs-pay-flow .rs-payment-deadline strong{font-size:17px;white-space:nowrap}.rs-pay-flow .rs-payment-deadline small{display:none}
+.rs-pay-step{display:grid!important;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:11px!important;padding:16px!important;border:1px solid #2a4e7b!important;border-radius:18px!important;background:linear-gradient(145deg,#0e2443,#071626)!important}
+.rs-pay-step-number{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#348cfa;color:#fff;font-size:13px;font-weight:850;box-shadow:0 0 0 3px #2872c72e}
+.rs-pay-step-body{display:grid;gap:9px;min-width:0}.rs-pay-step-body>strong,.rs-pay-step-short strong{font-size:14px;color:#edf7ff}
+.rs-pay-step-body p,.rs-pay-step-short p{margin:0;color:#a8bfd9;font-size:12px;line-height:1.5}.rs-pay-step-body small{color:#9bb4d0;font-size:11px}
+.rs-pay-step .rs-pay-dest-value{min-width:0;padding:11px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #315b8b;border-radius:12px;background:#09192e}
+.rs-pay-step .rs-pay-dest-value>span{min-width:0;display:grid;gap:4px}.rs-pay-step .rs-pay-dest-value code{font-size:clamp(15px,5vw,22px);color:#a8d6ff;overflow-wrap:anywhere}
+.rs-pay-step .rs-pay-dest-value .btn{flex:none}
+.rs-pay-step .field{width:100%;min-width:0}
+.rs-pay-flow .rs-checkout-submit,.rs-wallet-flow .rs-checkout-submit{min-height:52px;border-radius:14px;font-size:15px}
+.rs-wallet-flow .rs-wallet-amount-field,.rs-wallet-flow .rs-wallet-evidence,.rs-wallet-flow .rs-pay-destination{position:relative;padding:16px;border:1px solid #2a4e7b;border-radius:18px;background:linear-gradient(145deg,#0e2443,#071626)}
+.rs-wallet-flow .rs-wallet-amount-field::before{content:'1 · INDICA EL IMPORTE';display:block;color:#9ed2ff;font-size:11px;font-weight:800;letter-spacing:.08em;margin-bottom:5px}
+.rs-wallet-flow .rs-wallet-evidence::before{content:'3 · REGISTRA TU PAGO';display:block;color:#9ed2ff;font-size:11px;font-weight:800;letter-spacing:.08em;margin-bottom:5px}
+.rs-wallet-flow .rs-pay-dest-head>span{color:#9ed2ff;font-size:11px;font-weight:800;letter-spacing:.08em}
+.rs-wallet-flow .rs-pay-dest-value{background:#09192e;border:1px solid #315b8b;padding:12px;border-radius:12px}
+.rs-wallet-flow .rs-pay-dest-value code{font-size:clamp(14px,4vw,19px);color:#a8d6ff}
+@media(max-width:390px){.rs-profile-card{padding:15px}.rs-profile-identity{gap:11px}.rs-profile-photo,.rs-profile-photo-image{width:68px;height:68px;flex-basis:68px}.rs-profile-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.rs-profile-actions button{min-height:60px}.rs-pay-step .rs-pay-dest-value{flex-wrap:wrap}.rs-pay-step .rs-pay-dest-value .btn{min-height:42px}}
+/* Dispositivos móviles: conservar la textura sin desenfoque ni animación continua. */
+body.rs-mobile-fast #vx-ambient .vx-aurora{animation:none!important;will-change:auto!important}
+body.rs-mobile-fast #vx-ambient .vx-aurora.b,body.rs-mobile-fast #vx-ambient .vx-aurora.c,body.rs-mobile-fast #vx-ambient .vx-grain,body.rs-mobile-fast #vx-ambient .vx-scan,body.rs-mobile-fast #vx-ambient .vx-traces{display:none!important}
+body.rs-mobile-fast .card,body.rs-mobile-fast .product,body.rs-mobile-fast .notice,body.rs-mobile-fast .pay-pill,body.rs-mobile-fast .panel,body.rs-mobile-fast .wallet-hero,body.rs-mobile-fast .hero-art,body.rs-mobile-fast .setting,body.rs-mobile-fast .offer,body.rs-mobile-fast .order,body.rs-mobile-fast .profile-hero,body.rs-mobile-fast .top-header,body.rs-mobile-fast .bottom-nav,body.rs-mobile-fast .overlay,body.rs-mobile-fast .vx-qk-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.rs-mobile-fast .modal,body.rs-mobile-fast .vx-qk-backdrop,body.rs-mobile-fast .vx-celebrate{animation:none!important}
+body.rs-mobile-fast .product,body.rs-mobile-fast .notice,body.rs-mobile-fast .pay-pill{transition:none!important}
+/* El mismo lenguaje visual para USDT, reservas y pagos en efectivo. */
+.modal:has(.usdt-wallet-pay-v1),.modal:has(.rs-wallet-flow),.modal:has(.rs-pay-flow){width:min(100%,650px)}
+.usdt-wallet-pay-v1{display:grid;gap:12px}
+.usdt-wallet-pay-v1 .usdt-pay-order,.usdt-wallet-pay-v1 .usdt-pay-amount,.usdt-wallet-pay-v1 .usdt-pay-network,.usdt-wallet-pay-v1 #usdt-wallet-address,.usdt-wallet-pay-v1 #usdt-tx-hash{border:1px solid #31557d;border-radius:14px;background:linear-gradient(145deg,#102a4c,#071728);color:#e8f6ff}
+.usdt-wallet-pay-v1 .usdt-pay-amount strong{font-size:clamp(25px,6vw,34px);color:#eaf6ff}
+.usdt-wallet-pay-v1 #usdt-wallet-address{font-size:15px;overflow-wrap:anywhere}
+.usdt-wallet-pay-v1>.btn.primary{min-height:52px;border-radius:14px}
+.modal:has([data-action="submit-reserved"]) .rs-checkout-simple{gap:12px}
+.modal:has([data-action="submit-reserved"]) .rs-checkout-total,.modal:has([data-action="submit-reserved"]) .rs-pay-copy-card{border-color:#31557d;border-radius:17px;background:linear-gradient(145deg,#102a4c,#071728)}
+.modal:has([data-action="submit-reserved"]) .rs-pay-copy-card code{color:#a8d6ff}
+.modal:has([data-action="submit-reserved"]) [data-action="submit-reserved"]{min-height:52px;border-radius:14px}
+@media(max-width:600px){.modal:has(.rs-pay-flow) .modal-title,.modal:has(.rs-wallet-flow) .modal-title{margin-bottom:10px}.rs-wallet-flow .rs-checkout-total{display:grid!important;gap:5px!important}.rs-wallet-flow .rs-checkout-total>div:last-child{max-width:none!important}.rs-pay-flow .rs-pay-order-card{display:grid!important}}
