@@ -166,7 +166,7 @@ function checkout(){
  <aside class="panel pad"><span class="eyebrow">RESUMEN</span><h2>${esc(o.name)}</h2><p class="dim">${esc(g.name)} · ${esc(o.region)}</p><div class="checkout-summary panel"><strong>${usdt(o.resellerUsdt)} USDT</strong>${o.kind==='pin'?'<div class="pill">PIN · Entrega manual verificada</div>':''}<div class="dim">${integer(o.resellerSm)} SM · ${integer(o.resellerCup)} CUP</div></div><p class="dim tiny">Este es tu precio final según el plan activo. Si administración rechaza el pedido, el saldo se reintegra según las reglas del servidor.</p><button class="ghost full" data-view="billetera">Ver mi wallet</button></aside></div>`;
 }
 function depositRate(currency){const sm=num(S.rates.buySmPerUsdt)*1.03,cup=num(S.rates.cupPerSm),rate=currency==='USDT'?1:currency==='SM'?sm:sm*cup;return Number.isFinite(rate)&&rate>0?rate:0}
-function depositRateText(currency){const rate=depositRate(currency);return rate?'1 USDT = '+rate.toLocaleString('es-ES',{maximumFractionDigits:4})+' '+currency:'Tasa no disponible'}
+function depositRateText(currency){const rate=depositRate(currency);return rate?'1 USDT '+(Number.isInteger(rate)?'= ':'≈ ')+Math.floor(rate).toLocaleString('es-ES')+' '+currency:'Tasa no disponible'}
 function depositCopyRow(label,value){return '<div class="rs-pro-copy-row"><span><small>'+esc(label)+'</small><code>'+esc(value||'No disponible')+'</code></span><button type="button" class="ghost small-button" data-copy="'+esc(value||'')+'" '+(value?'':'disabled')+'>Copiar</button></div>'}
 function instructions(method){
  const i=(method==='CARD'?S.instructions.CARD||S.instructions.CUP:S.instructions[method])||{};
