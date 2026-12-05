@@ -52,6 +52,21 @@ test('payment instructions show only the required destination and Transfermóvil
  assert.match(html,/1234/);assert.match(html,/5678/);
  assert.doesNotMatch(html,/VERIFICACIÓN AUTOMÁTICA|SUBE LA CAPTURA|payment-proof/);
 });
+test('wallet deposits show the effective customer exchange rate',()=>{
+ const c=vm.createContext({});vm.runInContext(fn('walletDepositRateLabel','checkoutPaymentInstructions'),c);
+ assert.equal(c.walletDepositRateLabel('USDT',300,2),'1 USDT = 1 USDT');
+ assert.equal(c.walletDepositRateLabel('SM',300,2),'1 USDT = 300 SM');
+ assert.equal(c.walletDepositRateLabel('CUP',300,2),'1 USDT = 600 CUP');
+ assert.equal(c.walletDepositRateLabel('CUP',0,0),'Tasa no disponible');
+});
+test('wallet card has both copy actions beside its payment data',()=>{
+ const wallet=source.slice(source.indexOf("case 'wallet':"),source.indexOf("case 'reseller-deposit':"));
+ assert.match(wallet,/settings\.CARD\?\.confirmPhone/);
+ assert.match(wallet,/Número para confirmar la transferencia/);
+ assert.match(wallet,/data-action="wallet-copy-confirmation"/);
+ assert.match(wallet,/data-action="wallet-copy-recipient"/);
+ assert.match(source,/case 'wallet-copy-confirmation':\{void copyPaymentValue\(s\.resellerPortal\?\.paymentInstructions\?\.CARD\?\.confirmPhone\|\|s\.resellerPortal\?\.paymentInstructions\?\.CUP\?\.confirmPhone,b\)/);
+});
 test('first purchase review invitation is voluntary and tied to a paid completed order',()=>{
  assert.match(source,/firstPaid=list\.filter\(o=>o\.status==='completed'&&o\.paymentStatus==='paid'\)/);
  assert.match(source,/data-action="dismiss-first-review"/);
