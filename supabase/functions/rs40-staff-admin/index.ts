@@ -1,5 +1,5 @@
 const SB=Deno.env.get('SUPABASE_URL')||'';
-const PUB=Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')||Deno.env.get('SUPABASE_ANON_KEY')||'';
+const PUB=(()=>{try{return JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')||'{}').default||Deno.env.get('SUPABASE_ANON_KEY')||''}catch{return Deno.env.get('SUPABASE_ANON_KEY')||''}})();
 const KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const H={'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'};
 const allowed=new Set(['https://refillshop.github.io','https://refillshop.pages.dev']);
@@ -19,7 +19,7 @@ function randomKey(){const b=crypto.getRandomValues(new Uint8Array(32));return '
 async function staff(uid:string){const rows=await db('rs40_staff_members?select=active,can_view_transfers&user_id=eq.'+uid+'&limit=1');return rows?.[0]?.active?rows[0]:null}
 async function device(req:Request){
  const token=(req.headers.get('authorization')||'').replace(/^Bearer /,'');if(!/^RSDEV_[a-f0-9]{64}$/.test(token))return null;
- const rows=await db('rs40_payment_devices?select=id,user_id&token_hash=eq.'+await digest(token)+'&active=eq.true&limit=1');return rows?.[0]||null
+ const rows=await db('rs40_payment_devices?select=id,user_id&token_hash=eq.'+await digest(token)+'&active=eq.true&limit=1');if(!rows?.[0]||!await staff(rows[0].user_id))return null;return rows[0]
 }
 Deno.serve(async req=>{
  const respond=(status:number,data:unknown)=>reply(status,data,req.headers.get('origin')||'');
@@ -28,7 +28,7 @@ Deno.serve(async req=>{
  try{
   if(path==='heartbeat'&&req.method==='POST'){
    const d=await device(req);if(!d)return respond(401,{error:'device_not_authorized'});
-   await db('rs40_payment_devices?id=eq.'+d.id,'PATCH',{last_seen_at:new Date().toISOString(),online_until:new Date(Date.now()+5*60*1000).toISOString()});
+   await db('rs40_payment_devices?id=eq.'+d.id,'PATCH',{last_seen_at:new Date().toISOString(),online_until:new Date(Date.now()+20*60*1000).toISOString()});
    return respond(200,{ok:true,online:true});
   }
   const u=await user(req);if(!u?.id)return respond(401,{error:'login_required'});
