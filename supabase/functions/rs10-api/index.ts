@@ -637,6 +637,8 @@ Deno.serve(async req=>{
    const paymentLeaseHash=localPayment?await sha256Hex(paymentLeaseToken):'';
    const previous=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,method,player_id,status,amount,currency,expires_at,payment_status,coupon_code,original_amount,source_phone&user_id=eq.'+encodeURIComponent(user.id)+'&client_request_id=eq.'+encodeURIComponent(requestId)+'&limit=1');
    const priorOrder=previous[0]||null,cash=['cash_cup','cash_usd'].includes(method);
+   let leasedRecipient:any=null;
+   if(localPayment){const leases=await service<any[]>('/rest/v1/rs40_payment_leases?select=recipient_snapshot,worker_user_id,expires_at,order_id&customer_user_id=eq.'+encodeURIComponent(user.id)+'&payment_method=eq.'+encodeURIComponent(method)+'&token_hash=eq.'+paymentLeaseHash+'&expires_at=gt.'+encodeURIComponent(new Date().toISOString())+'&limit=1');leasedRecipient=leases[0]?.recipient_snapshot||null;if(!leasedRecipient)return respond({error:'La reserva del destinatario venció. Vuelve a seleccionar el método de pago.'},409,cors);}
    if(cash&&priorOrder)return respond({ok:true,order:{id:priorOrder.id,code:priorOrder.code,status:priorOrder.status},amount:Number(priorOrder.amount),currency:priorOrder.currency,duplicate:true},200,cors);
    if(cash&&prepareOnly)return respond({error:'Registra el pedido en efectivo directamente.'},400,cors);
    if(!priorOrder){const availability=await service<any>('/rest/v1/rpc/rs18_store_availability','POST',{});if(availability?.open!==true)return respond({error:'Tienda cerrada temporalmente. Horario: 10 AM a 10 PM (Cuba). No transfieras dinero.'},409,cors);}
@@ -678,13 +680,14 @@ Deno.serve(async req=>{
     amount=currency==='USDT'?Math.round(baseAmount*(100-pct)+1e-8)/100:Math.ceil(baseAmount*(100-pct)/100-1e-8);
     if(amount<=0)return respond({error:'El cupón no es válido para este importe.'},409,cors);
    }
-   if(method==='mobile'&&(cfg.mobile_enabled===false||!cfg.mobile_phone))return respond({error:'El saldo móvil está desactivado o no tiene número receptor'},409,cors);
-   if(method==='wallet'&&(cfg.wallet_enabled===false||!cfg.wallet_phone))return respond({error:'MiTransfer está desactivado o no tiene número receptor'},409,cors);
-   if(method==='card'&&(cfg.card_enabled===false||!cfg.card_number||!cfg.confirm_phone))return respond({error:'Transfermóvil necesita tener configuradas la tarjeta y el número de confirmación en administración.'},409,cors);
+   if(method==='mobile'&&cfg.mobile_enabled===false)return respond({error:'El saldo móvil está desactivado en la tienda.'},409,cors);
+   if(method==='wallet'&&cfg.wallet_enabled===false)return respond({error:'MiTransfer está desactivado en la tienda.'},409,cors);
+   if(method==='card'&&cfg.card_enabled===false)return respond({error:'Transfermóvil está desactivado en la tienda.'},409,cors);
+   if(localPayment&&(!leasedRecipient.receiverName||(['mobile','wallet'].includes(method)&&!leasedRecipient.receiverPhone)||(method==='card'&&(!leasedRecipient.receiverAccount||!leasedRecipient.confirmationPhone))))return respond({error:'Los datos del destinatario conectado están incompletos. Elige otro método.'},409,cors);
    if(method==='usdt_wallet'&&(cfg.store_usdt_wallet_enabled!==true||!/^0x[0-9a-f]{40}$/i.test(String(cfg.store_usdt_wallet_address||''))))return respond({error:'La wallet USDT propia todavía no está habilitada. No envíes fondos.'},409,cors);
    const sourcePhone=method==='mobile'?String(b.sourcePhone||priorOrder?.source_phone||'').trim():'';
    if(method==='mobile'&&(!prepareOnly||sourcePhone)&&!/^[56][0-9]{7}$/.test(sourcePhone))return respond({error:'El número emisor debe tener ocho dígitos y comenzar por 5 o 6'},400,cors);
-   if(method==='mobile'&&sourcePhone&&sourcePhone===String(cfg.mobile_phone||'').replace(/\D/g,'').slice(-8))return respond({error:'Ese es el número receptor. Escribe la línea desde la cual enviarás el saldo.'},400,cors);
+   if(method==='mobile'&&sourcePhone&&sourcePhone===String(leasedRecipient?.receiverPhone||'').replace(/\D/g,'').slice(-8))return respond({error:'Ese es el número receptor. Escribe la línea desde la cual enviarás el saldo.'},400,cors);
    if(method==='mobile'&&priorOrder?.source_phone&&sourcePhone!==priorOrder.source_phone)return respond({error:'El número de origen no coincide con el reservado. Contacta soporte si ya transferiste.'},409,cors);
    const paymentReference=String(b.paymentReference||'').trim().toUpperCase().slice(0,80);
    if(!prepareOnly&&['card','wallet'].includes(method)&&!paymentReference)return respond({error:'Escribe el número de transacción que aparece en el comprobante.'},400,cors);
