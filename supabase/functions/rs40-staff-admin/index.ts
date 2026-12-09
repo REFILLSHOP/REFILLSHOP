@@ -1,0 +1,68 @@
+const SB=Deno.env.get('SUPABASE_URL')||'';
+const PUB=Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')||Deno.env.get('SUPABASE_ANON_KEY')||'';
+const KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
+const H={'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'};
+const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:H});
+const headers=(token=KEY)=>({'apikey':KEY,'authorization':'Bearer '+token,'content-type':'application/json'});
+async function db(path:string,method='GET',body?:unknown){
+ const r=await fetch(SB+'/rest/v1/'+path,{method,headers:{...headers(),Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+ const t=await r.text();if(!r.ok)throw Error('db_'+r.status);return t?JSON.parse(t):null;
+}
+async function user(req:Request){
+ const token=(req.headers.get('authorization')||'').replace(/^Bearer /,'');if(!token)return null;
+ const r=await fetch(SB+'/auth/v1/user',{headers:{apikey:PUB,authorization:'Bearer '+token},signal:AbortSignal.timeout(9000)});
+ if(!r.ok)return null;return await r.json();
+}
+async function digest(s:string){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function randomKey(){const b=crypto.getRandomValues(new Uint8Array(32));return 'RSDEV_'+[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function staff(uid:string){const rows=await db('rs40_staff_members?select=active,can_view_transfers&user_id=eq.'+uid+'&limit=1');return rows?.[0]?.active?rows[0]:null}
+async function device(req:Request){
+ const token=(req.headers.get('authorization')||'').replace(/^Bearer /,'');if(!/^RSDEV_[a-f0-9]{64}$/.test(token))return null;
+ const rows=await db('rs40_payment_devices?select=id,user_id&token_hash=eq.'+await digest(token)+'&active=eq.true&limit=1');return rows?.[0]||null
+}
+Deno.serve(async req=>{
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...H,'access-control-allow-origin':'https://refillshop.github.io','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'}});
+ const url=new URL(req.url),path=url.pathname.split('/').filter(Boolean).slice(-1)[0]||'session';
+ try{
+  if(path==='heartbeat'&&req.method==='POST'){
+   const d=await device(req);if(!d)return reply(401,{error:'device_not_authorized'});
+   await db('rs40_payment_devices?id=eq.'+d.id,'PATCH',{last_seen_at:new Date().toISOString(),online_until:new Date(Date.now()+5*60*1000).toISOString()});
+   return reply(200,{ok:true,online:true});
+  }
+  const u=await user(req);if(!u?.id)return reply(401,{error:'login_required'});
+  const owner=u.app_metadata?.role==='refills_admin';
+  const member=owner?null:await staff(u.id);
+  if(!owner&&!member)return reply(403,{error:'not_authorized'});
+  if(path==='session'&&req.method==='GET')return reply(200,{role:owner?'owner':'worker',canViewTransfers:owner||member.can_view_transfers});
+  if(owner&&path==='staff'&&req.method==='GET'){
+   const rows=await db('rs40_staff_members?select=user_id,active,can_view_transfers,created_at,rs5_profiles(full_name,phone)&order=created_at.desc');
+   const devices=await db('rs40_payment_devices?select=id,user_id,label,active,created_at,last_seen_at,online_until&order=created_at.desc');
+   return reply(200,{staff:rows||[],devices:devices||[]});
+  }
+  if(owner&&path==='staff'&&req.method==='POST'){
+   const b=await req.json(),id=String(b.userId||'');if(!/^[0-9a-f-]{36}$/i.test(id))return reply(400,{error:'invalid_user'});
+   const profiles=await db('rs5_profiles?select=user_id&user_id=eq.'+id+'&limit=1');if(!profiles?.length)return reply(404,{error:'profile_not_found'});
+   await db('rs40_staff_members?on_conflict=user_id','POST',{user_id:id,active:b.active!==false,can_view_transfers:b.canViewTransfers!==false,updated_at:new Date().toISOString()});
+   return reply(200,{ok:true});
+  }
+  if(owner&&path==='device'&&req.method==='POST'){
+   const b=await req.json(),id=String(b.userId||''),label=String(b.label||'Teléfono');if(!/^[0-9a-f-]{36}$/i.test(id)||label.length>80)return reply(400,{error:'invalid_device'});
+   if(!await staff(id))return reply(403,{error:'staff_required'});
+   const token=randomKey(),rows=await db('rs40_payment_devices','POST',{user_id:id,label,token_hash:await digest(token)});
+   return reply(201,{device:rows?.[0],token,warning:'Guarda esta clave ahora; no volverá a mostrarse.'});
+  }
+  if(path==='profile'&&(req.method==='GET'||req.method==='PATCH')){
+   if(!member)return reply(403,{error:'staff_only'});
+   if(req.method==='GET'){const p=await db('rs40_worker_payment_details?user_id=eq.'+u.id+'&limit=1');return reply(200,{profile:p?.[0]||{}})}
+   const b=await req.json(),body={user_id:u.id,receiver_name:String(b.receiverName||'').slice(0,100),receiver_phone:String(b.receiverPhone||'').slice(0,30),receiver_account:String(b.receiverAccount||'').slice(0,40),payment_method:['transfermovil','mitransfer','other'].includes(b.paymentMethod)?b.paymentMethod:'transfermovil',updated_at:new Date().toISOString()};
+   await db('rs40_worker_payment_details?on_conflict=user_id','POST',body);return reply(200,{ok:true});
+  }
+  if(path==='transfers'&&req.method==='GET'){
+   if(member&&!member.can_view_transfers)return reply(403,{error:'permission_required'});
+   const cup=await db('refills_pay_cup_events?select=method,transaction_ref,amount,sms_at,received_at&order=received_at.desc&limit=50');
+   const sm=await db('refills_pay_pilot_events?select=sender_phone,amount,sms_at,received_at&order=received_at.desc&limit=50');
+   return reply(200,{cup:cup||[],mobile:sm||[]});
+  }
+  return reply(404,{error:'not_found'});
+ }catch{return reply(503,{error:'service_unavailable'})}
+});
