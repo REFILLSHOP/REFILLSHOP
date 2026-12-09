@@ -2,10 +2,11 @@ const SB=Deno.env.get('SUPABASE_URL')||'';
 const PUB=Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')||Deno.env.get('SUPABASE_ANON_KEY')||'';
 const KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const H={'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'};
-const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:H});
+const allowed=new Set(['https://refillshop.github.io','https://refillshop.pages.dev']);
+const reply=(status:number,data:unknown,origin='')=>new Response(JSON.stringify(data),{status,headers:{...H,...(allowed.has(origin)?{'access-control-allow-origin':origin,'vary':'Origin'}:{})}});
 const headers=(token=KEY)=>({'apikey':KEY,'authorization':'Bearer '+token,'content-type':'application/json'});
 async function db(path:string,method='GET',body?:unknown){
- const r=await fetch(SB+'/rest/v1/'+path,{method,headers:{...headers(),Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+ const r=await fetch(SB+'/rest/v1/'+path,{method,headers:{...headers(),Prefer:'resolution=merge-duplicates,return=representation'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
  const t=await r.text();if(!r.ok)throw Error('db_'+r.status);return t?JSON.parse(t):null;
 }
 async function user(req:Request){
@@ -21,8 +22,8 @@ async function device(req:Request){
  const rows=await db('rs40_payment_devices?select=id,user_id&token_hash=eq.'+await digest(token)+'&active=eq.true&limit=1');return rows?.[0]||null
 }
 Deno.serve(async req=>{
- if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...H,'access-control-allow-origin':'https://refillshop.github.io','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS'}});
- const url=new URL(req.url),path=url.pathname.split('/').filter(Boolean).slice(-1)[0]||'session';
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...H,'access-control-allow-origin':req.headers.get('origin')||'null','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','vary':'Origin'}});
+ const origin=req.headers.get('origin')||'',url=new URL(req.url),parts=url.pathname.split('/').filter(Boolean),path=parts.slice(-1)[0]||'session';
  try{
   if(path==='heartbeat'&&req.method==='POST'){
    const d=await device(req);if(!d)return reply(401,{error:'device_not_authorized'});
@@ -58,6 +59,11 @@ Deno.serve(async req=>{
    if(!await staff(id))return reply(403,{error:'staff_required'});
    const token=randomKey(),rows=await db('rs40_payment_devices','POST',{user_id:id,label,token_hash:await digest(token)});
    return reply(201,{device:rows?.[0],token,warning:'Guarda esta clave ahora; no volverá a mostrarse.'});
+  }
+  if(path==='device'&&req.method==='DELETE'&&owner){
+   const id=parts[parts.length-2]||'';if(!/^[0-9a-f-]{36}$/i.test(id))return reply(400,{error:'invalid_device'});
+   await db('rs40_payment_devices?id=eq.'+id,'PATCH',{active:false,online_until:null});
+   return reply(200,{ok:true});
   }
   if(path==='profile'&&(req.method==='GET'||req.method==='PATCH')){
    if(!member)return reply(403,{error:'staff_only'});
