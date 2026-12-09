@@ -630,6 +630,10 @@ Deno.serve(async req=>{
    const raw=await req.text();if(raw.length>7350000)return respond({error:'El comprobante supera el tamaño permitido'},413,cors);
    const b=JSON.parse(raw||'{}'),gameId=String(b.gameId||''),offerId=String(b.offerId||''),requestId=String(b.clientRequestId||''),method=String(b.method||'');
    if(!/^[a-z0-9-]{2,60}$/.test(gameId)||!coUuid(offerId)||!coUuid(requestId)||!['mobile','wallet','card','usdt_wallet','cash_cup','cash_usd'].includes(method))return respond({error:'Datos de pedido inválidos'},400,cors);
+   const localPayment=['mobile','wallet','card'].includes(method);
+   const paymentLeaseToken=String(b.paymentLeaseToken||'');
+   if(localPayment&&!/^[a-f0-9]{64}$/.test(paymentLeaseToken))return respond({error:'Vuelve a seleccionar el método para reservar un destinatario conectado antes de pagar.'},409,cors);
+   const paymentLeaseHash=localPayment?await sha(paymentLeaseToken):'';
    const previous=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,method,player_id,status,amount,currency,expires_at,payment_status,coupon_code,original_amount,source_phone&user_id=eq.'+encodeURIComponent(user.id)+'&client_request_id=eq.'+encodeURIComponent(requestId)+'&limit=1');
    const priorOrder=previous[0]||null,cash=['cash_cup','cash_usd'].includes(method);
    if(cash&&priorOrder)return respond({ok:true,order:{id:priorOrder.id,code:priorOrder.code,status:priorOrder.status},amount:Number(priorOrder.amount),currency:priorOrder.currency,duplicate:true},200,cors);
@@ -739,6 +743,13 @@ Deno.serve(async req=>{
      if(path)await fetch(SB+'/storage/v1/object/rs5-receipts/'+path,{method:'DELETE',headers:reqHeaders(SECRET),signal:AbortSignal.timeout(5000)}).catch(()=>{});
      return respond({error:'Los 30 minutos de pago terminaron. Inicia un pedido nuevo.'},409,cors);
     }
+    if(localPayment){
+     const assigned=await service<any>('/rest/v1/rpc/rs40_attach_payment_lease','POST',{p_customer:user.id,p_order:id,p_method:method,p_token_hash:paymentLeaseHash}).catch(()=>({ok:false}));
+     if(!assigned?.ok){
+      await service('/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(id),'PATCH',{admin_note:'No se pudo confirmar la asignación del destinatario; revisar manualmente antes de entregar.',updated_at:new Date().toISOString()}).catch(()=>{});
+      return respond({ok:true,order:{id,code,status:'pending'},expiresAt,manualReview:true,message:'Pedido guardado para revisión. No envíes otro pago; contacta soporte y facilita el código.'},200,cors);
+     }
+    }
     if(method==='mobile'&&priorOrder.source_phone){
      try{
       const fingerprint=await service<string|null>('/rest/v1/rpc/rs_refills_pay_waiting_event','POST',{p_order:id});
@@ -756,7 +767,7 @@ Deno.serve(async req=>{
     }
     return respond({ok:true,order:{id,code,status:'pending'},expiresAt,message:method==='mobile'?'Envío de saldo notificado, pendiente de comprobar el ingreso.':method==='wallet'?'Número de transacción recibido. Refills Pay comprobará el ingreso.':'Número de operación recibido. Verificaremos el ingreso antes de entregar.'},200,cors);
    }
-   const saved=await fetch(SB+'/rest/v1/rs5_orders',{method:'POST',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
+   const saved=await fetch(SB+'/rest/v1/rs5_orders',{method:'POST',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},body:JSON.stringify({...data,admin_note:localPayment?'Destinatario asignado desde la pasarela de trabajadores.':null}),signal:AbortSignal.timeout(12000)});
    const inserted=await saved.json().catch(()=>[]);
    if(!saved.ok||!Array.isArray(inserted)||!inserted.length){
     if(method==='mobile'&&prepareOnly&&JSON.stringify(inserted).includes('REFILLS_SM_OVERLAP'))return respond({error:'Ya hay otro pedido activo de esa línea con un importe similar. Espera a que se resuelva antes de transferir de nuevo.'},409,cors);
@@ -765,7 +776,15 @@ Deno.serve(async req=>{
     if(path)await fetch(SB+'/storage/v1/object/rs5-receipts/'+path,{method:'DELETE',headers:reqHeaders(SECRET),signal:AbortSignal.timeout(5000)}).catch(()=>{});
     return respond({error:'No se pudo registrar el pedido. Revisa tus solicitudes antes de volver a enviarlo.'},503,cors);
    }
-   return respond({ok:true,order:{id,code,status:data.status},expiresAt,serverNow:new Date().toISOString(),amount,currency,couponCode:couponCode||null,payment:method==='usdt_wallet'?{address:cfg.store_usdt_wallet_address,network:'BEP-20',amount}:null,message:cash?'Pedido en efectivo registrado. Conserva tu código y espera el contacto del administrador.':prepareOnly?(method==='mobile'?'Pedido reservado durante 30 minutos. Confirma el envío del saldo a tiempo.':'Pedido reservado durante 30 minutos. Registra la operación a tiempo.'):'Pago registrado en revisión.'},201,cors);
+   let assignedPayment:any=null;
+   if(localPayment){
+    assignedPayment=await service<any>('/rest/v1/rpc/rs40_attach_payment_lease','POST',{p_customer:user.id,p_order:id,p_method:method,p_token_hash:paymentLeaseHash}).catch(()=>({ok:false}));
+    if(!assignedPayment?.ok){
+     await service('/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(id),'PATCH',{admin_note:'No se pudo confirmar la asignación del destinatario; revisar manualmente antes de entregar.',updated_at:new Date().toISOString()}).catch(()=>{});
+     return respond({ok:true,order:{id,code,status:data.status},expiresAt,serverNow:new Date().toISOString(),amount,currency,couponCode:couponCode||null,manualReview:true,message:'Pedido guardado para revisión. No envíes otro pago; contacta soporte y facilita el código.'},201,cors);
+    }
+   }
+   return respond({ok:true,order:{id,code,status:data.status},expiresAt,serverNow:new Date().toISOString(),amount,currency,couponCode:couponCode||null,payment:method==='usdt_wallet'?{address:cfg.store_usdt_wallet_address,network:'BEP-20',amount}:null,paymentRecipient:assignedPayment?.recipient||null,message:cash?'Pedido en efectivo registrado. Conserva tu código y espera el contacto del administrador.':prepareOnly?(method==='mobile'?'Pedido reservado durante 30 minutos. Confirma el envío del saldo a tiempo.':'Pedido reservado durante 30 minutos. Registra la operación a tiempo.'):'Pago registrado en revisión.'},201,cors);
   }
 
   if(action==='/pin/reveal'&&req.method==='GET'){
