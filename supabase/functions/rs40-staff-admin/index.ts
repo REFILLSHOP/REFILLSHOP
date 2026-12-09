@@ -22,61 +22,62 @@ async function device(req:Request){
  const rows=await db('rs40_payment_devices?select=id,user_id&token_hash=eq.'+await digest(token)+'&active=eq.true&limit=1');return rows?.[0]||null
 }
 Deno.serve(async req=>{
+ const respond=(status:number,data:unknown)=>reply(status,data,req.headers.get('origin')||'');
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...H,'access-control-allow-origin':req.headers.get('origin')||'null','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','vary':'Origin'}});
  const origin=req.headers.get('origin')||'',url=new URL(req.url),parts=url.pathname.split('/').filter(Boolean),path=parts.slice(-1)[0]||'session';
  try{
   if(path==='heartbeat'&&req.method==='POST'){
-   const d=await device(req);if(!d)return reply(401,{error:'device_not_authorized'});
+   const d=await device(req);if(!d)return respond(401,{error:'device_not_authorized'});
    await db('rs40_payment_devices?id=eq.'+d.id,'PATCH',{last_seen_at:new Date().toISOString(),online_until:new Date(Date.now()+5*60*1000).toISOString()});
-   return reply(200,{ok:true,online:true});
+   return respond(200,{ok:true,online:true});
   }
-  const u=await user(req);if(!u?.id)return reply(401,{error:'login_required'});
+  const u=await user(req);if(!u?.id)return respond(401,{error:'login_required'});
   const owner=u.app_metadata?.role==='refills_admin';
   const member=owner?null:await staff(u.id);
-  if(!owner&&!member)return reply(403,{error:'not_authorized'});
-  if(path==='session'&&req.method==='GET')return reply(200,{role:owner?'owner':'worker',canViewTransfers:owner||member.can_view_transfers});
+  if(!owner&&!member)return respond(403,{error:'not_authorized'});
+  if(path==='session'&&req.method==='GET')return respond(200,{role:owner?'owner':'worker',canViewTransfers:owner||member.can_view_transfers});
   if(owner&&path==='staff'&&req.method==='GET'){
    const rows=await db('rs40_staff_members?select=user_id,active,can_view_transfers,created_at&order=created_at.desc');
    const ids=(rows||[]).map((x:any)=>x.user_id).filter((x:string)=>/^[0-9a-f-]{36}$/i.test(x));
    const profiles=ids.length?await db('rs5_profiles?select=user_id,full_name,phone&user_id=in.('+ids.join(',')+')'):[];
    const devices=await db('rs40_payment_devices?select=id,user_id,label,active,created_at,last_seen_at,online_until&order=created_at.desc');
-   return reply(200,{staff:(rows||[]).map((x:any)=>({...x,profile:(profiles||[]).find((p:any)=>p.user_id===x.user_id)||null})),devices:devices||[]});
+   return respond(200,{staff:(rows||[]).map((x:any)=>({...x,profile:(profiles||[]).find((p:any)=>p.user_id===x.user_id)||null})),devices:devices||[]});
   }
   if(owner&&path==='staff'&&req.method==='POST'){
    const b=await req.json();let id=String(b.userId||'');
    if(!/^[0-9a-f-]{36}$/i.test(id)){
     const phone=String(b.phone||'').replace(/[^0-9]/g,'');
-    if(!/^[1-9][0-9]{7,14}$/.test(phone))return reply(400,{error:'invalid_phone'});
+    if(!/^[1-9][0-9]{7,14}$/.test(phone))return respond(400,{error:'invalid_phone'});
     const profiles=await db('rs5_profiles?select=user_id,phone&phone=eq.'+encodeURIComponent('+'+phone)+'&limit=2');
-    if(profiles?.length!==1)return reply(404,{error:profiles?.length?'phone_ambiguous':'profile_not_found'});
+    if(profiles?.length!==1)return respond(404,{error:profiles?.length?'phone_ambiguous':'profile_not_found'});
     id=profiles[0].user_id;
    }
    await db('rs40_staff_members?on_conflict=user_id','POST',{user_id:id,active:b.active!==false,can_view_transfers:b.canViewTransfers!==false,updated_at:new Date().toISOString()});
-   return reply(200,{ok:true});
+   return respond(200,{ok:true});
   }
   if(owner&&path==='device'&&req.method==='POST'){
-   const b=await req.json(),id=String(b.userId||''),label=String(b.label||'Teléfono');if(!/^[0-9a-f-]{36}$/i.test(id)||label.length>80)return reply(400,{error:'invalid_device'});
-   if(!await staff(id))return reply(403,{error:'staff_required'});
+   const b=await req.json(),id=String(b.userId||''),label=String(b.label||'Teléfono');if(!/^[0-9a-f-]{36}$/i.test(id)||label.length>80)return respond(400,{error:'invalid_device'});
+   if(!await staff(id))return respond(403,{error:'staff_required'});
    const token=randomKey(),rows=await db('rs40_payment_devices','POST',{user_id:id,label,token_hash:await digest(token)});
-   return reply(201,{device:rows?.[0],token,warning:'Guarda esta clave ahora; no volverá a mostrarse.'});
+   return respond(201,{device:rows?.[0],token,warning:'Guarda esta clave ahora; no volverá a mostrarse.'});
   }
   if(path==='device'&&req.method==='DELETE'&&owner){
-   const id=parts[parts.length-2]||'';if(!/^[0-9a-f-]{36}$/i.test(id))return reply(400,{error:'invalid_device'});
+   const id=parts[parts.length-2]||'';if(!/^[0-9a-f-]{36}$/i.test(id))return respond(400,{error:'invalid_device'});
    await db('rs40_payment_devices?id=eq.'+id,'PATCH',{active:false,online_until:null});
-   return reply(200,{ok:true});
+   return respond(200,{ok:true});
   }
   if(path==='profile'&&(req.method==='GET'||req.method==='PATCH')){
-   if(!member)return reply(403,{error:'staff_only'});
-   if(req.method==='GET'){const p=await db('rs40_worker_payment_details?user_id=eq.'+u.id+'&limit=1');return reply(200,{profile:p?.[0]||{}})}
+   if(!member)return respond(403,{error:'staff_only'});
+   if(req.method==='GET'){const p=await db('rs40_worker_payment_details?user_id=eq.'+u.id+'&limit=1');return respond(200,{profile:p?.[0]||{}})}
    const b=await req.json(),body={user_id:u.id,receiver_name:String(b.receiverName||'').slice(0,100),receiver_phone:String(b.receiverPhone||'').slice(0,30),receiver_account:String(b.receiverAccount||'').slice(0,40),payment_method:['transfermovil','mitransfer','other'].includes(b.paymentMethod)?b.paymentMethod:'transfermovil',updated_at:new Date().toISOString()};
-   await db('rs40_worker_payment_details?on_conflict=user_id','POST',body);return reply(200,{ok:true});
+   await db('rs40_worker_payment_details?on_conflict=user_id','POST',body);return respond(200,{ok:true});
   }
   if(path==='transfers'&&req.method==='GET'){
-   if(member&&!member.can_view_transfers)return reply(403,{error:'permission_required'});
+   if(member&&!member.can_view_transfers)return respond(403,{error:'permission_required'});
    const cup=await db('refills_pay_cup_events?select=method,transaction_ref,amount,sms_at,received_at&order=received_at.desc&limit=50');
    const sm=await db('refills_pay_pilot_events?select=sender_phone,amount,sms_at,received_at&order=received_at.desc&limit=50');
-   return reply(200,{cup:cup||[],mobile:sm||[]});
+   return respond(200,{cup:cup||[],mobile:sm||[]});
   }
-  return reply(404,{error:'not_found'});
- }catch{return reply(503,{error:'service_unavailable'})}
+  return respond(404,{error:'not_found'});
+ }catch{return respond(503,{error:'service_unavailable'})}
 });
