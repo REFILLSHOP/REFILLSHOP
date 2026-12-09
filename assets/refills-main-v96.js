@@ -28,7 +28,7 @@ const RS_NOTICE_TTL=86400000;
 const s={page:'inicio',authMode:'login',authCountry:getStored('authCountry','+53'),authBusy:false,authError:'',rememberSession:(()=>{try{return localStorage.getItem('refills_shop_remember_session')!=='false'}catch{return true}})(),afterAuthPage:'inicio',authSession:null,profile:null,member:false,resellerPortal:null,resellerLoading:false,wholesalePrices:{},resellerOrders:[],resellerDeposits:[],resellerCurrency:'USDT',resellerDepositCurrency:'USDT',resellerDepositMethod:'USDT',resellerDepositStage:'methods',detailId:null,search:'',filter:'todos',offerGroup:'recargas',regionChoice:null,playerTargets:{},playerCheck:null,resellerPreview:null,resellerPreviewTier:'free',sort:'name',payment:'sm',selected:0,player:'',checkoutSession:null,qty:1,modal:null,usdtPayment:null,recentTopups:[],recentTopupsLoaded:false,changes:[],changesLoaded:false,changesLastSeen:getStored('changesSeen',0),changesLastToast:0, nickname:getStored('nickname','Invitado'),favorites:getStored('favs',[]),orders:[],showFavs:false,selectedOrder:null, role:(window.REFILLS_SESSION&&window.REFILLS_SESSION.role)||'guest', user:(window.REFILLS_SESSION&&window.REFILLS_SESSION.user)||null,
 rates:getStored('rates',{usdtSm:300,smCup:3,gainSM:0}), adminTab:'resumen',
 adminOrders:getStored('adminOrders',[]), reseller:getStored('reseller',{plan:null,wallet:{USDT:0,CUP:0,SM:0},ledger:[]}),
-paymentConfig:getStored('paymentConfig',{smReceiver:'',cupCard:'',cupConfirmPhone:'',usdtAddress:'',usdtEnabled:false,whatsappNumber:''}),
+paymentConfig:getStored('paymentConfig',{smReceiver:'',cupCard:'',cupConfirmPhone:'',usdtAddress:'',usdtEnabled:false,whatsappNumber:''}),workerRecipient:null,
 checkoutStep:1,checkoutProof:'',checkoutSource:'',checkoutMethod:'CUP',paymentReturnModal:null,
 adminUsers:getStored('adminUsers',[]), resellerPlans:getStored('resellerPlans',[
 {name:'Gratis',margin:7,price:0,days:0},{name:'Level 2',margin:4,price:.8,days:15},{name:'Level 3',margin:2,price:1.5,days:15}])};
@@ -344,7 +344,7 @@ async function validAuthSession(){
  return session;
 }
 async function edgeRequest(service,path,{method='GET',body,auth=true}={}){
- const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews','rs32-support':RS_SUPABASE_URL+'/functions/v1/rs32-support','rs28-assistant':RS_SUPABASE_URL+'/functions/v1/rs28-assistant'})[service];
+ const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews','rs32-support':RS_SUPABASE_URL+'/functions/v1/rs32-support','rs40-staff-admin':RS_SUPABASE_URL+'/functions/v1/rs40-staff-admin','rs28-assistant':RS_SUPABASE_URL+'/functions/v1/rs28-assistant'})[service];
  if(!base)throw Error('Servicio de Refills Shop no reconocido.');
  const headers={apikey:RS_SUPABASE_KEY,Accept:'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
@@ -563,7 +563,7 @@ function paymentChoiceList(){
  const methods=resellerHasPlan()?[['balance',PAYMENT_METHODS.balance]]:Object.entries(PAYMENT_METHODS).filter(([id])=>id!=='balance'||s.role==='reseller');
  return `<div class="payment-choice-list">${methods.map(([id,m])=>{
   const noPlan=id==='balance'&&!resellerHasPlan(),noCost=id==='balance'&&!!selectedOffer&&!balancePrice;
-  const missing=(id==='sm'&&!s.paymentConfig.smReceiver)||(id==='cup'&&(!s.paymentConfig.cupCard||!s.paymentConfig.cupConfirmPhone))||(id==='mitransfer'&&!s.paymentConfig.mitransferPhone)||(id==='usdt'&&(!s.paymentConfig.usdtEnabled||!s.paymentConfig.usdtAddress));
+  const missing=id==='usdt'&&(!s.paymentConfig.usdtEnabled||!s.paymentConfig.usdtAddress);
   const cash=id==='cash_cup'||id==='cash_usd';const disabled=!s.salesEnabled||missing||noPlan||noCost||(id==='cash_usd'&&cashUsdRateCents()<=0),active=s.payment===id;
   const description=id==='cash_usd'?'Consulta los precios en USD · pedidos desde 10 USD':cash?'Redondeo a múltiplos de 50 CUP · pago presencial en Vía Blanca':id==='sm'?'Detección automática · confirma el número emisor':
    id==='cup'?'Transfermóvil · detección de avisos y revisión del ingreso':
@@ -1297,7 +1297,7 @@ async function startPaymentReservation(button){
  try{
   const result=await edgeRequest('rs10-api','/orders/start',{method:'POST',auth:true,body:{
     gameId:g.id,offerId:o.id,clientRequestId:requestId,method,playerId:player||'PIN',
-    targetPayload,quotedAmount:amount,quotedCurrency:currency,sourcePhone,couponCode:String(document.getElementById('rs-coupon-input')?.value||'').trim().toUpperCase()
+    targetPayload,quotedAmount:amount,quotedCurrency:currency,sourcePhone,assignedWorkerId:s.workerRecipient?.userId||null,couponCode:String(document.getElementById('rs-coupon-input')?.value||'').trim().toUpperCase()
   }});
   if(!result?.order?.code||!result?.expiresAt)throw Error('No se confirmó el plazo de pago en el servidor.');
   const timing=paymentClock(result.expiresAt,result.serverNow);if(!timing)throw Error('No se pudo sincronizar el plazo. No realices transferencias.');
@@ -1695,16 +1695,23 @@ function navigate(page){
 }
 function openDetail(id){let g=itemBy(id);if(!g)return;const regions=gameRegionOptions(g);if((g.category==='juegos'||g.category==='gift')&&regions.length){s.regionPickGame=id;s.modal='region-picker';modal();return}openRegionGame(id,regions[0]?.region||'')}
 function toast(t){const root=document.getElementById('toast-root');root.innerHTML=`<div class="toast">${esc(t)}</div>`;clearTimeout(toast.timer);toast.timer=setTimeout(()=>root.innerHTML='',2800)}
-function changePayment(p){
+async function changePayment(p){
  if(!PAYMENT_METHODS[p]||s.page!=='detalle'||s.modal!=='payment-methods')return;
  if(s.checkoutSession&&s.modal==='checkout'){toast('Este pedido ya tiene un método confirmado. Cierra el pago para crear otro.');return}
  if(resellerHasPlan()&&p!=='balance')return;
- if(p==='sm'&&!s.paymentConfig.smReceiver){toast('Saldo móvil no está habilitado.');return}
- if(p==='cup'&&(!s.paymentConfig.cupCard||!s.paymentConfig.cupConfirmPhone)){toast('Transfermóvil no está habilitado.');return}
  if(p==='balance'&&!resellerHasPlan()){toast('Activa uno de los planes de revendedor para pagar con tu saldo de Refills Shop.');return}
  if(p==='balance'&&s.detailId){const selectedOffer=itemBy(s.detailId)?.offers?.[s.selected];if(selectedOffer&&!currentPrice(selectedOffer,'balance')){toast('Esta oferta aún no tiene un precio válido para pagar con saldo.');return}}
  if(p==='usdt'&&(!s.paymentConfig.usdtEnabled||!s.paymentConfig.usdtAddress)){toast('USDT wallet propia todavía no está habilitada por administración.');return}
- if(p==='mitransfer'&&!s.paymentConfig.mitransferPhone){toast('MiTransfer no tiene teléfono receptor configurado.');return}
+ const kind=p==='cup'?'card':p==='mitransfer'?'wallet':p==='sm'?'mobile':null;
+ if(kind){
+  try{
+   const r=await edgeRequest('rs40-staff-admin','/recipient?method='+kind,{auth:false});
+   s.workerRecipient=r;
+   if(kind==='card'){s.paymentConfig.cupCard=r.receiverAccount||'';s.paymentConfig.cupConfirmPhone=r.receiverPhone||''}
+   if(kind==='wallet')s.paymentConfig.mitransferPhone=r.receiverPhone||''
+   if(kind==='mobile')s.paymentConfig.smReceiver=r.receiverPhone||''
+  }catch(e){toast('No hay un trabajador conectado para recibir este método. Inténtalo más tarde.');return}
+ }
  s.payment=p;
  const returnModal=s.paymentReturnModal||null;
  s.paymentReturnModal=null;
