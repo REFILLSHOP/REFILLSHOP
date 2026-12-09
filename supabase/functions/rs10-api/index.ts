@@ -3,6 +3,7 @@
 const SB = Deno.env.get('SUPABASE_URL') || '';
 const SECRET = (()=>{try{return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||''}catch{return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||''}})();
 const PUBLISHABLE = (()=>{try{return JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')||'{}').default||Deno.env.get('SUPABASE_ANON_KEY')||''}catch{return Deno.env.get('SUPABASE_ANON_KEY')||''}})();
+const sha256Hex=async(value:string)=>{const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return Array.from(new Uint8Array(digest)).map(c=>c.toString(16).padStart(2,'0')).join('')};
 const HEADERS = {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
 const ORIGINS = new Set(['https://refillshop.pages.dev','https://refillshop.github.io','https://feature-revendedor-usdt-bep2.refillshop.pages.dev','https://feature-revendedor-usdt-bep2-1hzd.refillshop.pages.dev','https://refills-shop-v10-pruebas.refills-shop-preview.workers.dev','https://refills-shop-v10-activo.refills-shop-preview.workers.dev','https://refills-shop-cuba.onrender.com']);
 const respond = (data:unknown,status=200,headers:Record<string,string>={}) => new Response(JSON.stringify(data),{status,headers:{...HEADERS,...headers}});
@@ -633,7 +634,7 @@ Deno.serve(async req=>{
    const localPayment=['mobile','wallet','card'].includes(method);
    const paymentLeaseToken=String(b.paymentLeaseToken||'');
    if(localPayment&&!/^[a-f0-9]{64}$/.test(paymentLeaseToken))return respond({error:'Vuelve a seleccionar el método para reservar un destinatario conectado antes de pagar.'},409,cors);
-   const paymentLeaseHash=localPayment?await sha(paymentLeaseToken):'';
+   const paymentLeaseHash=localPayment?await sha256Hex(paymentLeaseToken):'';
    const previous=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,method,player_id,status,amount,currency,expires_at,payment_status,coupon_code,original_amount,source_phone&user_id=eq.'+encodeURIComponent(user.id)+'&client_request_id=eq.'+encodeURIComponent(requestId)+'&limit=1');
    const priorOrder=previous[0]||null,cash=['cash_cup','cash_usd'].includes(method);
    if(cash&&priorOrder)return respond({ok:true,order:{id:priorOrder.id,code:priorOrder.code,status:priorOrder.status},amount:Number(priorOrder.amount),currency:priorOrder.currency,duplicate:true},200,cors);
