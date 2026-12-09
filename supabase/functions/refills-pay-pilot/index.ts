@@ -13,7 +13,15 @@ Deno.serve(async req=>{
  const master=Deno.env.get('REFILLS_PAY_DEVICE_TOKEN')||'';
  const authorization=req.headers.get('authorization')||'';
  let sourceDeviceId:string|null=null;
- let authorized=!!(master&&/^[A-Za-z0-9_-]{32,128}$/.test(master)&&(await equal(authorization,`Bearer ${master}`)));
+ let authorized=false;
+ if(master&&/^[A-Za-z0-9_-]{32,128}$/.test(master)&&(await equal(authorization,`Bearer ${master}`))){
+  try{
+   const sb=Deno.env.get('SUPABASE_URL')!,key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+   const setting=await fetch(sb+'/rest/v1/rs40_security_settings?select=legacy_master_disabled&id=eq.1&limit=1',{headers:{apikey:key,authorization:'Bearer '+key},signal:AbortSignal.timeout(5000)});
+   const rows=setting.ok?await setting.json().catch(()=>[]):[];
+   authorized=Array.isArray(rows)&&rows.length===1&&rows[0].legacy_master_disabled!==true;
+  }catch{authorized=false}
+ }
  if(!authorized){
   const deviceToken=authorization.replace(/^Bearer /,'');
   if(!/^RSDEV_[a-f0-9]{64}$/.test(deviceToken))return reply(401,{error:'unauthorized'});
