@@ -35,13 +35,21 @@ Deno.serve(async req=>{
   if(!owner&&!member)return reply(403,{error:'not_authorized'});
   if(path==='session'&&req.method==='GET')return reply(200,{role:owner?'owner':'worker',canViewTransfers:owner||member.can_view_transfers});
   if(owner&&path==='staff'&&req.method==='GET'){
-   const rows=await db('rs40_staff_members?select=user_id,active,can_view_transfers,created_at,rs5_profiles(full_name,phone)&order=created_at.desc');
+   const rows=await db('rs40_staff_members?select=user_id,active,can_view_transfers,created_at&order=created_at.desc');
+   const ids=(rows||[]).map((x:any)=>x.user_id).filter((x:string)=>/^[0-9a-f-]{36}$/i.test(x));
+   const profiles=ids.length?await db('rs5_profiles?select=user_id,full_name,phone&user_id=in.('+ids.join(',')+')'):[];
    const devices=await db('rs40_payment_devices?select=id,user_id,label,active,created_at,last_seen_at,online_until&order=created_at.desc');
-   return reply(200,{staff:rows||[],devices:devices||[]});
+   return reply(200,{staff:(rows||[]).map((x:any)=>({...x,profile:(profiles||[]).find((p:any)=>p.user_id===x.user_id)||null})),devices:devices||[]});
   }
   if(owner&&path==='staff'&&req.method==='POST'){
-   const b=await req.json(),id=String(b.userId||'');if(!/^[0-9a-f-]{36}$/i.test(id))return reply(400,{error:'invalid_user'});
-   const profiles=await db('rs5_profiles?select=user_id&user_id=eq.'+id+'&limit=1');if(!profiles?.length)return reply(404,{error:'profile_not_found'});
+   const b=await req.json();let id=String(b.userId||'');
+   if(!/^[0-9a-f-]{36}$/i.test(id)){
+    const phone=String(b.phone||'').replace(/[^0-9]/g,'');
+    if(!/^[1-9][0-9]{7,14}$/.test(phone))return reply(400,{error:'invalid_phone'});
+    const profiles=await db('rs5_profiles?select=user_id,phone&phone=eq.'+encodeURIComponent('+'+phone)+'&limit=2');
+    if(profiles?.length!==1)return reply(404,{error:profiles?.length?'phone_ambiguous':'profile_not_found'});
+    id=profiles[0].user_id;
+   }
    await db('rs40_staff_members?on_conflict=user_id','POST',{user_id:id,active:b.active!==false,can_view_transfers:b.canViewTransfers!==false,updated_at:new Date().toISOString()});
    return reply(200,{ok:true});
   }
