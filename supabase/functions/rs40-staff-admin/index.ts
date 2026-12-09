@@ -54,6 +54,15 @@ Deno.serve(async req=>{
   const member=owner?null:await staff(u.id);
   if(!owner&&!member)return respond(403,{error:'not_authorized'});
   if(path==='session'&&req.method==='GET')return respond(200,{role:owner?'owner':'worker',canViewTransfers:owner||member.can_view_transfers});
+  if(owner&&path==='legacy-key'&&req.method==='GET'){
+   const rows=await db('rs40_security_settings?select=legacy_master_disabled&id=eq.1&limit=1');
+   return respond(200,{legacyMasterDisabled:rows?.[0]?.legacy_master_disabled===true});
+  }
+  if(owner&&path==='legacy-key'&&req.method==='POST'){
+   const b=await req.json();if(typeof b.disabled!=='boolean')return respond(400,{error:'invalid_setting'});
+   await db('rs40_security_settings?id=eq.1','PATCH',{legacy_master_disabled:b.disabled,updated_at:new Date().toISOString()});
+   return respond(200,{ok:true,legacyMasterDisabled:b.disabled});
+  }
   if(owner&&path==='staff'&&req.method==='GET'){
    const rows=await db('rs40_staff_members?select=user_id,active,can_view_transfers,created_at&order=created_at.desc');
    const ids=(rows||[]).map((x:any)=>x.user_id).filter((x:string)=>/^[0-9a-f-]{36}$/i.test(x));
