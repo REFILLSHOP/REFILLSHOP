@@ -643,7 +643,6 @@ Deno.serve(async req=>{
     if(priorOrder.status!=='uploading'||!priorOrder.expires_at||Date.parse(priorOrder.expires_at)<=Date.now())return respond({error:'El pedido ya no acepta pagos. Si expiró inicia uno nuevo.'},409,cors);
    }
    const assignedWorkerId=String(b.assignedWorkerId||priorOrder?.assigned_worker_id||'');
-   if(['mobile','card','wallet'].includes(method)&&!coUuid(assignedWorkerId))return respond({error:'Conéctate al panel y selecciona un trabajador disponible antes de pagar.'},409,cors);
    if(coUuid(assignedWorkerId)&&!priorOrder){
     const member=(await service<any[]>('/rest/v1/rs40_staff_members?select=user_id&user_id=eq.'+encodeURIComponent(assignedWorkerId)+'&active=eq.true&limit=1'))[0];
     const device=(await service<any[]>('/rest/v1/rs40_payment_devices?select=id&user_id=eq.'+encodeURIComponent(assignedWorkerId)+'&active=eq.true&online_until=gt.'+encodeURIComponent(new Date().toISOString())+'&limit=1'))[0];
