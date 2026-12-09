@@ -648,7 +648,7 @@ Deno.serve(async req=>{
     const member=(await service<any[]>('/rest/v1/rs40_staff_members?select=user_id&user_id=eq.'+encodeURIComponent(assignedWorkerId)+'&active=eq.true&limit=1'))[0];
     const device=(await service<any[]>('/rest/v1/rs40_payment_devices?select=id&user_id=eq.'+encodeURIComponent(assignedWorkerId)+'&active=eq.true&online_until=gt.'+encodeURIComponent(new Date().toISOString())+'&limit=1'))[0];
     const detail=(await service<any[]>('/rest/v1/rs40_worker_payment_details?select=receiver_phone,receiver_account,payment_method&user_id=eq.'+encodeURIComponent(assignedWorkerId)+'&limit=1'))[0];
-    const ready=method==='card'?detail?.payment_method==='transfermovil'&&!!detail?.receiver_account:method==='wallet'?detail?.payment_method==='mitransfer'&&!!detail?.receiver_phone:!!detail?.receiver_phone;
+    const ready=method==='card'?detail?.payment_method==='transfermovil'&&!!detail?.receiver_account&&!!detail?.receiver_phone:method==='wallet'?detail?.payment_method==='mitransfer'&&!!detail?.receiver_phone:!!detail?.receiver_phone;
     if(!member||!device||!ready)return respond({error:'Ese trabajador ya no está conectado o no configuró los datos para este método. Vuelve a seleccionar un destino.'},409,cors);
    }
    const cfg=(await service<any[]>('/rest/v1/rs5_settings?select=cash_usd_cup_rate,buy_sm_per_usdt,cup_per_sm,card_fee_pct,mobile_phone,wallet_phone,card_number,confirm_phone,mobile_enabled,wallet_enabled,card_enabled,store_usdt_wallet_enabled,store_usdt_wallet_address,accept_orders,centralone_spending_enabled&id=eq.1'))[0];
