@@ -10,9 +10,21 @@ async function reconcileWallet(sb:string,key:string,kind:string,eventKey:string)
 }
 Deno.serve(async req=>{
  if(req.method!=='POST')return reply(405,{error:'method'});
- const token=Deno.env.get('REFILLS_PAY_DEVICE_TOKEN')||'';
- if(!/^[A-Za-z0-9_-]{32,128}$/.test(token))return reply(503,{error:'pilot_not_configured'});
- if(!(await equal(req.headers.get('authorization')||'',`Bearer ${token}`)))return reply(401,{error:'unauthorized'});
+ const master=Deno.env.get('REFILLS_PAY_DEVICE_TOKEN')||'';
+ const authorization=req.headers.get('authorization')||'';
+ let sourceDeviceId:string|null=null;
+ let authorized=!!(master&&/^[A-Za-z0-9_-]{32,128}$/.test(master)&&(await equal(authorization,`Bearer ${master}`)));
+ if(!authorized){
+  const deviceToken=authorization.replace(/^Bearer /,'');
+  if(!/^RSDEV_[a-f0-9]{64}$/.test(deviceToken))return reply(401,{error:'unauthorized'});
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(deviceToken)));
+  const hash=[...digest].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const sb=Deno.env.get('SUPABASE_URL')!,key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const response=await fetch(sb+`/rest/v1/rs40_payment_devices?select=id&token_hash=eq.${hash}&active=eq.true&limit=1`,{headers:{apikey:key,authorization:'Bearer '+key},signal:AbortSignal.timeout(8000)});
+  const rows=response.ok?await response.json().catch(()=>[]):[];
+  if(!Array.isArray(rows)||!rows[0]?.id)return reply(401,{error:'unauthorized'});
+  sourceDeviceId=rows[0].id;authorized=true;
+ }
  try{
   const raw=await req.text();if(raw.length>1024)return reply(413,{error:'too_large'});
   const b=JSON.parse(raw);
@@ -22,7 +34,7 @@ Deno.serve(async req=>{
    if((fields!=='amount,method,reference,timestamp'&&!hasReceiver)||typeof b.reference!=='string'||!/^[A-Z0-9]{6,40}$/.test(b.reference)||typeof b.amount!=='string'||!/^\d{1,7}(\.\d{1,2})?$/.test(b.amount)||Number(b.amount)<=0||Number(b.amount)>1000000||!Number.isSafeInteger(b.timestamp))return reply(400,{error:'invalid_cup_event'});
    if(b.timestamp<946684800000||b.timestamp>=4102444800000)return reply(400,{error:'invalid_timestamp'});
    const sb=Deno.env.get('SUPABASE_URL')!,key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-   const saved=await fetch(sb+'/rest/v1/refills_pay_cup_events?on_conflict=method,transaction_ref',{method:'POST',headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({method:b.method,transaction_ref:b.reference,amount:b.amount,sms_at:new Date(b.timestamp).toISOString(),receiver_account:hasReceiver?b.receiverAccount:null,auto_eligible:b.method==='wallet'||hasReceiver}),signal:AbortSignal.timeout(8000)});
+   const saved=await fetch(sb+'/rest/v1/refills_pay_cup_events?on_conflict=method,transaction_ref',{method:'POST',headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({method:b.method,transaction_ref:b.reference,amount:b.amount,sms_at:new Date(b.timestamp).toISOString(),receiver_account:hasReceiver?b.receiverAccount:null,auto_eligible:b.method==='wallet'||hasReceiver,source_device_id:sourceDeviceId}),signal:AbortSignal.timeout(8000)});
    if(!saved.ok)return reply(503,{error:'cup_event_not_saved'});
    if(b.method==='wallet'||hasReceiver){try{const result=await fetch(sb+'/functions/v1/rs10-api/internal/refills-pay/cup-auto-deliver',{method:'POST',headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({method:b.method,reference:b.reference}),signal:AbortSignal.timeout(35000)});const data=await result.json().catch(()=>({}));if(result.ok){await reconcileWallet(sb,key,b.method,b.reference);return reply(200,{ok:true,mode:data.mode||'review_only'});}}catch{}}
    await reconcileWallet(sb,key,b.method,b.reference);return reply(200,{ok:true,mode:'review_only'});
@@ -36,7 +48,7 @@ if(!b||typeof b!=='object'||Object.keys(b).sort().join(',')!=='amount,id,phone,t
   const found=await fetch(sb+'/rest/v1/rpc/rs_refills_pay_match_candidates',{method:'POST',headers:serviceHeaders,body:JSON.stringify({p_phone:b.phone,p_amount:b.amount,p_arrival:new Date().toISOString()}),signal:AbortSignal.timeout(8000)});
   if(!found.ok)return reply(503,{error:'lookup_unavailable'});
   const candidates=await found.json();if(!Array.isArray(candidates))return reply(503,{error:'lookup_unavailable'});
-  const event={fingerprint:b.id,sender_phone:b.phone,amount:b.amount,sms_at:smsAt,candidate_order_id:candidates.length===1?candidates[0].order_id:null,match_count:candidates.length,auto_eligible:true};
+  const event={fingerprint:b.id,sender_phone:b.phone,amount:b.amount,sms_at:smsAt,candidate_order_id:candidates.length===1?candidates[0].order_id:null,match_count:candidates.length,auto_eligible:true,source_device_id:sourceDeviceId};
   const saved=await fetch(`${sb}/rest/v1/refills_pay_pilot_events?on_conflict=fingerprint`,{method:'POST',headers:{...serviceHeaders,Prefer:'resolution=ignore-duplicates,return=representation'},body:JSON.stringify(event),signal:AbortSignal.timeout(8000)});
   if(!saved.ok)return reply(503,{error:'event_not_saved'});
   const inserted=await saved.json().catch(()=>[]);
