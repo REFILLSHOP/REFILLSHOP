@@ -34,6 +34,8 @@ Deno.serve(async req=>{
   if(path==='recipient'&&req.method==='GET'){
    const kind=url.searchParams.get('method')||'';
    if(!['mobile','card','wallet'].includes(kind))return respond(400,{error:'invalid_method'});
+   const cfg=(await db('rs5_settings?select=mobile_enabled,card_enabled,wallet_enabled&id=eq.1&limit=1'))?.[0];
+   if(kind==='mobile'&&!cfg?.mobile_enabled||kind==='card'&&!cfg?.card_enabled||kind==='wallet'&&!cfg?.wallet_enabled)return respond(409,{error:'method_disabled'});
    const now=new Date().toISOString();
    const devices=await db('rs40_payment_devices?select=id,user_id,online_until&active=eq.true&online_until=gt.'+encodeURIComponent(now)+'&order=online_until.desc');
    for(const d of devices||[]){
