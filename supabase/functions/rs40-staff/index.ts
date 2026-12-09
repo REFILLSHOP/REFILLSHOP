@@ -54,7 +54,7 @@ Deno.serve(async req=>{
    const matches=await db<any[]>('/rest/v1/rs40_device_pairing_codes?code_hash=eq.'+digest+'&used_at=is.null&expires_at=gt.'+encodeURIComponent(now)+'&select=id,user_id&limit=1','PATCH',{used_at:now},'return=representation');
    if(!matches?.length)return reply({error:'El código venció o ya fue utilizado. Genera otro desde tu panel.'},409,cors);
    const pair=matches[0],token=randomHex(32),label=String(b.label||'Teléfono Refills Shop').trim().slice(0,70)||'Teléfono Refills Shop';
-   await db('/rest/v1/rs40_payment_devices','POST',{user_id:pair.user_id,label,token_hash:await sha(token),active:true,last_seen_at:now,online_until:new Date(Date.now()+20*60*1000).toISOString()},'return=minimal');
+   await db('/rest/v1/rs40_payment_devices','POST',{user_id:pair.user_id,label,token_hash:await sha(token),active:true,last_seen_at:null,online_until:null},'return=minimal');
    return reply({ok:true,deviceToken:token},200,cors);
   }
   if(action==='/device/heartbeat'&&req.method==='POST'){
