@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
                 byte[] payload=new JSONObject().put("code",code.toUpperCase(java.util.Locale.ROOT)).put("label","APK Refills Shop").toString().getBytes(StandardCharsets.UTF_8);
                 try(java.io.OutputStream out=connection.getOutputStream()){out.write(payload);}
                 if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IllegalStateException("El código venció o ya fue usado.");
-                byte[] bytes;try(java.io.InputStream in=connection.getInputStream()){bytes=in.readNBytes(8192);}
+                byte[] bytes;try(java.io.InputStream in=connection.getInputStream();java.io.ByteArrayOutputStream output=new java.io.ByteArrayOutputStream()){byte[] buffer=new byte[1024];int read;while((read=in.read(buffer))!=-1&&output.size()<8192)output.write(buffer,0,read);bytes=output.toByteArray();}
                 String token=new JSONObject(new String(bytes,StandardCharsets.UTF_8)).optString("deviceToken","");
                 if(!token.matches("[a-f0-9]{64}"))throw new IllegalStateException("Respuesta de vinculación inválida.");
                 PaymentVault.put(MainActivity.this,token);
@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{if(!trustedPaymentPage())return;if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.RECEIVE_SMS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.RECEIVE_SMS"},403);else getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",true).apply();});
         }
         @android.webkit.JavascriptInterface public boolean isOnline() {
-            ConnectivityManager cm=getSystemService(ConnectivityManager.class);Network n=cm==null?null:cm.getActiveNetwork();return n!=null&&cm.getNetworkCapabilities(n)!=null;
+            ConnectivityManager cm=getSystemService(ConnectivityManager.class);Network n=cm==null?null:cm.getActiveNetwork();android.net.NetworkCapabilities caps=n==null||cm==null?null:cm.getNetworkCapabilities(n);return caps!=null&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         }
         @android.webkit.JavascriptInterface public void stopMonitoring() {
             runOnUiThread(()->{if(!trustedPaymentPage())return;getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat");WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat-now");Toast.makeText(MainActivity.this,"Detección y señal de pagos detenidas.",Toast.LENGTH_SHORT).show();});
