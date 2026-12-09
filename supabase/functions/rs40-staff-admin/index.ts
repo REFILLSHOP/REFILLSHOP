@@ -41,7 +41,7 @@ Deno.serve(async req=>{
     const p=(await db('rs40_worker_payment_details?user_id=eq.'+d.user_id+'&limit=1'))?.[0];if(!p)continue;
     const receiver=kind==='card'?p.receiver_account:p.receiver_phone;
     const allowedMethod=kind==='card'?p.payment_method==='transfermovil':kind==='wallet'?p.payment_method==='mitransfer':true;
-    if(!receiver||!allowedMethod)continue;
+    if(!receiver||!allowedMethod||(kind==='card'&&!p.receiver_phone))continue;
     const prof=(await db('rs5_profiles?select=full_name&user_id=eq.'+d.user_id+'&limit=1'))?.[0];
     return respond(200,{userId:d.user_id,method:kind,receiverName:p.receiver_name||prof?.full_name||'',receiverPhone:p.receiver_phone,receiverAccount:p.receiver_account,paymentMethod:p.payment_method,onlineUntil:d.online_until});
    }
