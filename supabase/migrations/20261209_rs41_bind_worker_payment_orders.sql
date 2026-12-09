@@ -34,3 +34,40 @@ for each row execute function public.rs40_guard_worker_payment_claim();
 drop trigger if exists rs40_guard_worker_cup_claim on public.refills_pay_cup_auto_claims;
 create trigger rs40_guard_worker_cup_claim before insert on public.refills_pay_cup_auto_claims
 for each row execute function public.rs40_guard_worker_payment_claim();
+
+-- Resolve CUP payment notices against the assigned worker's destination and phone.
+create or replace function public.rs_cup_payment_candidates(p_method text,p_ref text)
+returns table(order_id uuid) language sql stable set search_path='' as $function$
+ select o.id
+ from public.refills_pay_cup_events e
+ join public.rs5_orders o on o.method=e.method and upper(o.payment_reference)=e.transaction_ref
+   and o.currency='CUP' and o.amount=e.amount
+ cross join public.rs5_settings cfg
+ where cfg.id=1 and e.method=p_method and e.transaction_ref=p_ref and e.auto_eligible
+ and e.received_at>=o.created_at-interval '24 hours'
+ and e.received_at<=coalesce(o.expires_at,o.created_at+interval '30 minutes')+interval '10 minutes'
+ and (
+  (e.method='wallet' and cfg.wallet_enabled and cfg.mitransfer_auto_enabled and
+   ((o.assigned_worker_id is not null and exists(
+      select 1 from public.rs40_payment_devices d
+      join public.rs40_worker_payment_details p on p.user_id=d.user_id
+      where d.id=e.source_device_id and d.user_id=o.assigned_worker_id and d.active
+       and p.payment_method='mitransfer' and p.receiver_phone<>''
+   )) or (o.assigned_worker_id is null and nullif(cfg.wallet_phone,'') is not null)))
+  or
+  (e.method='card' and cfg.card_enabled and cfg.transfermovil_auto_enabled
+   and e.receiver_account ~ '^[0-9]{8,24}$'
+   and ((o.assigned_worker_id is not null and exists(
+      select 1 from public.rs40_payment_devices d
+      join public.rs40_worker_payment_details p on p.user_id=d.user_id
+      where d.id=e.source_device_id and d.user_id=o.assigned_worker_id and d.active
+       and p.payment_method='transfermovil'
+       and e.receiver_account=regexp_replace(coalesce(p.receiver_account,''),'[^0-9]','','g')
+   )) or (o.assigned_worker_id is null and e.receiver_account=regexp_replace(coalesce(cfg.card_number,''),'[^0-9]','','g')))
+  )
+ )
+ and o.status='pending' and o.payment_status='unpaid' and o.payment_confirmed_at is null and o.receipt_path is not null
+ and not exists(select 1 from public.refills_pay_cup_auto_claims c where (c.method=e.method and c.transaction_ref=e.transaction_ref) or c.order_id=o.id)
+ and not exists(select 1 from public.rs5_fulfillments f where f.order_id=o.id)
+ limit 2;
+$function$;
