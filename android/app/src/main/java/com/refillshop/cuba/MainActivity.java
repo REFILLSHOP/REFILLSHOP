@@ -129,11 +129,10 @@ public class MainActivity extends Activity {
                 if(!token.matches("[a-f0-9]{64}"))throw new IllegalStateException("Respuesta de vinculación inválida.");
                 PaymentVault.put(MainActivity.this,token);
                 getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();
-                schedulePaymentHeartbeat();
                 runOnUiThread(()->{
                     if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.RECEIVE_SMS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)
                         requestPermissions(new String[]{"android.permission.RECEIVE_SMS"},403);
-                    else getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",true).apply();
+                    else {getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",true).apply();schedulePaymentHeartbeat();}
                     Toast.makeText(MainActivity.this,"Teléfono vinculado. Autoriza los SMS para activar la detección.",Toast.LENGTH_LONG).show();
                 });
                 return true;
