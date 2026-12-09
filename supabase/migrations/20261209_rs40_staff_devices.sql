@@ -33,3 +33,14 @@ revoke all on public.rs40_staff_members,public.rs40_payment_devices,public.rs40_
 grant all on public.rs40_staff_members,public.rs40_payment_devices,public.rs40_worker_payment_details to service_role;
 alter table public.refills_pay_cup_events add column if not exists source_device_id uuid references public.rs40_payment_devices(id) on delete set null;
 alter table public.refills_pay_pilot_events add column if not exists source_device_id uuid references public.rs40_payment_devices(id) on delete set null;
+
+-- Owner-controlled legacy shared-key cutoff. Individual device keys remain usable.
+create table if not exists public.rs40_security_settings(
+ id integer primary key check(id=1),
+ legacy_master_disabled boolean not null default false,
+ updated_at timestamptz not null default now()
+);
+insert into public.rs40_security_settings(id) values(1) on conflict(id) do nothing;
+alter table public.rs40_security_settings enable row level security;
+revoke all on public.rs40_security_settings from public,anon,authenticated;
+grant all on public.rs40_security_settings to service_role;
