@@ -183,6 +183,7 @@ function sumBox(){const {g,o}=selection();if(!g||!o)return '';const amt=payAmoun
 function recipient(label,value){return `<div class="recipient"><div><small>${esc(label)}</small><strong>${esc(value)}</strong></div><button class="btn btn-outline btn-sm" type="button" data-copy="${esc(value)}">Copiar</button></div>`}
 function paymentFields(){
  if(S.idPreview||PREVIEW)return `<div class="purchase-preview-payment-v5"><div class="purchase-preview-seal-v5">${icon('shield')}</div><div><strong>Vista de prueba</strong><p>Esta pantalla solo permite revisar el recorrido. No transfieras dinero ni envíes comprobantes desde la vista previa.</p></div></div>`;
+ if(['mobile','wallet','card'].includes(S.payment)&&(!S.paymentLease||Date.parse(S.paymentLease.expiresAt||'')<=Date.now()))return `<div class="notice warn">La reserva del destinatario venció o no está activa. Vuelve al paso anterior y selecciona el método para obtener datos de pago disponibles.</div>`;
  const c=S.store?.config||{};let instructions='';
  if(S.payment==='usdt_bep20')return `<div class="payment-instructions-v6 crypto-method-notice"><strong>USDT · BNB SMART CHAIN (BEP-20)</strong><p>El importe es <b>${usdt(payAmount().amount)} USDT</b>. La factura y su dirección individual se generarán cuando la pasarela esté conectada.</p>${S.store.cryptoBep20Enabled?'La confirmación será automática por blockchain.':'MÉTODO EN CONFIGURACIÓN. NO ENVÍES USDT.'}</div>`;
  if(S.payment==='mobile'){const r=S.paymentLease?.recipient||{};instructions=`<div class="payment-instructions-v6"><span class="payment-instructions-kicker">SALDO MÓVIL · ETECSA</span><strong>ENVÍA ${money(payAmount().amount)} SM</strong><p>Transfiere al trabajador conectado: ${esc(r.receiverName||'Refills Shop')}.</p></div>${recipient('NÚMERO DESTINO',r.receiverPhone||'')}<div class="field"><label>Número desde el que transferiste</label><input id="originPhone" type="tel" inputmode="numeric" maxlength="8" required pattern="[0-9]{8}" placeholder="Tu número de ocho dígitos" value="${esc(S.sourcePhone)}"></div>`}
@@ -957,6 +958,7 @@ if(form==='methodForm'){
 }
 if(form==='paymentForm'){
  S.payment=String(S.payment||'mobile');
+ if(['mobile','wallet','card'].includes(S.payment)&&(!S.paymentLease||Date.parse(S.paymentLease.expiresAt||'')<=Date.now())){notify('La reserva venció. Selecciona nuevamente el método de pago.');S.step=2;route(checkoutPaths[2]);return}
  const selected=selection().o;if(PREVIEW||!S.store?.salesEnabled||!selected?.purchasable)return notify('Esta oferta no está habilitada para compras reales.');
  if(S.payment==='usdt_bep20'){
   if(isPinOffer(selected))return notify('Los PIN utilizan verificación manual del pago. Elige otro método disponible.');
