@@ -31,6 +31,22 @@ Deno.serve(async req=>{
    await db('rs40_payment_devices?id=eq.'+d.id,'PATCH',{last_seen_at:new Date().toISOString(),online_until:new Date(Date.now()+20*60*1000).toISOString()});
    return respond(200,{ok:true,online:true});
   }
+  if(path==='recipient'&&req.method==='GET'){
+   const kind=url.searchParams.get('method')||'';
+   if(!['mobile','card','wallet'].includes(kind))return respond(400,{error:'invalid_method'});
+   const now=new Date().toISOString();
+   const devices=await db('rs40_payment_devices?select=id,user_id,online_until&active=eq.true&online_until=gt.'+encodeURIComponent(now)+'&order=online_until.desc');
+   for(const d of devices||[]){
+    if(!await staff(d.user_id))continue;
+    const p=(await db('rs40_worker_payment_details?user_id=eq.'+d.user_id+'&limit=1'))?.[0];if(!p)continue;
+    const receiver=kind==='card'?p.receiver_account:p.receiver_phone;
+    const allowedMethod=kind==='card'?p.payment_method==='transfermovil':kind==='wallet'?p.payment_method==='mitransfer':true;
+    if(!receiver||!allowedMethod)continue;
+    const prof=(await db('rs5_profiles?select=full_name&user_id=eq.'+d.user_id+'&limit=1'))?.[0];
+    return respond(200,{userId:d.user_id,method:kind,receiverName:p.receiver_name||prof?.full_name||'',receiverPhone:p.receiver_phone,receiverAccount:p.receiver_account,paymentMethod:p.payment_method,onlineUntil:d.online_until});
+   }
+   return respond(404,{error:'no_worker_online'});
+  }
   const u=await user(req);if(!u?.id)return respond(401,{error:'login_required'});
   const owner=u.app_metadata?.role==='refills_admin';
   const member=owner?null:await staff(u.id);
