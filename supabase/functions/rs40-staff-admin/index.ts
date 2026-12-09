@@ -61,8 +61,8 @@ Deno.serve(async req=>{
    const token=randomKey(),rows=await db('rs40_payment_devices','POST',{user_id:id,label,token_hash:await digest(token)});
    return respond(201,{device:rows?.[0],token,warning:'Guarda esta clave ahora; no volverá a mostrarse.'});
   }
-  if(path==='device'&&req.method==='DELETE'&&owner){
-   const id=parts[parts.length-2]||'';if(!/^[0-9a-f-]{36}$/i.test(id))return respond(400,{error:'invalid_device'});
+  if(req.method==='DELETE'&&parts[parts.length-2]==='device'&&owner){
+   const id=parts[parts.length-1]||'';if(!/^[0-9a-f-]{36}$/i.test(id))return respond(400,{error:'invalid_device'});
    await db('rs40_payment_devices?id=eq.'+id,'PATCH',{active:false,online_until:null});
    return respond(200,{ok:true});
   }
