@@ -14,6 +14,13 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.view.ViewGroup;
 import android.widget.Toast;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import androidx.work.*;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final String SITE = "https://refillshop.github.io/REFILLSHOP/";
@@ -36,6 +43,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setUserAgentString(settings.getUserAgentString()+" RefillsShopAndroid/3");
         web.addJavascriptInterface(new Notices(),"RefillsAndroid");
+        web.addJavascriptInterface(new PaymentBridge(),"RefillsPayments");
         android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
         manager.createNotificationChannel(new android.app.NotificationChannel(CHANNEL,"Pedidos Refills Shop",android.app.NotificationManager.IMPORTANCE_DEFAULT));
         manager.createNotificationChannel(new android.app.NotificationChannel(MESSAGES_CHANNEL,"Mensajes Refills Shop",android.app.NotificationManager.IMPORTANCE_HIGH));
@@ -91,6 +99,57 @@ public class MainActivity extends Activity {
         if(web==null||web.getUrl()==null)return false;
         Uri u=Uri.parse(web.getUrl());return "https".equals(u.getScheme())&&"refillshop.github.io".equals(u.getHost())&&u.getPath()!=null&&u.getPath().startsWith("/REFILLSHOP/")&&!u.getPath().startsWith("/REFILLSHOP/admin/");
     }
+    private boolean trustedPaymentPage() {
+        if(web==null||web.getUrl()==null)return false;
+        Uri u=Uri.parse(web.getUrl());
+        return "https".equals(u.getScheme())&&"refillshop.github.io".equals(u.getHost())&&"/REFILLSHOP/admin/roles.html".equals(u.getPath());
+    }
+    private void schedulePaymentHeartbeat() {
+        PeriodicWorkRequest work=new PeriodicWorkRequest.Builder(PaymentHeartbeatWorker.class,15,java.util.concurrent.TimeUnit.MINUTES)
+            .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build();
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("refills-payment-heartbeat",ExistingPeriodicWorkPolicy.UPDATE,work);
+        OneTimeWorkRequest now=new OneTimeWorkRequest.Builder(PaymentHeartbeatWorker.class)
+            .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build();
+        WorkManager.getInstance(this).enqueueUniqueWork("refills-payment-heartbeat-now",ExistingWorkPolicy.REPLACE,now);
+    }
+    private final class PaymentBridge {
+        @android.webkit.JavascriptInterface public boolean pairWithCode(String code) {
+            if(!trustedPaymentPage()||code==null||!code.matches("(?i)[a-f0-9]{24}"))return false;
+            HttpURLConnection connection=null;
+            try {
+                URL url=new URL("https://kcgjlnymhmxylrjchcvl.supabase.co/functions/v1/rs40-staff/device/pair");
+                connection=(HttpURLConnection)url.openConnection();connection.setConnectTimeout(9000);connection.setReadTimeout(12000);
+                connection.setRequestMethod("POST");connection.setRequestProperty("Content-Type","application/json");
+                connection.setRequestProperty("apikey","sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc");connection.setDoOutput(true);
+                byte[] payload=new JSONObject().put("code",code.toUpperCase(java.util.Locale.ROOT)).put("label","APK Refills Shop").toString().getBytes(StandardCharsets.UTF_8);
+                try(java.io.OutputStream out=connection.getOutputStream()){out.write(payload);}
+                if(connection.getResponseCode()<200||connection.getResponseCode()>=300)throw new IllegalStateException("El código venció o ya fue usado.");
+                byte[] bytes;try(java.io.InputStream in=connection.getInputStream();java.io.ByteArrayOutputStream output=new java.io.ByteArrayOutputStream()){byte[] buffer=new byte[1024];int read;while((read=in.read(buffer))!=-1&&output.size()<8192)output.write(buffer,0,read);bytes=output.toByteArray();}
+                String token=new JSONObject(new String(bytes,StandardCharsets.UTF_8)).optString("deviceToken","");
+                if(!token.matches("[a-f0-9]{64}"))throw new IllegalStateException("Respuesta de vinculación inválida.");
+                PaymentVault.put(MainActivity.this,token);
+                getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();
+                runOnUiThread(()->{
+                    if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.RECEIVE_SMS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(new String[]{"android.permission.RECEIVE_SMS"},403);
+                    else {getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",true).apply();schedulePaymentHeartbeat();}
+                    Toast.makeText(MainActivity.this,"Teléfono vinculado. Autoriza los SMS para activar la detección.",Toast.LENGTH_LONG).show();
+                });
+                return true;
+            } catch(Exception e) {
+                runOnUiThread(()->Toast.makeText(MainActivity.this,"No se pudo vincular: "+e.getMessage(),Toast.LENGTH_LONG).show());return false;
+            } finally {if(connection!=null)connection.disconnect();}
+        }
+        @android.webkit.JavascriptInterface public void requestSmsPermission() {
+            runOnUiThread(()->{if(!trustedPaymentPage())return;if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.RECEIVE_SMS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.RECEIVE_SMS"},403);else getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",true).apply();});
+        }
+        @android.webkit.JavascriptInterface public boolean isOnline() {
+            ConnectivityManager cm=getSystemService(ConnectivityManager.class);Network n=cm==null?null:cm.getActiveNetwork();android.net.NetworkCapabilities caps=n==null||cm==null?null:cm.getNetworkCapabilities(n);return caps!=null&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        }
+        @android.webkit.JavascriptInterface public void stopMonitoring() {
+            runOnUiThread(()->{if(!trustedPaymentPage())return;getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat");WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat-now");Toast.makeText(MainActivity.this,"Detección y señal de pagos detenidas.",Toast.LENGTH_SHORT).show();});
+        }
+    }
     private final class Notices {
         @android.webkit.JavascriptInterface public void enable() {
             runOnUiThread(()->{if(!trustedPage())return;if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},402);});
@@ -124,6 +183,14 @@ public class MainActivity extends Activity {
             });
         }
     }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==403&&grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",true).apply();schedulePaymentHeartbeat();}
+        else if(requestCode==403)getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();
+    }
+
+    @Override protected void onResume(){super.onResume();if(getSharedPreferences("refills_payment",0).getBoolean("sms_enabled",false))schedulePaymentHeartbeat();}
+
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent intent) {
         super.onActivityResult(requestCode,resultCode,intent);
         if (requestCode != FILE_PICKER_REQUEST) return;
@@ -142,6 +209,7 @@ public class MainActivity extends Activity {
         if (fileCallback != null) {fileCallback.onReceiveValue(null); fileCallback = null;}
         if (web != null) {
             web.removeJavascriptInterface("RefillsAndroid");
+            web.removeJavascriptInterface("RefillsPayments");
             web.loadUrl("about:blank");
             web.stopLoading();
             web.destroy();
