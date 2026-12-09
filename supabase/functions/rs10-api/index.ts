@@ -630,7 +630,7 @@ Deno.serve(async req=>{
    const raw=await req.text();if(raw.length>7350000)return respond({error:'El comprobante supera el tamaño permitido'},413,cors);
    const b=JSON.parse(raw||'{}'),gameId=String(b.gameId||''),offerId=String(b.offerId||''),requestId=String(b.clientRequestId||''),method=String(b.method||'');
    if(!/^[a-z0-9-]{2,60}$/.test(gameId)||!coUuid(offerId)||!coUuid(requestId)||!['mobile','wallet','card','usdt_wallet','cash_cup','cash_usd'].includes(method))return respond({error:'Datos de pedido inválidos'},400,cors);
-   const previous=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,method,player_id,status,amount,currency,expires_at,payment_status,coupon_code,original_amount,source_phone&user_id=eq.'+encodeURIComponent(user.id)+'&client_request_id=eq.'+encodeURIComponent(requestId)+'&limit=1');
+   const previous=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,method,player_id,status,amount,currency,expires_at,payment_status,coupon_code,original_amount,source_phone,assigned_worker_id&user_id=eq.'+encodeURIComponent(user.id)+'&client_request_id=eq.'+encodeURIComponent(requestId)+'&limit=1');
    const priorOrder=previous[0]||null,cash=['cash_cup','cash_usd'].includes(method);
    if(cash&&priorOrder)return respond({ok:true,order:{id:priorOrder.id,code:priorOrder.code,status:priorOrder.status},amount:Number(priorOrder.amount),currency:priorOrder.currency,duplicate:true},200,cors);
    if(cash&&prepareOnly)return respond({error:'Registra el pedido en efectivo directamente.'},400,cors);
@@ -641,6 +641,15 @@ Deno.serve(async req=>{
     if(prepareOnly){if(!priorOrder.expires_at||Date.parse(priorOrder.expires_at)<=Date.now()||!['uploading','pending'].includes(priorOrder.status))return respond({error:'Reserva vencida. Inicia un nuevo pedido.'},409,cors);return respond({ok:true,order:{id:priorOrder.id,code:priorOrder.code,status:priorOrder.status},expiresAt:priorOrder.expires_at,serverNow:new Date().toISOString(),amount:Number(priorOrder.amount),currency:priorOrder.currency,couponCode:priorOrder.coupon_code||null,duplicate:true},200,cors);}
     if(!prepareOnly&&priorOrder.payment_status==='paid')return respond({ok:true,order:{id:priorOrder.id,code:priorOrder.code,status:priorOrder.status},message:'El pago ya fue confirmado. No vuelvas a transferir.'},200,cors);
     if(priorOrder.status!=='uploading'||!priorOrder.expires_at||Date.parse(priorOrder.expires_at)<=Date.now())return respond({error:'El pedido ya no acepta pagos. Si expiró inicia uno nuevo.'},409,cors);
+   }
+   const assignedWorkerId=String(b.assignedWorkerId||priorOrder?.assigned_worker_id||'');
+   if(['mobile','card','wallet'].includes(method)&&!coUuid(assignedWorkerId))return respond({error:'Conéctate al panel y selecciona un trabajador disponible antes de pagar.'},409,cors);
+   if(coUuid(assignedWorkerId)&&!priorOrder){
+    const member=(await service<any[]>('/rest/v1/rs40_staff_members?select=user_id&user_id=eq.'+encodeURIComponent(assignedWorkerId)+'&active=eq.true&limit=1'))[0];
+    const device=(await service<any[]>('/rest/v1/rs40_payment_devices?select=id&user_id=eq.'+encodeURIComponent(assignedWorkerId)+'&active=eq.true&online_until=gt.'+encodeURIComponent(new Date().toISOString())+'&limit=1'))[0];
+    const detail=(await service<any[]>('/rest/v1/rs40_worker_payment_details?select=receiver_phone,receiver_account,payment_method&user_id=eq.'+encodeURIComponent(assignedWorkerId)+'&limit=1'))[0];
+    const ready=method==='card'?detail?.payment_method==='transfermovil'&&!!detail?.receiver_account:method==='wallet'?detail?.payment_method==='mitransfer'&&!!detail?.receiver_phone:!!detail?.receiver_phone;
+    if(!member||!device||!ready)return respond({error:'Ese trabajador ya no está conectado o no configuró los datos para este método. Vuelve a seleccionar un destino.'},409,cors);
    }
    const cfg=(await service<any[]>('/rest/v1/rs5_settings?select=cash_usd_cup_rate,buy_sm_per_usdt,cup_per_sm,card_fee_pct,mobile_phone,wallet_phone,card_number,confirm_phone,mobile_enabled,wallet_enabled,card_enabled,store_usdt_wallet_enabled,store_usdt_wallet_address,accept_orders,centralone_spending_enabled&id=eq.1'))[0];
    if(!cfg?.accept_orders)return respond({error:'La tienda aún no acepta solicitudes de pago. No transfieras dinero.'},409,cors);
@@ -728,7 +737,7 @@ Deno.serve(async req=>{
    }
    const expiresAt=cash?null:priorOrder?.expires_at||new Date(Date.now()+30*60*1000).toISOString();
    const id=priorOrder?.id||crypto.randomUUID(),code=priorOrder?.code||'RS-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
-   const data={id,code,user_id:user.id,client_request_id:requestId,game_id:gameId,offer_id:offerId,game_name:game.name,offer_name:offer.display_name||offer.name,player_id:playerId,zone_id:String(target.zone_id||target.server||b.zoneId||'').slice(0,30)||null,target_payload:target,method,source_phone:sourcePhone||null,payment_reference:paymentReference||null,amount,currency,coupon_code:couponCode||null,original_amount:couponCode?originalAmount:null,receipt_path:path,status:prepareOnly&&method!=='usdt_wallet'?'uploading':'pending',payment_status:'unpaid',expires_at:expiresAt};
+   const data={id,code,user_id:user.id,client_request_id:requestId,game_id:gameId,offer_id:offerId,game_name:game.name,offer_name:offer.display_name||offer.name,player_id:playerId,zone_id:String(target.zone_id||target.server||b.zoneId||'').slice(0,30)||null,target_payload:target,method,assigned_worker_id:coUuid(assignedWorkerId)?assignedWorkerId:null,source_phone:sourcePhone||null,payment_reference:paymentReference||null,amount,currency,coupon_code:couponCode||null,original_amount:couponCode?originalAmount:null,receipt_path:path,status:prepareOnly&&method!=='usdt_wallet'?'uploading':'pending',payment_status:'unpaid',expires_at:expiresAt};
    if(priorOrder&&!prepareOnly){
     const changed=await fetch(SB+'/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(id)+'&user_id=eq.'+encodeURIComponent(user.id)+'&status=eq.uploading&expires_at=gt.'+encodeURIComponent(new Date().toISOString()),{
      method:'PATCH',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},
