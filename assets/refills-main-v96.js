@@ -1703,6 +1703,7 @@ async function changePayment(p){
  if(p==='balance'&&s.detailId){const selectedOffer=itemBy(s.detailId)?.offers?.[s.selected];if(selectedOffer&&!currentPrice(selectedOffer,'balance')){toast('Esta oferta aún no tiene un precio válido para pagar con saldo.');return}}
  if(p==='usdt'&&(!s.paymentConfig.usdtEnabled||!s.paymentConfig.usdtAddress)){toast('USDT wallet propia todavía no está habilitada por administración.');return}
  const kind=p==='cup'?'card':p==='mitransfer'?'wallet':p==='sm'?'mobile':null;
+ if(!kind)s.workerRecipient=null;
  if(kind){
   try{
    const r=await edgeRequest('rs40-staff-admin','/recipient?method='+kind,{auth:false});
