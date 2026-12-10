@@ -633,11 +633,13 @@ Deno.serve(async req=>{
    if(!/^[a-z0-9-]{2,60}$/.test(gameId)||!coUuid(offerId)||!coUuid(requestId)||!['mobile','wallet','card','usdt_wallet','cash_cup','cash_usd'].includes(method))return respond({error:'Datos de pedido inválidos'},400,cors);
    const localPayment=['mobile','wallet','card'].includes(method);
    const paymentLeaseToken=String(b.paymentLeaseToken||'');
-   if(localPayment&&!/^[a-f0-9]{64}$/.test(paymentLeaseToken))return respond({error:'Vuelve a seleccionar el método para reservar un destinatario conectado antes de pagar.'},409,cors);
-   const paymentLeaseHash=localPayment?await sha256Hex(paymentLeaseToken):'';
+   if(localPayment&&paymentLeaseToken&&!/^[a-f0-9]{64}$/.test(paymentLeaseToken))return respond({error:'Clave de reserva inválida.'},400,cors);
+   let paymentLeaseHash=localPayment&&paymentLeaseToken?await sha256Hex(paymentLeaseToken):'';
    const previous=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,method,player_id,status,amount,currency,expires_at,payment_status,coupon_code,original_amount,source_phone&user_id=eq.'+encodeURIComponent(user.id)+'&client_request_id=eq.'+encodeURIComponent(requestId)+'&limit=1');
    const priorOrder=previous[0]||null,cash=['cash_cup','cash_usd'].includes(method);
    let leasedRecipient:any=null;
+   if(localPayment&&!paymentLeaseHash&&priorOrder){const stored=await service<any[]>('/rest/v1/rs40_payment_leases?select=token_hash&customer_user_id=eq.'+encodeURIComponent(user.id)+'&order_id=eq.'+encodeURIComponent(priorOrder.id)+'&payment_method=eq.'+encodeURIComponent(method)+'&limit=1');paymentLeaseHash=stored[0]?.token_hash||'';}
+   if(localPayment&&!paymentLeaseHash)return respond({error:'Selecciona el método de pago para reservar tu destinatario.'},409,cors);
    if(localPayment){const leases=await service<any[]>('/rest/v1/rs40_payment_leases?select=recipient_snapshot,worker_user_id,expires_at,order_id&customer_user_id=eq.'+encodeURIComponent(user.id)+'&payment_method=eq.'+encodeURIComponent(method)+'&token_hash=eq.'+paymentLeaseHash+'&expires_at=gt.'+encodeURIComponent(new Date().toISOString())+'&limit=1');leasedRecipient=leases[0]?.recipient_snapshot||null;if(!leasedRecipient)return respond({error:'La reserva del destinatario venció. Vuelve a seleccionar el método de pago.'},409,cors);}
    if(cash&&priorOrder)return respond({ok:true,order:{id:priorOrder.id,code:priorOrder.code,status:priorOrder.status},amount:Number(priorOrder.amount),currency:priorOrder.currency,duplicate:true},200,cors);
    if(cash&&prepareOnly)return respond({error:'Registra el pedido en efectivo directamente.'},400,cors);
