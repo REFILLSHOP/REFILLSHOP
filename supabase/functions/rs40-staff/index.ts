@@ -26,19 +26,17 @@ async function profileRows(ids:string[]){
  return await db<any[]>('/rest/v1/rs5_profiles?select=user_id,full_name,phone&user_id=in.('+ids.map(encodeURIComponent).join(',')+')');
 }
 function methodValid(v:unknown):v is 'mobile'|'wallet'|'card'{return v==='mobile'||v==='wallet'||v==='card';}
-async function transfers(){
- const [sm,cup]=await Promise.all([
-  db<any[]>('/rest/v1/refills_pay_pilot_events?select=fingerprint,amount,sender_phone,sms_at,received_at,source_device_id,candidate_order_id,match_count&order=received_at.desc&limit=50'),
-  db<any[]>('/rest/v1/refills_pay_cup_events?select=method,transaction_ref,amount,sms_at,received_at,receiver_account,source_device_id&order=received_at.desc&limit=50')
- ]);
- const devices=[...new Set([...sm,...cup].map(x=>String(x.source_device_id||'')).filter(x=>/^[0-9a-f-]{36}$/i.test(x)))];
- const d=devices.length?await db<any[]>('/rest/v1/rs40_payment_devices?select=id,user_id,label,last_seen_at,online_until&id=in.('+devices.map(encodeURIComponent).join(',')+')'):[];
- const ids=[...new Set([...sm,...cup].map(x=>String(x.candidate_order_id||'')).filter(x=>/^[0-9a-f-]{36}$/i.test(x)))];
- const orders=ids.length?await db<any[]>('/rest/v1/rs5_orders?select=id,code,payment_status,status&id=in.('+ids.map(encodeURIComponent).join(',')+')'):[];
- const byDevice=new Map(d.map(x=>[x.id,x])),byOrder=new Map(orders.map(x=>[x.id,x]));
- const sms=sm.map(x=>({kind:'mobile',method:'mobile',amount:Number(x.amount),senderPhone:x.sender_phone,reference:null,smsAt:x.sms_at,receivedAt:x.received_at,device:byDevice.get(x.source_device_id)?.label||'Dispositivo',order:byOrder.get(x.candidate_order_id)||null,matchCount:Number(x.match_count||0)}));
- const bank=cup.map(x=>({kind:'cup',method:x.method,amount:Number(x.amount),senderPhone:null,reference:x.transaction_ref,smsAt:x.sms_at,receivedAt:x.received_at,receiverAccount:x.receiver_account||null,device:byDevice.get(x.source_device_id)?.label||'Dispositivo',order:null,matchCount:0}));
- return [...sms,...bank].sort((a,b)=>Date.parse(b.receivedAt)-Date.parse(a.receivedAt)).slice(0,50);
+async function transfers(params:URLSearchParams=new URLSearchParams()){
+ const limit=Math.min(100,Math.max(1,Math.trunc(Number(params.get('limit')||5)||5))),raw=params.get('cursor');let before=null,key=null;
+ if(raw){try{const x=JSON.parse(raw);if(!Number.isFinite(Date.parse(x.at))||typeof x.key!=='string'||x.key.length>250)throw Error();before=x.at;key=x.key}catch{throw Error('invalid_cursor')}}
+ const method=params.get('method')||null;if(method&&!methodValid(method))throw Error('invalid_method');
+ const rows=await db<any[]>('/rest/v1/rpc/rs40_transfer_page','POST',{p_before:before,p_key:key,p_method:method,p_search:(params.get('search')||'').trim().slice(0,80),p_limit:limit+1});
+ const page=rows.slice(0,limit),last=page.at(-1);
+ return {events:page.map(x=>x.event),nextCursor:rows.length>limit&&last?JSON.stringify({at:last.received_at,key:last.event_key}):null};
+}
+async function assignedOrder(userId:string,orderId:string,isOwner:boolean){
+ if(!/^[0-9a-f-]{36}$/i.test(orderId))return false;
+ const rows=await db<any[]>('/rest/v1/rs40_payment_assignments?select=order_id&order_id=eq.'+orderId+(isOwner?'':'&worker_user_id=eq.'+userId)+'&limit=1');return rows.length>0;
 }
 Deno.serve(async req=>{
  const u=new URL(req.url),action=u.pathname.replace(/^\/rs40-staff\/?/,'/');const origin=req.headers.get('origin')||'';
@@ -53,14 +51,14 @@ Deno.serve(async req=>{
    const digest=await sha(code),now=new Date().toISOString();
    const matches=await db<any[]>('/rest/v1/rs40_device_pairing_codes?code_hash=eq.'+digest+'&used_at=is.null&expires_at=gt.'+encodeURIComponent(now)+'&select=id,user_id&limit=1','PATCH',{used_at:now},'return=representation');
    if(!matches?.length)return reply({error:'El código venció o ya fue utilizado. Genera otro desde tu panel.'},409,cors);
-   const pair=matches[0],token=randomHex(32),label=String(b.label||'Teléfono Refills Shop').trim().slice(0,70)||'Teléfono Refills Shop';
+   const pair=matches[0];const permission=await member(pair.user_id);if(!permission?.active)return reply({error:'El acceso de trabajador fue revocado.'},403,cors);const token=randomHex(32),label=String(b.label||'Teléfono Refills Shop').trim().slice(0,70)||'Teléfono Refills Shop';
    await db('/rest/v1/rs40_payment_devices','POST',{user_id:pair.user_id,label,token_hash:await sha(token),active:true,last_seen_at:null,online_until:null},'return=minimal');
    return reply({ok:true,deviceToken:token},200,cors);
   }
   if(action==='/device/heartbeat'&&req.method==='POST'){
    const token=(req.headers.get('authorization')||'').replace(/^Bearer /,'');if(!/^[a-f0-9]{64}$/.test(token))return reply({error:'Dispositivo no vinculado'},401,cors);
    const rows=await db<any[]>('/rest/v1/rs40_payment_devices?select=id,user_id&token_hash=eq.'+await sha(token)+'&active=eq.true&limit=1');
-   if(!rows.length)return reply({error:'Dispositivo revocado o no reconocido'},401,cors);
+   if(!rows.length||!(await member(rows[0].user_id))?.active)return reply({error:'Dispositivo revocado o no reconocido'},401,cors);
    const payload=await req.json().catch(()=>({})),online=payload?.online!==false;
    const now=new Date().toISOString(),until=online?new Date(Date.now()+90000).toISOString():now;await db('/rest/v1/rs40_payment_devices?id=eq.'+encodeURIComponent(rows[0].id),'PATCH',{last_seen_at:now,online_until:until},'return=minimal');
    return reply({ok:true,serverTime:now,onlineUntil:until},200,cors);
@@ -114,8 +112,58 @@ Deno.serve(async req=>{
   if(action==='/staff/transfers'&&req.method==='GET'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
    const m=await member(user.id);if(!m?.active||!m.can_view_transfers)return reply({error:'No tienes permiso para ver transferencias.'},403,cors);
-   return reply({events:await transfers()},200,cors);
+   return reply(await transfers(u.searchParams),200,cors);
   }
+
+  if(action==='/staff/orders'&&req.method==='GET'){
+   if(!user)return reply({error:'Inicia sesión.'},401,cors);
+   const m=await member(user.id);if(!m?.active)return reply({error:'Acceso de trabajador requerido.'},403,cors);
+   const owner=user.app_metadata?.role==='refills_admin',limit=25,offset=Math.max(0,Math.min(5000,Number(u.searchParams.get('offset')||0)||0));
+   const assignments=await db<any[]>('/rest/v1/rs40_payment_assignments?select=order_id,payment_method,recipient_snapshot,created_at'+(owner?'':'&worker_user_id=eq.'+user.id)+'&order=created_at.desc,order_id.desc&limit=26&offset='+offset);
+   const selected=assignments.slice(0,limit),ids=selected.map(x=>x.order_id);
+   const orders=ids.length?await db<any[]>('/rest/v1/rs5_orders?select=id,code,game_name,offer_name,player_id,source_phone,method,amount,currency,status,payment_status,created_at,updated_at&id=in.('+ids.join(',')+')'):[];
+   const byId=new Map(orders.map(x=>[x.id,x]));
+   return reply({orders:selected.map(a=>({...byId.get(a.order_id),recipient:a.recipient_snapshot})).filter(x=>x.id),nextOffset:assignments.length>limit?offset+limit:null},200,cors);
+  }
+  const noteRoute=action.match(/^\/staff\/orders\/([0-9a-f-]{36})\/notes$/i);
+  if(noteRoute&&(req.method==='GET'||req.method==='POST')){
+   if(!user)return reply({error:'Inicia sesión.'},401,cors);
+   const m=await member(user.id);if(!m?.active||!await assignedOrder(user.id,noteRoute[1],user.app_metadata?.role==='refills_admin'))return reply({error:'No tienes acceso a este pedido.'},403,cors);
+   if(req.method==='POST'){
+    const b=await req.json().catch(()=>null),body=String(b?.body||'').trim(),kind=String(b?.kind||'note');
+    if(body.length<3||body.length>800||!['note','attention'].includes(kind))return reply({error:'Escribe una nota entre 3 y 800 caracteres.'},400,cors);
+    const recent=await db<any[]>('/rest/v1/rs40_worker_notes?select=id&author_user_id=eq.'+user.id+'&created_at=gt.'+encodeURIComponent(new Date(Date.now()-2000).toISOString())+'&limit=1');
+    if(recent.length)return reply({error:'Espera unos segundos antes de enviar otra nota.'},429,cors);
+    await db('/rest/v1/rs40_worker_notes','POST',{order_id:noteRoute[1],author_user_id:user.id,kind,body},'return=minimal');
+   }
+   const notes=await db<any[]>('/rest/v1/rs40_worker_notes?select=id,kind,body,created_at&order_id=eq.'+noteRoute[1]+'&order=created_at.desc&limit=30');
+   return reply({notes},200,cors);
+  }
+  if(action==='/staff/method-status'&&req.method==='POST'){
+   if(!user)return reply({error:'Inicia sesión.'},401,cors);
+   const m=await member(user.id);if(!m?.active)return reply({error:'No tienes acceso.'},403,cors);
+   const b=await req.json().catch(()=>null);if(!methodValid(b?.method)||typeof b.active!=='boolean')return reply({error:'Método inválido.'},400,cors);
+   await db('/rest/v1/rs40_worker_payment_methods?user_id=eq.'+user.id+'&payment_method=eq.'+b.method,'PATCH',{active:b.active,updated_at:new Date().toISOString()},'return=minimal');
+   return reply({ok:true},200,cors);
+  }
+  if(action==='/staff/device/revoke'&&req.method==='POST'){
+   if(!user)return reply({error:'Inicia sesión.'},401,cors);
+   const m=await member(user.id);if(!m?.active)return reply({error:'No tienes acceso.'},403,cors);
+   const b=await req.json().catch(()=>null),id=String(b?.deviceId||'');if(!/^[0-9a-f-]{36}$/i.test(id))return reply({error:'Teléfono inválido.'},400,cors);
+   await db('/rest/v1/rs40_payment_devices?id=eq.'+id+'&user_id=eq.'+user.id,'PATCH',{active:false,online_until:null},'return=minimal');
+   return reply({ok:true},200,cors);
+  }
+
+
+  if(action==='/admin/work-notes'&&req.method==='GET'){
+   if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Acceso exclusivo del dueño.'},403,cors);
+   const notes=await db<any[]>('/rest/v1/rs40_worker_notes?select=id,order_id,author_user_id,kind,body,created_at&order=created_at.desc&limit=30');
+   const ids=[...new Set(notes.map(n=>n.order_id))],authors=[...new Set(notes.map(n=>n.author_user_id))];
+   const [orders,people]=await Promise.all([ids.length?db<any[]>('/rest/v1/rs5_orders?select=id,code,status&id=in.('+ids.join(',')+')'):Promise.resolve([]),profileRows(authors)]);
+   const byOrder=new Map(orders.map(o=>[o.id,o])),byUser=new Map(people.map(p=>[p.user_id,p.full_name]));
+   return reply({notes:notes.map(n=>({id:n.id,kind:n.kind,body:n.body,createdAt:n.created_at,order:byOrder.get(n.order_id)||null,author:byUser.get(n.author_user_id)||'Trabajador'}))},200,cors);
+  }
+
   if(action==='/admin/staff/invite'&&req.method==='POST'){
    if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede invitar trabajadores.'},403,cors);
    const code=randomHex(12).toUpperCase(),expiresAt=new Date(Date.now()+24*60*60*1000).toISOString();
@@ -145,7 +193,7 @@ Deno.serve(async req=>{
   }
   if(action==='/admin/transfers'&&req.method==='GET'){
    if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede consultar la pasarela.'},403,cors);
-   return reply({events:await transfers()},200,cors);
+   return reply(await transfers(u.searchParams),200,cors);
   }
   return reply({error:'Ruta de trabajadores no encontrada.'},404,cors);
  }catch(e){console.error('rs40-staff',String(e).slice(0,180));return reply({error:'No se pudo completar la operación. Intenta de nuevo.'},503,cors);}
