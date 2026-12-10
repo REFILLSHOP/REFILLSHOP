@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     private static final String SITE = "https://refillshop.github.io/REFILLSHOP/";
     private static final int FILE_PICKER_REQUEST = 4219;
     private WebView web;
+    private volatile String loadedPageUrl="";
     private long lastNotice=0;
     private static final String CHANNEL="refills_orders";
     private static final String MESSAGES_CHANNEL="refills_messages";
@@ -60,6 +61,7 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){loadedPageUrl=url==null?"":url;super.onPageStarted(view,url,icon);}
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (uri == null) return true;
@@ -96,12 +98,12 @@ public class MainActivity extends Activity {
     }
 
     private boolean trustedPage() {
-        if(web==null||web.getUrl()==null)return false;
-        Uri u=Uri.parse(web.getUrl());return "https".equals(u.getScheme())&&"refillshop.github.io".equals(u.getHost())&&u.getPath()!=null&&u.getPath().startsWith("/REFILLSHOP/")&&!u.getPath().startsWith("/REFILLSHOP/admin/");
+        if(loadedPageUrl.isEmpty())return false;
+        Uri u=Uri.parse(loadedPageUrl);return "https".equals(u.getScheme())&&"refillshop.github.io".equals(u.getHost())&&u.getPath()!=null&&u.getPath().startsWith("/REFILLSHOP/")&&!u.getPath().startsWith("/REFILLSHOP/admin/");
     }
     private boolean trustedPaymentPage() {
-        if(web==null||web.getUrl()==null)return false;
-        Uri u=Uri.parse(web.getUrl());
+        if(loadedPageUrl.isEmpty())return false;
+        Uri u=Uri.parse(loadedPageUrl);
         return "https".equals(u.getScheme())&&"refillshop.github.io".equals(u.getHost())&&"/REFILLSHOP/admin/roles.html".equals(u.getPath());
     }
     private void schedulePaymentHeartbeat() {
