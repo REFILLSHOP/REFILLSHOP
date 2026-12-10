@@ -40,7 +40,7 @@ function phoneAlias(value){
  return (digits.startsWith('53')&&digits.length===10?'cu':'tel')+digits+'@refillshop.pages.dev';
 }
 async function request(path,options={}){
- const service=options.service==='reseller'?'rs12-reseller':options.service==='engagement'?'rs15-engagement':options.service==='reviews'?'rs23-reviews':options.service==='support'?'rs32-support':options.service==='traffic'?'rs29-traffic':'rs10-api';
+ const service=options.service==='staff'?'rs40-staff':options.service==='reseller'?'rs12-reseller':options.service==='engagement'?'rs15-engagement':options.service==='reviews'?'rs23-reviews':options.service==='support'?'rs32-support':options.service==='traffic'?'rs29-traffic':'rs10-api';
  const session=(await S.client.auth.getSession()).data.session;
  if(!session?.access_token)throw Error('Tu sesión terminó. Inicia sesión otra vez.');
  const headers={'Accept':'application/json','apikey':KEY,'Authorization':'Bearer '+session.access_token};
@@ -388,7 +388,12 @@ function drawOverview(){
  $('admin-view').innerHTML='<section class="journal-heading"><h2>Tu mesa de trabajo</h2><p>Consulta lo pendiente y abre el área que necesitas.</p></section><div class="work-lanes">'+[['Esperan pago',unpaid],['Pagados por entregar',paid],['En proceso',processing]].map(([title,n])=>'<button class="work-lane" data-page="orders"><span>'+title+'</span><b>'+n+'</b><small>Abrir bandeja →</small></button>').join('')+'</div>'+
  '<div class="owner-shortcuts">'+[['orders','Bandeja de pedidos','Cobros y entregas','orders'],['chat','Conversaciones','Atiende a tus clientes','customers'],['games','Editar catálogo','Juegos y ofertas','games'],['payments','Ajustes de tienda','Tasas, horario y métodos','payments']].map(a=>'<button class="owner-shortcut" data-page="'+a[0]+'"><span class="owner-icon">'+ico(a[3])+'</span><span><strong>'+a[1]+'</strong><small>'+a[2]+'</small></span></button>').join('')+'</div>'+
  '<div class="owner-columns"><section class="surface section"><div class="panel-head"><h2>Pedidos recientes</h2><button class="btn secondary small" data-page="orders">Ver todos</button></div>'+(latest.length?latest.map(dashboardOrder).join(''):empty('Todo al día','Los pedidos aparecerán aquí.'))+'</section><section class="surface section"><h2>La tienda en cifras</h2><div class="owner-revenue"><span>Visitas de hoy</span><strong>'+esc(traffic?.todayVisitors??'—')+'</strong></div><div class="owner-revenue"><span>Clientes en línea</span><strong>'+esc(traffic?.activeVisitors??'—')+'</strong></div><div class="owner-revenue"><span>Ventas · 30 días</span><strong>'+esc(sales?.count??'—')+'</strong></div><button data-page="traffic" class="btn secondary full">Consultar actividad</button></section></div>'+
- '<section class="surface section"><div class="panel-head"><h2>Equipo y dispositivos</h2><a class="btn secondary small" href="/REFILLSHOP/admin/roles.html">Gestionar accesos</a></div><p class="muted">Invita trabajadores desde ADM REFILLS SHOP. Activa cada teléfono desde Refills Pay.</p></section><div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div><div id="rs-provider-balance-box">'+providerBalancePanel(true)+'</div>';
+ '<section class="surface section"><div class="panel-head"><h2>Equipo y dispositivos</h2><a class="btn secondary small" href="/REFILLSHOP/admin/roles.html">Gestionar accesos</a></div><p class="muted">Invita trabajadores desde ADM REFILLS SHOP. Activa cada teléfono desde Refills Pay.</p></section><div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div><div id="rs-provider-balance-box">'+providerBalancePanel(true)+'</div><section class="surface section"><h2>Notas e incidencias del equipo</h2><div id="team-work-notes">Cargando notas…</div></section>';void loadTeamNotes();
+}
+async function loadTeamNotes(){
+ try{const x=await request('/admin/work-notes',{service:'staff'}),el=$('team-work-notes');if(!el)return;
+ el.innerHTML=x.notes.map(n=>'<article class="record"><div><strong>'+esc(n.order?.code||'Pedido')+' · '+esc(n.author)+'</strong><small>'+date(n.createdAt)+' · '+(n.kind==='attention'?'Requiere atención':'Seguimiento')+'</small><p>'+esc(n.body)+'</p></div></article>').join('')||'<p class="muted">El equipo aún no ha dejado notas.</p>';
+ }catch(e){const el=$('team-work-notes');if(el)el.textContent=e.message||'No se pudieron cargar las notas.'}
 }
 function drawTraffic(){
  const x=S.cache.traffic||{},days=Array.isArray(x.daily)?x.daily:[],hours=Array.isArray(x.hourly)?x.hourly:[];
