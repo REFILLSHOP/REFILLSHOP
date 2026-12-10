@@ -70,8 +70,8 @@ Deno.serve(async req=>{
    const b=await req.json().catch(()=>null),method=String(b?.method||'');
    if(!methodValid(method))return reply({error:'Método de pago no válido.'},400,cors);
    const token=randomHex(32),lease=await db<any>('/rest/v1/rpc/rs40_create_payment_lease','POST',{p_customer:user.id,p_method:method,p_token_hash:await sha(token)});
-   if(!lease?.ok)return reply({error:lease?.reason==='no_worker_online'?'Ahora no hay un trabajador conectado con ese método. Prueba otro método o inténtalo más tarde.':'No se pudo asignar un destinatario.'},409,cors);
-   return reply({ok:true,leaseToken:token,method:lease.payment_method,recipient:lease.recipient,expiresAt:lease.expires_at},200,cors);
+   if(!lease?.ok)return reply({error:lease?.reason==='no_worker_online'?'No hay destinatario disponible para este método. Contacta con soporte.':'No se pudo asignar un destinatario.'},409,cors);
+   return reply({ok:true,leaseToken:token,method:lease.payment_method,recipient:lease.recipient,delayedOwner:!!lease.recipient?.delayedOwner,message:lease.recipient?.delayedOwner?'Ahora no hay un administrador conectado. Tu recarga se enviará al dueño y puede tardar más de lo habitual. Por favor, espera la confirmación del pago.':'',expiresAt:lease.expires_at},200,cors);
   }
   if(action==='/staff/me'&&req.method==='GET'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
