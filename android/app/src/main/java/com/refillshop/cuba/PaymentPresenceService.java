@@ -10,7 +10,7 @@ public final class PaymentPresenceService extends Service {
    conn=(HttpURLConnection)new URL("https://kcgjlnymhmxylrjchcvl.supabase.co/functions/v1/rs40-staff/device/heartbeat").openConnection();
    conn.setRequestMethod("POST");conn.setConnectTimeout(5000);conn.setReadTimeout(5000);conn.setRequestProperty("Content-Type","application/json");conn.setRequestProperty("Authorization","Bearer "+token);conn.setDoOutput(true);
    try(var out=conn.getOutputStream()){out.write(new JSONObject().put("online",online).put("protocol",2).toString().getBytes(StandardCharsets.UTF_8));}
-   int code=conn.getResponseCode();if(code==401){context.getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();}
+   int code=conn.getResponseCode();if(code==401){context.getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).putBoolean("needs_pairing",true).apply();}else if(code>=200&&code<300&&online){context.getSharedPreferences("refills_payment",0).edit().putLong("last_heartbeat_at",System.currentTimeMillis()).apply();}
   }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();}
  }
 
