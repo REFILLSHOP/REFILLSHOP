@@ -61,8 +61,9 @@ Deno.serve(async req=>{
    const token=(req.headers.get('authorization')||'').replace(/^Bearer /,'');if(!/^[a-f0-9]{64}$/.test(token))return reply({error:'Dispositivo no vinculado'},401,cors);
    const rows=await db<any[]>('/rest/v1/rs40_payment_devices?select=id,user_id&token_hash=eq.'+await sha(token)+'&active=eq.true&limit=1');
    if(!rows.length)return reply({error:'Dispositivo revocado o no reconocido'},401,cors);
-   const now=new Date().toISOString();await db('/rest/v1/rs40_payment_devices?id=eq.'+encodeURIComponent(rows[0].id),'PATCH',{last_seen_at:now,online_until:new Date(Date.now()+20*60*1000).toISOString()},'return=minimal');
-   return reply({ok:true,serverTime:now,onlineUntil:new Date(Date.now()+20*60*1000).toISOString()},200,cors);
+   const payload=await req.json().catch(()=>({})),online=payload?.online!==false;
+   const now=new Date().toISOString(),until=online?new Date(Date.now()+90000).toISOString():now;await db('/rest/v1/rs40_payment_devices?id=eq.'+encodeURIComponent(rows[0].id),'PATCH',{last_seen_at:now,online_until:until},'return=minimal');
+   return reply({ok:true,serverTime:now,onlineUntil:until},200,cors);
   }
   const user=await userFrom(req);
   if(action==='/payments/lease'&&req.method==='POST'){
