@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
         setContentView(web);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" RefillsShopAndroid/3");
+        settings.setUserAgentString(settings.getUserAgentString()+" RefillsShopAndroid/4");
         web.addJavascriptInterface(new Notices(),"RefillsAndroid");
         web.addJavascriptInterface(new PaymentBridge(),"RefillsPayments");
         android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
         return "https".equals(u.getScheme())&&"refillshop.github.io".equals(u.getHost())&&"/REFILLSHOP/admin/roles.html".equals(u.getPath());
     }
     private void schedulePaymentHeartbeat() {
+        if(getSharedPreferences("refills_payment",0).getBoolean("sms_enabled",false))PaymentPresenceService.start(this);
         PeriodicWorkRequest work=new PeriodicWorkRequest.Builder(PaymentHeartbeatWorker.class,15,java.util.concurrent.TimeUnit.MINUTES)
             .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build();
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("refills-payment-heartbeat",ExistingPeriodicWorkPolicy.UPDATE,work);
@@ -141,13 +142,17 @@ public class MainActivity extends Activity {
             } finally {if(connection!=null)connection.disconnect();}
         }
         @android.webkit.JavascriptInterface public void requestSmsPermission() {
-            runOnUiThread(()->{if(!trustedPaymentPage())return;if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.RECEIVE_SMS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.RECEIVE_SMS"},403);else getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",true).apply();});
+            runOnUiThread(()->{if(!trustedPaymentPage())return;if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.RECEIVE_SMS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.RECEIVE_SMS"},403);else {getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",true).apply();schedulePaymentHeartbeat();}});
         }
         @android.webkit.JavascriptInterface public boolean isOnline() {
             ConnectivityManager cm=getSystemService(ConnectivityManager.class);Network n=cm==null?null:cm.getActiveNetwork();android.net.NetworkCapabilities caps=n==null||cm==null?null:cm.getNetworkCapabilities(n);return caps!=null&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         }
+        @android.webkit.JavascriptInterface public String status() {
+            if(!trustedPaymentPage())return "{}";
+            try{return new JSONObject().put("enabled",getSharedPreferences("refills_payment",0).getBoolean("sms_enabled",false)).put("paired",!PaymentVault.get(MainActivity.this).isEmpty()).put("online",isOnline()).toString();}catch(Exception e){return "{}";}
+        }
         @android.webkit.JavascriptInterface public void stopMonitoring() {
-            runOnUiThread(()->{if(!trustedPaymentPage())return;getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat");WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat-now");Toast.makeText(MainActivity.this,"Detección y señal de pagos detenidas.",Toast.LENGTH_SHORT).show();});
+            runOnUiThread(()->{if(!trustedPaymentPage())return;getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat");WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat-now");stopService(new Intent(MainActivity.this,PaymentPresenceService.class));new Thread(()->PaymentPresenceService.send(MainActivity.this,false)).start();Toast.makeText(MainActivity.this,"Detección y señal de pagos detenidas.",Toast.LENGTH_SHORT).show();});
         }
     }
     private final class Notices {
