@@ -83,16 +83,30 @@ Deno.serve(async req=>{
    return reply({active:true,isOwner:m.user_id===m.owner_user_id,canViewTransfers:!!m.can_view_transfers,name:profile[0]?.full_name||'',paymentMethods:methods,devices:devices.map(d=>({...d,online:!!d.active&&Date.parse(d.online_until||'')>Date.now()}))},200,cors);
   }
   if(action==='/staff/claim-invite')return reply({error:'El dueño debe conceder el permiso de trabajador desde su administración.'},403,cors);
-  if(action==='/staff/payment-methods'&&req.method==='POST'){
+  if((action==='/staff/payment-methods'||action==='/admin/staff/payment-methods')&&req.method==='POST'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
    const m=await member(user.id);if(!m?.active)return reply({error:'Esta cuenta no tiene acceso de trabajador.'},403,cors);
-   const b=await req.json().catch(()=>null),method=String(b?.method||''),name=String(b?.receiverName||'').trim(),phone=String(b?.receiverPhone||'').replace(/\D/g,''),account=String(b?.receiverAccount||'').replace(/\D/g,''),confirm=String(b?.confirmationPhone||'').replace(/\D/g,''),active=b?.active!==false;
+   const b=await req.json().catch(()=>null);
+   let targetUserId=user.id;
+   if(action==='/admin/staff/payment-methods'){
+    if(user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede modificar datos de otros trabajadores.'},403,cors);
+    targetUserId=String(b?.userId||'');
+    if(!/^[0-9a-f-]{36}$/i.test(targetUserId))return reply({error:'Trabajador inválido.'},400,cors);
+    const target=await member(targetUserId);
+    if(!target?.active||target.owner_user_id!==user.id)return reply({error:'Trabajador no autorizado por tu cuenta.'},403,cors);
+   }
+   const method=String(b?.method||''),name=String(b?.receiverName||'').trim(),phone=String(b?.receiverPhone||'').replace(/\D/g,''),account=String(b?.receiverAccount||'').replace(/\D/g,''),confirm=String(b?.confirmationPhone||'').replace(/\D/g,''),active=b?.active!==false;
    if(!methodValid(method)||name.length<2||name.length>100)return reply({error:'Completa un nombre de titular válido.'},400,cors);
    if(method==='mobile'&&!/^[0-9]{8}$/.test(phone))return reply({error:'El número de saldo móvil debe tener 8 dígitos.'},400,cors);
    if(method==='wallet'&&!/^[0-9]{8,12}$/.test(phone))return reply({error:'El número MiTransfer debe tener entre 8 y 12 dígitos.'},400,cors);
    if(method==='card'&&(!/^[0-9]{8,24}$/.test(account)||!/^[0-9]{8}$/.test(confirm)))return reply({error:'La tarjeta y el número de confirmación deben tener 8 y 8–24 dígitos.'},400,cors);
-   const row={user_id:user.id,payment_method:method,receiver_name:name,receiver_phone:phone,receiver_account:account,confirmation_phone:confirm,active,updated_at:new Date().toISOString()};
+   const row={user_id:targetUserId,payment_method:method,receiver_name:name,receiver_phone:phone,receiver_account:account,confirmation_phone:confirm,active,updated_at:new Date().toISOString()};
    await db('/rest/v1/rs40_worker_payment_methods?on_conflict=user_id,payment_method','POST',row,'resolution=merge-duplicates,return=minimal');
+   return reply({ok:true},200,cors);
+  }
+  if(action==='/staff/pause-payments'&&req.method==='POST'){
+   if(!user||!(await member(user.id))?.active)return reply({error:'Solo trabajadores autorizados.'},403,cors);
+   await db('/rest/v1/rs40_worker_payment_methods?user_id=eq.'+user.id,'PATCH',{active:false,updated_at:new Date().toISOString()},'return=minimal');
    return reply({ok:true},200,cors);
   }
   if(action==='/staff/device/code'&&req.method==='POST'){
