@@ -1,5 +1,10 @@
 name: Build Refills Shop APK
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-refills-apk.yml'
   pull_request:
     paths:
       - 'android/**'
