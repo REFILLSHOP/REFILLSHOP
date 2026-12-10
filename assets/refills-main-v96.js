@@ -344,7 +344,7 @@ async function validAuthSession(){
  return session;
 }
 async function edgeRequest(service,path,{method='GET',body,auth=true}={}){
- const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews','rs32-support':RS_SUPABASE_URL+'/functions/v1/rs32-support','rs28-assistant':RS_SUPABASE_URL+'/functions/v1/rs28-assistant'})[service];
+ const base=({'rs10-api':RS10_BASE,'rs12-reseller':RS12_BASE,'rs15-engagement':RS_SUPABASE_URL+'/functions/v1/rs15-engagement','rs23-reviews':RS_SUPABASE_URL+'/functions/v1/rs23-reviews','rs32-support':RS_SUPABASE_URL+'/functions/v1/rs32-support','rs40-staff':RS_SUPABASE_URL+'/functions/v1/rs40-staff','rs28-assistant':RS_SUPABASE_URL+'/functions/v1/rs28-assistant'})[service];
  if(!base)throw Error('Servicio de Refills Shop no reconocido.');
  const headers={apikey:RS_SUPABASE_KEY,Accept:'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
@@ -543,6 +543,15 @@ const PAYMENT_METHODS={
  balance:{name:'Saldo de la web',short:'Mi saldo',currency:'USDT',icon:'wallet'},
  usdt:{name:'USDT · Wallet propia BEP-20',short:'USDT',currency:'USDT',icon:'shield'}
 };
+
+function rsRecipientConfig(){
+ const cfg=s.paymentConfig,lease=s.checkoutSession?.recipient?s.checkoutSession:s.paymentLease;
+ const r=lease?.recipient;if(!r)return cfg;
+ const method=lease.method,selected=({sm:'mobile',cup:'card',mitransfer:'wallet'})[s.payment];
+ if(method!==selected)return cfg;
+ return {...cfg,...(method==='mobile'?{smReceiver:r.receiverPhone}:method==='wallet'?{mitransferPhone:r.receiverPhone}:{cupCard:r.receiverAccount,cupConfirmPhone:r.confirmationPhone})};
+}
+
 function paymentName(id=s.payment){return PAYMENT_METHODS[id]?.name||'Transfermóvil'}
 const TRANSFERMOVIL_MARK='/REFILLSHOP/assets/transfermovil-brand.png';const ETECSA_MARK='/REFILLSHOP/assets/saldo-movil-etecsa.webp';
 function resellerHasPlan(){
@@ -563,7 +572,7 @@ function paymentChoiceList(){
  const methods=resellerHasPlan()?[['balance',PAYMENT_METHODS.balance]]:Object.entries(PAYMENT_METHODS).filter(([id])=>id!=='balance'||s.role==='reseller');
  return `<div class="payment-choice-list">${methods.map(([id,m])=>{
   const noPlan=id==='balance'&&!resellerHasPlan(),noCost=id==='balance'&&!!selectedOffer&&!balancePrice;
-  const missing=(id==='sm'&&!s.paymentConfig.smReceiver)||(id==='cup'&&(!s.paymentConfig.cupCard||!s.paymentConfig.cupConfirmPhone))||(id==='mitransfer'&&!s.paymentConfig.mitransferPhone)||(id==='usdt'&&(!s.paymentConfig.usdtEnabled||!s.paymentConfig.usdtAddress));
+  const missing=(id==='sm'&&!rsRecipientConfig().smReceiver)||(id==='cup'&&(!rsRecipientConfig().cupCard||!rsRecipientConfig().cupConfirmPhone))||(id==='mitransfer'&&!rsRecipientConfig().mitransferPhone)||(id==='usdt'&&(!s.paymentConfig.usdtEnabled||!s.paymentConfig.usdtAddress));
   const cash=id==='cash_cup'||id==='cash_usd';const disabled=!s.salesEnabled||missing||noPlan||noCost||(id==='cash_usd'&&cashUsdRateCents()<=0),active=s.payment===id;
   const description=id==='cash_usd'?'Consulta los precios en USD · pedidos desde 10 USD':cash?'Redondeo a múltiplos de 50 CUP · pago presencial en Vía Blanca':id==='sm'?'Detección automática · confirma el número emisor':
    id==='cup'?'Transfermóvil · detección de avisos y revisión del ingreso':
@@ -635,9 +644,9 @@ function displayPrice(o,method=s.payment){
  return (p.currency==='USDT'?Number(p.amount).toFixed(2):Number(p.amount).toLocaleString('es-ES',{maximumFractionDigits:2}))+' '+p.currency;
 }
 function paymentConfigText(){
- if(s.payment==='cup')return s.paymentConfig.cupCard?`Transfermóvil · tarjeta receptora: ${esc(s.paymentConfig.cupCard)}${s.paymentConfig.cupConfirmPhone?' · Número de confirmación: '+esc(s.paymentConfig.cupConfirmPhone):''}`:'Transfermóvil no está configurado todavía.';
- if(s.payment==='mitransfer')return s.paymentConfig.mitransferPhone?`MiTransfer · envía al teléfono ${esc(s.paymentConfig.mitransferPhone)}`:'MiTransfer no tiene teléfono receptor configurado.';
- if(s.payment==='sm')return s.paymentConfig.smReceiver?`Saldo móvil · ${esc(s.paymentConfig.smReceiver)}`:'El número receptor de saldo móvil no está configurado todavía.';
+ if(s.payment==='cup')return rsRecipientConfig().cupCard?`Transfermóvil · tarjeta receptora: ${esc(rsRecipientConfig().cupCard)}${rsRecipientConfig().cupConfirmPhone?' · Número de confirmación: '+esc(rsRecipientConfig().cupConfirmPhone):''}`:'Transfermóvil no está configurado todavía.';
+ if(s.payment==='mitransfer')return rsRecipientConfig().mitransferPhone?`MiTransfer · envía al teléfono ${esc(rsRecipientConfig().mitransferPhone)}`:'MiTransfer no tiene teléfono receptor configurado.';
+ if(s.payment==='sm')return rsRecipientConfig().smReceiver?`Saldo móvil · ${esc(rsRecipientConfig().smReceiver)}`:'El número receptor de saldo móvil no está configurado todavía.';
  if(s.payment==='balance')return resellerHasPlan()?'Saldo de tu wallet Refills Shop en USDT. El servidor comprobará los fondos y autorizará el débito.':'Necesitas un plan de revendedor activo para utilizar el saldo de la web.';
  return s.paymentConfig.usdtEnabled&&s.paymentConfig.usdtAddress?`USDT BEP-20 · ${esc(s.paymentConfig.usdtAddress)}`:'USDT wallet propia no está habilitada todavía.';
 }
@@ -1101,7 +1110,7 @@ function detail(){
  const selectedPrice=p?displayPrice(o):'Costo pendiente';
  const filteredOffers=sortedOffersForDisplay(g);
  const cashMinimum=s.payment==='cash_usd'&&!cashUsdEligible(o);
- const methodAvailable=!cashMinimum&&(!g.manualDls||['sm','cup','mitransfer'].includes(s.payment))&&(s.payment==='sm'?!!s.paymentConfig.smReceiver:s.payment==='cup'?!!(s.paymentConfig.cupCard&&s.paymentConfig.cupConfirmPhone):s.payment==='usdt'?(s.paymentConfig.usdtEnabled&&!!s.paymentConfig.usdtAddress):s.payment==='mitransfer'?!!s.paymentConfig.mitransferPhone:s.payment==='balance'?(resellerHasPlan()&&!!currentPrice(o,'balance')):true);
+ const methodAvailable=!cashMinimum&&(!g.manualDls||['sm','cup','mitransfer'].includes(s.payment))&&(s.payment==='sm'?!!rsRecipientConfig().smReceiver:s.payment==='cup'?!!(rsRecipientConfig().cupCard&&rsRecipientConfig().cupConfirmPhone):s.payment==='usdt'?(s.paymentConfig.usdtEnabled&&!!s.paymentConfig.usdtAddress):s.payment==='mitransfer'?!!rsRecipientConfig().mitransferPhone:s.payment==='balance'?(resellerHasPlan()&&!!currentPrice(o,'balance')):true);
  return `<button class="detail-back" data-action="nav" data-page="${g.category==='gift'?'gift':'recargas'}">${I('back','tiny')} Volver al catálogo</button>
  <div class="detail-head"><div class="detail-icon"><img src="${photo(g)}" alt="${esc(g.name)}"></div><div><h1>${esc(g.name)}</h1><p>${esc(g.region)} · ${esc(g.desc)}</p></div></div>
  ${rsPurchaseProgress(2)}
@@ -1199,7 +1208,7 @@ function profile(){
  body=section('Programa de beneficios',row('star','Referidos y puntos','Consulta tus puntos y comparte tu código','data-action="open-rewards"')+row('gift','Promociones y novedades','Cupones de bienvenida y ofertas relámpago','data-action="open-promos"')+row('spark','Ranking semanal','Consulta los clientes destacados','data-action="nav" data-page="inicio"'))+section('Mis cupones',(coupons.length?coupons.map(c=>'<div class="rs-account-coupon"><span><strong>−'+esc(c.percent)+'%</strong><small>Vence '+esc(formatShopDateTime(c.expiresAt))+'</small><code>'+esc(c.code)+'</code></span><button class="btn secondary small" data-action="copy-reward" data-code="'+esc(c.code)+'">Copiar</button></div>').join(''):'<p class="rs-account-empty">'+(s.rewardsLoaded?'No tienes cupones personales disponibles.':'No se han consultado tus cupones todavía.')+'</p>')+'<button type="button" class="rs-account-refresh" data-action="refresh-rewards">Actualizar cupones</button>');
  }
  if(active==='settings'){
- body=section('Datos de mi cuenta','<div class="rs-account-data"><span>Nombre</span><strong>'+esc(name)+'</strong></div><div class="rs-account-data"><span>Teléfono</span><strong>'+esc(phone)+'</strong></div><div class="rs-account-data"><span>Tipo de cuenta</span><strong>'+esc(role)+'</strong></div>')+section('Preferencias',row('bell','Notificaciones y sonidos','Personaliza los avisos de la tienda','data-action="modal" data-modal="alerts"')+row('settings','Rendimiento','Comprueba la fluidez de la web','data-action="rs-test-fps"'))+(s.role==='admin'?section('Administración','<a class="rs-account-link" href="/REFILLSHOP/admin/"><span class="rs-account-icon">'+I('shield')+'</span><span class="rs-account-link-copy"><strong>Administración</strong><small>Centro de control privado</small></span>'+I('arrow','tiny')+'</a>'):'')+'<button class="rs-account-logout" data-action="auth-logout">Cerrar sesión</button>';
+ body=section('Datos de mi cuenta','<div class="rs-account-data"><span>Nombre</span><strong>'+esc(name)+'</strong></div><div class="rs-account-data"><span>Teléfono</span><strong>'+esc(phone)+'</strong></div><div class="rs-account-data"><span>Tipo de cuenta</span><strong>'+esc(role)+'</strong></div>')+section('Preferencias',row('bell','Notificaciones y sonidos','Personaliza los avisos de la tienda','data-action="modal" data-modal="alerts"')+row('settings','Rendimiento','Comprueba la fluidez de la web','data-action="rs-test-fps"'))+(s.user?section('Administración','<a class="rs-account-link" href="/REFILLSHOP/admin/roles.html?v=hub3"><span class="rs-account-icon">'+I('shield')+'</span><span class="rs-account-link-copy"><strong>Administración</strong><small>Centro de control privado</small></span>'+I('arrow','tiny')+'</a>'):'')+'<button class="rs-account-logout" data-action="auth-logout">Cerrar sesión</button>';
  }
  const avatar=s.profile?.avatarUrl?'<img src="'+esc(s.profile.avatarUrl)+'" alt="Tu foto de perfil" decoding="async">':esc(initial);
  return '<div class="rs-account-v64 rs-profile-new">'+
@@ -1292,16 +1301,19 @@ async function startPaymentReservation(button){
  const requestId=newRequestId();
  const sourcePhone=method==='mobile'?String(document.getElementById('rs-sm-source-reserve')?.value||'').trim():'';
  if(method==='mobile'&&!/^[56][0-9]{7}$/.test(sourcePhone)){toast('Escribe los 8 dígitos de la línea que enviará el saldo.');return;}
- if(method==='mobile'&&sourcePhone===String(s.paymentConfig.smReceiver||'').replace(/\D/g,'').slice(-8)){toast('Ese es el número receptor. Escribe el número desde el que enviarás el saldo.');return;}
+ 
  button.disabled=true;button.textContent='Preparando pago seguro…';
  try{
+ s.paymentLease=null;
+ if(['mobile','card','wallet'].includes(method)){s.paymentLease=await edgeRequest('rs40-staff','/payments/lease',{method:'POST',body:{method}});}
+
   const result=await edgeRequest('rs10-api','/orders/start',{method:'POST',auth:true,body:{
     gameId:g.id,offerId:o.id,clientRequestId:requestId,method,playerId:player||'PIN',
-    targetPayload,quotedAmount:amount,quotedCurrency:currency,sourcePhone,couponCode:String(document.getElementById('rs-coupon-input')?.value||'').trim().toUpperCase()
+    targetPayload,paymentLeaseToken:s.paymentLease?.leaseToken,quotedAmount:amount,quotedCurrency:currency,sourcePhone,couponCode:String(document.getElementById('rs-coupon-input')?.value||'').trim().toUpperCase()
   }});
   if(!result?.order?.code||!result?.expiresAt)throw Error('No se confirmó el plazo de pago en el servidor.');
   const timing=paymentClock(result.expiresAt,result.serverNow);if(!timing)throw Error('No se pudo sincronizar el plazo. No realices transferencias.');
-  window.rsTrackStep?.('order');s.checkoutSession={requestId,code:result.order.code,...timing,method,offerId:o.id,gameId:g.id,player,amount:Number(result.amount??amount),currency:result.currency||currency,couponCode:result.couponCode||null,sourcePhone};
+  window.rsTrackStep?.('order');s.checkoutSession={paymentLeaseToken:s.paymentLease?.leaseToken,recipient:s.paymentLease?.recipient,delayedOwner:!!s.paymentLease?.delayedOwner,delayMessage:s.paymentLease?.message,requestId,code:result.order.code,...timing,method,offerId:o.id,gameId:g.id,player,amount:Number(result.amount??amount),currency:result.currency||currency,couponCode:result.couponCode||null,sourcePhone};
   if(method==='usdt_wallet'){
    s.usdtPayment={code:result.order.code,amount:Number(result.payment?.amount??result.amount??amount),
      address:result.payment?.address||s.paymentConfig.usdtAddress||'',network:'BEP-20',
@@ -1341,11 +1353,11 @@ function checkoutPaymentInstructions(){
  if(method==='balance')return '<div class="rs-pay-step rs-pay-step-short"><span class="rs-pay-step-number">1</span><div><strong>Confirma tu compra</strong><p>El importe se descontará de tu saldo disponible.</p></div></div>';
  if(method==='usdt')return '<div class="rs-pay-step rs-pay-step-short"><span class="rs-pay-step-number">1</span><div><strong>Crea el pedido</strong><p>Después verás la dirección USDT y podrás registrar el hash.</p></div></div>';
  if(method==='cash_cup'||method==='cash_usd')return '<div class="rs-pay-step rs-pay-step-short"><span class="rs-pay-step-number">1</span><div><strong>Solicita tu pedido</strong><p>Coordinaremos contigo la entrega del efectivo.</p></div></div>';
- const receiver=method==='cup'?s.paymentConfig.cupCard:method==='mitransfer'?s.paymentConfig.mitransferPhone:s.paymentConfig.smReceiver;
+ const receiver=method==='cup'?rsRecipientConfig().cupCard:method==='mitransfer'?rsRecipientConfig().mitransferPhone:rsRecipientConfig().smReceiver;
  const name=method==='cup'?'Tarjeta a la que transfieres':method==='mitransfer'?'Teléfono que recibe CUP':'Número que recibe saldo';
  if(!receiver)return '<p class="rs-cup-confirm-warning">El destino no está disponible. Contacta soporte antes de pagar.</p>';
  return '<section class="rs-pay-destination rs-pay-direct rs-pay-compact" aria-label="Datos para realizar el pago"><strong>Envía el importe a este destino</strong><div class="rs-pay-dest-value"><span><small>'+esc(name)+'</small><code>'+esc(receiver)+'</code></span><button class="btn secondary small" type="button" data-action="copy-pay-recipient">Copiar</button></div>'+
-  (method==='cup'?'<div class="rs-pay-dest-value"><span><small>Número de confirmación</small><code>'+esc(s.paymentConfig.cupConfirmPhone||'No disponible')+'</code></span><button class="btn secondary small" type="button" data-action="copy-pay-confirmation" '+(s.paymentConfig.cupConfirmPhone?'':'disabled')+'>Copiar</button></div>':'')+
+  (method==='cup'?'<div class="rs-pay-dest-value"><span><small>Número de confirmación</small><code>'+esc(rsRecipientConfig().cupConfirmPhone||'No disponible')+'</code></span><button class="btn secondary small" type="button" data-action="copy-pay-confirmation" '+(rsRecipientConfig().cupConfirmPhone?'':'disabled')+'>Copiar</button></div>':'')+
   '</section>';
 }
 function modal(){
@@ -1421,7 +1433,7 @@ function modal(){
 }
 case 'checkout':
   html=modalTitle('Completa tu pago','Sigue estos pasos para terminar tu recarga')+rsPurchaseProgress(3)+
-  `<div class="rs-checkout-simple rs-pay-flow"><div class="rs-pay-order-card"><div class="rs-pay-order-item">${g?'<img src="'+esc(photo(g))+'" alt="" loading="lazy">':''}<span><small>${esc(g?.name||'Recarga')} · ID ${esc(s.player||'Según producto')}</small><b>${esc(o?.title||'Paquete')}</b></span></div><div class="rs-pay-order-amount"><span>ENVÍA EXACTAMENTE · ${esc(paymentName())}</span><strong>${total?formatPriceValue(total.amount,total.currency):'No disponible'}</strong>${total&&s.payment!=='balance'?'<button class="btn secondary small" type="button" data-action="copy-pay-amount">Copiar</button>':''}</div></div>
+  `<div class="rs-checkout-simple rs-pay-flow">${s.checkoutSession?.delayedOwner?'<div class="rs-delay-owner" role="status">'+esc(s.checkoutSession.delayMessage)+'</div>':''}<div class="rs-pay-order-card"><div class="rs-pay-order-item">${g?'<img src="'+esc(photo(g))+'" alt="" loading="lazy">':''}<span><small>${esc(g?.name||'Recarga')} · ID ${esc(s.player||'Según producto')}</small><b>${esc(o?.title||'Paquete')}</b></span></div><div class="rs-pay-order-amount"><span>ENVÍA EXACTAMENTE · ${esc(paymentName())}</span><strong>${total?formatPriceValue(total.amount,total.currency):'No disponible'}</strong>${total&&s.payment!=='balance'?'<button class="btn secondary small" type="button" data-action="copy-pay-amount">Copiar</button>':''}</div></div>
    <div class="rs-payment-deadline" ${s.payment==='balance'?'hidden':''}><span>TIEMPO RESTANTE</span><strong id="rs-deadline-clock">--:--</strong><small>No vuelvas a transferir si el pago está en verificación.</small></div>
    ${checkoutPaymentInstructions()}
    ${Array.isArray(o?.targetSchema)&&o.targetSchema.length>1?'<details class="rs-checkout-confirmed"><summary>Otros datos del destinatario</summary>'+Object.entries(playerTargetData(o)).filter(([key])=>!['player_id','playerId','id'].includes(key)).map(([key,value])=>'<span>'+esc((o.targetSchema.find(f=>f.key===key)||{}).label||key)+': <b>'+esc(value)+'</b></span>').join('')+'</details>':''}
@@ -1542,7 +1554,7 @@ case 'checkout':
   case 'resume-reserved':{
    const current=s.orders.find(x=>x.ref===s.resumeOrderRef);
    if(!rsReserved(current)){html=modalTitle('Pedido actualizado','Consulta el estado en Mis pedidos');break;}
-   const method=current.method,recipient=method==='mobile'?s.paymentConfig.smReceiver:method==='card'?s.paymentConfig.cupCard:s.paymentConfig.mitransferPhone;
+   const method=current.method,recipient=method==='mobile'?rsRecipientConfig().smReceiver:method==='card'?rsRecipientConfig().cupCard:rsRecipientConfig().mitransferPhone;
    html=modalTitle('Continuar pago','Reserva '+esc(current.ref))+'<div class="rs-checkout-simple"><div class="rs-payment-deadline"><span>TIEMPO RESTANTE</span><strong data-reserve-clock="'+esc(current.ref)+'">'+rsReserveTime(current)+'</strong><small>Usa el importe reservado. No repitas un pago ya enviado.</small></div><div class="rs-checkout-total"><div><span>IMPORTE EXACTO</span><strong>'+esc(current.totalText)+'</strong></div><small>'+esc(current.gameName)+' · '+esc(current.offer)+'</small></div><div class="rs-pay-copy-card"><h3>Cuenta receptora</h3><div class="rs-pay-dest-value"><code>'+esc(recipient||'No disponible')+'</code><button class="btn secondary small" data-action="copy-resume-recipient">Copiar</button></div></div>'+
    (method==='mobile'?'<label class="rs-coupon-label">Línea desde la que transferiste<input id="resume-source-phone" class="field" type="tel" maxlength="8" inputmode="numeric" value="'+esc(current.sourcePhone||'')+'" '+(current.sourcePhone?'readonly':'')+'></label>':'<label class="rs-coupon-label">Número de transacción<input id="resume-reference" class="field" maxlength="80"></label>')+
    '<button class="btn primary full" data-action="submit-reserved">Ya pagué</button><button class="btn ghost full" data-action="cancel-reserved" data-ref="'+esc(current.ref)+'">Cancelar reserva</button></div>';
@@ -1699,12 +1711,12 @@ function changePayment(p){
  if(!PAYMENT_METHODS[p]||s.page!=='detalle'||s.modal!=='payment-methods')return;
  if(s.checkoutSession&&s.modal==='checkout'){toast('Este pedido ya tiene un método confirmado. Cierra el pago para crear otro.');return}
  if(resellerHasPlan()&&p!=='balance')return;
- if(p==='sm'&&!s.paymentConfig.smReceiver){toast('Saldo móvil no está habilitado.');return}
- if(p==='cup'&&(!s.paymentConfig.cupCard||!s.paymentConfig.cupConfirmPhone)){toast('Transfermóvil no está habilitado.');return}
+ if(p==='sm'&&!rsRecipientConfig().smReceiver){toast('Saldo móvil no está habilitado.');return}
+ if(p==='cup'&&(!rsRecipientConfig().cupCard||!rsRecipientConfig().cupConfirmPhone)){toast('Transfermóvil no está habilitado.');return}
  if(p==='balance'&&!resellerHasPlan()){toast('Activa uno de los planes de revendedor para pagar con tu saldo de Refills Shop.');return}
  if(p==='balance'&&s.detailId){const selectedOffer=itemBy(s.detailId)?.offers?.[s.selected];if(selectedOffer&&!currentPrice(selectedOffer,'balance')){toast('Esta oferta aún no tiene un precio válido para pagar con saldo.');return}}
  if(p==='usdt'&&(!s.paymentConfig.usdtEnabled||!s.paymentConfig.usdtAddress)){toast('USDT wallet propia todavía no está habilitada por administración.');return}
- if(p==='mitransfer'&&!s.paymentConfig.mitransferPhone){toast('MiTransfer no tiene teléfono receptor configurado.');return}
+ if(p==='mitransfer'&&!rsRecipientConfig().mitransferPhone){toast('MiTransfer no tiene teléfono receptor configurado.');return}
  s.payment=p;
  const returnModal=s.paymentReturnModal||null;
  s.paymentReturnModal=null;
@@ -1991,9 +2003,9 @@ document.addEventListener('click',async e=>{
  const offer=itemBy(s.detailId)?.offers?.[s.selected];const amount=s.modal==='usdt-wallet-pay'?s.usdtPayment?.amount:(s.checkoutSession?.amount??(offer?currentPrice(offer)?.amount*s.qty:null));
  if(Number.isFinite(amount)&&amount>0)await copyPaymentValue(String(amount),b);else toast('Importe no disponible.');return;
 }
-if(a==='copy-pay-confirmation'){await copyPaymentValue(s.paymentConfig.cupConfirmPhone,b);return;}
+if(a==='copy-pay-confirmation'){await copyPaymentValue(rsRecipientConfig().cupConfirmPhone,b);return;}
 if(a==='copy-pay-recipient'){
- const value=s.payment==='cup'?s.paymentConfig.cupCard:s.payment==='mitransfer'?s.paymentConfig.mitransferPhone:s.payment==='sm'?s.paymentConfig.smReceiver:s.payment==='usdt'?s.paymentConfig.usdtAddress:'';
+ const value=s.payment==='cup'?rsRecipientConfig().cupCard:s.payment==='mitransfer'?rsRecipientConfig().mitransferPhone:s.payment==='sm'?rsRecipientConfig().smReceiver:s.payment==='usdt'?s.paymentConfig.usdtAddress:'';
  await copyPaymentValue(value,b);return;
 }
 if(a==='reveal-order-pin'){const ref=b.dataset.ref,uid=s.user?.id;b.disabled=true;try{const data=await edgeRequest('rs10-api','/pin/reveal?code='+encodeURIComponent(ref),{auth:true});if(s.user?.id!==uid||s.selectedOrder!==ref||s.modal!=='order')return;const target=document.getElementById('rs-code-output');if(target){target.replaceChildren();const code=document.createElement('code');code.textContent=data.pin;const copy=document.createElement('button');copy.className='btn secondary small';copy.textContent='Copiar código';copy.addEventListener('click',()=>copyPaymentValue(data.pin,copy));target.append(code,document.createElement('br'),copy)}}catch(err){toast(err.message||'Código no disponible.')}finally{b.disabled=false;}return;}
@@ -2001,7 +2013,7 @@ if(a==='resume-reserved'){
  const o=s.orders.find(x=>x.ref===b.dataset.ref);if(!rsReserved(o)||!(rsReserveRemaining(o)>0)){toast('Reserva vencida o actualizada. Revisa el estado.');return;}
  s.resumeOrderRef=o.ref;s.modal='resume-reserved';modal();return;
 }
-if(a==='copy-resume-recipient'){const o=s.orders.find(x=>x.ref===s.resumeOrderRef);await copyPaymentValue(o?.method==='mobile'?s.paymentConfig.smReceiver:o?.method==='card'?s.paymentConfig.cupCard:s.paymentConfig.mitransferPhone,b);return;}
+if(a==='copy-resume-recipient'){const o=s.orders.find(x=>x.ref===s.resumeOrderRef);await copyPaymentValue(o?.method==='mobile'?rsRecipientConfig().smReceiver:o?.method==='card'?rsRecipientConfig().cupCard:rsRecipientConfig().mitransferPhone,b);return;}
 if(a==='cancel-reserved'){
  if(!await RSDialog.confirm('¿Cancelar el pedido? Confirma únicamente si NO realizaste ninguna transferencia.'))return;
  b.disabled=true;try{await edgeRequest('rs10-api','/orders/cancel',{method:'POST',auth:true,body:{code:b.dataset.ref,confirmNoPayment:true}});s.modal=null;await loadCustomerOrders();render();toast('Reserva cancelada.');}catch(err){toast(err.message);b.disabled=false;}return;
@@ -2013,7 +2025,7 @@ if(a==='submit-reserved'){
  b.disabled=true;
  try{
   const sourcePhone=o.method==='mobile'?String(document.getElementById('resume-source-phone')?.value||'').trim():'';
-  if(o.method==='mobile'&&(!/^[56][0-9]{7}$/.test(sourcePhone)||sourcePhone===String(s.paymentConfig.smReceiver||'').replace(/\D/g,'').slice(-8)))throw Error('Escribe la línea emisora, no la receptora.');
+  if(o.method==='mobile'&&(!/^[56][0-9]{7}$/.test(sourcePhone)||sourcePhone===String(rsRecipientConfig().smReceiver||'').replace(/\D/g,'').slice(-8)))throw Error('Escribe la línea emisora, no la receptora.');
   let receipt='',paymentReference='';
   if(o.method!=='mobile'){
    paymentReference=String(document.getElementById('resume-reference')?.value||'').trim();
@@ -2074,12 +2086,12 @@ if(a==='send-order'){
    if(!Number.isFinite(quotedAmount)||quotedAmount<=0)throw Error('El precio no está disponible.');
    const sourcePhone=method==='mobile'?String(s.checkoutSession?.sourcePhone||'').trim():'';
    if(method==='mobile'&&!/^[56][0-9]{7}$/.test(sourcePhone))throw Error('Introduce los 8 dígitos de la línea que envió saldo.');
-   if(method==='mobile'&&sourcePhone===String(s.paymentConfig.smReceiver||'').replace(/\D/g,'').slice(-8))throw Error('Ese es el número receptor. Indica el número desde el que enviaste el saldo.');
+   if(method==='mobile'&&sourcePhone===String(rsRecipientConfig().smReceiver||'').replace(/\D/g,'').slice(-8))throw Error('Ese es el número receptor. Indica el número desde el que enviaste el saldo.');
    const paymentReference=['card','wallet'].includes(method)?String(document.getElementById('payment-reference')?.value||'').trim():'';
    if(['card','wallet'].includes(method)&&!paymentReference)throw Error('Escribe el número de operación de tu transferencia.');
    if(paymentReference&&!/^[A-Za-z0-9][A-Za-z0-9._/-]{3,79}$/.test(paymentReference))throw Error('La referencia del comprobante contiene caracteres no válidos.');
    const receipt='';
-   result=await edgeRequest('rs10-api','/orders',{method:'POST',auth:true,body:{gameId:g.id,offerId:o.id,clientRequestId:s.checkoutSession.requestId,method,playerId:player||'PIN',targetPayload,quotedAmount,quotedCurrency,sourcePhone,paymentReference,receipt}});
+   result=await edgeRequest('rs10-api','/orders',{method:'POST',auth:true,body:{gameId:g.id,offerId:o.id,clientRequestId:s.checkoutSession.requestId,method,playerId:player||'PIN',targetPayload,paymentLeaseToken:s.checkoutSession?.paymentLeaseToken,quotedAmount,quotedCurrency,sourcePhone,paymentReference,receipt}});
    if(method==='usdt_wallet'){
     s.usdtPayment={code:result.order.code,amount:Number(result.payment?.amount||quotedAmount),address:result.payment?.address||s.paymentConfig.usdtAddress||'',network:'BEP-20',txHash:'',message:''};
     s.modal='usdt-wallet-pay';modal();toast('Pedido creado. Envía el importe exacto y verifica el hash.');return;
