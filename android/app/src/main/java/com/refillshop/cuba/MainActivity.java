@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        web.loadUrl(SITE);
+        web.loadUrl(getIntent().getBooleanExtra("work_alert",false)?SITE+(getIntent().getBooleanExtra("work_owner",false)?"admin/index.html":"admin/roles.html?screen=summary"):SITE);
     }
 
     private boolean trustedPage() {
@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
         return "https".equals(u.getScheme())&&"refillshop.github.io".equals(u.getHost())&&"/REFILLSHOP/admin/roles.html".equals(u.getPath());
     }
     private void schedulePaymentHeartbeat() {
-        if(getSharedPreferences("refills_payment",0).getBoolean("sms_enabled",false))PaymentPresenceService.start(this);
+        if(getSharedPreferences("refills_payment",0).getBoolean("sms_enabled",false)||getSharedPreferences("refills_payment",0).getBoolean("work_alerts_enabled",false))PaymentPresenceService.start(this);
         PeriodicWorkRequest work=new PeriodicWorkRequest.Builder(PaymentHeartbeatWorker.class,15,java.util.concurrent.TimeUnit.MINUTES)
             .setConstraints(new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build();
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("refills-payment-heartbeat",ExistingPeriodicWorkPolicy.UPDATE,work);
@@ -154,10 +154,17 @@ public class MainActivity extends Activity {
             try{return new JSONObject().put("enabled",getSharedPreferences("refills_payment",0).getBoolean("sms_enabled",false)).put("paired",!PaymentVault.get(MainActivity.this).isEmpty()).put("online",isOnline()).toString();}catch(Exception e){return "{}";}
         }
         @android.webkit.JavascriptInterface public void stopMonitoring() {
-            runOnUiThread(()->{if(!trustedPaymentPage())return;getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat");WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat-now");stopService(new Intent(MainActivity.this,PaymentPresenceService.class));new Thread(()->PaymentPresenceService.send(MainActivity.this,false)).start();Toast.makeText(MainActivity.this,"Detección y señal de pagos detenidas.",Toast.LENGTH_SHORT).show();});
+            runOnUiThread(()->{if(!trustedPaymentPage())return;getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat");WorkManager.getInstance(MainActivity.this).cancelUniqueWork("refills-payment-heartbeat-now");if(!getSharedPreferences("refills_payment",0).getBoolean("work_alerts_enabled",false))stopService(new Intent(MainActivity.this,PaymentPresenceService.class));new Thread(()->PaymentPresenceService.send(MainActivity.this,false)).start();Toast.makeText(MainActivity.this,"Detección y señal de pagos detenidas.",Toast.LENGTH_SHORT).show();});
         }
     }
+    private boolean trustedWorkPage(){Uri u=Uri.parse(loadedPageUrl);return "https".equals(u.getScheme())&&"refillshop.github.io".equals(u.getHost())&&("/REFILLSHOP/admin/roles.html".equals(u.getPath())||"/REFILLSHOP/admin/index.html".equals(u.getPath()));}
     private final class Notices {
+        @android.webkit.JavascriptInterface public void enableWorkNotifications(){
+            runOnUiThread(()->{if(!trustedWorkPage())return;getSharedPreferences("refills_payment",0).edit().putBoolean("work_alerts_enabled",true).apply();if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},404);if(!PaymentVault.get(MainActivity.this).isEmpty())PaymentPresenceService.start(MainActivity.this);});
+        }
+        @android.webkit.JavascriptInterface public void workEvent(String id,String title){
+            runOnUiThread(()->{if(!trustedWorkPage()||id==null||!id.matches("[0-9]{1,18}"))return;PaymentPresenceService.showWorkAlert(MainActivity.this,Long.parseLong(id),title==null?"Nueva actividad en tu panel":title,loadedPageUrl.contains("/admin/index.html"));});
+        }
         @android.webkit.JavascriptInterface public void enable() {
             runOnUiThread(()->{if(!trustedPage())return;if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},402);});
         }
@@ -196,7 +203,8 @@ public class MainActivity extends Activity {
         else if(requestCode==403)getSharedPreferences("refills_payment",0).edit().putBoolean("sms_enabled",false).apply();
     }
 
-    @Override protected void onResume(){super.onResume();if(getSharedPreferences("refills_payment",0).getBoolean("sms_enabled",false))schedulePaymentHeartbeat();}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("work_alert",false)&&web!=null)web.loadUrl(SITE+(intent.getBooleanExtra("work_owner",false)?"admin/index.html":"admin/roles.html?screen=summary"));}
+    @Override protected void onResume(){super.onResume();if(getSharedPreferences("refills_payment",0).getBoolean("sms_enabled",false)||getSharedPreferences("refills_payment",0).getBoolean("work_alerts_enabled",false))schedulePaymentHeartbeat();}
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent intent) {
         super.onActivityResult(requestCode,resultCode,intent);
