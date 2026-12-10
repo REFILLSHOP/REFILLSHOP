@@ -63,7 +63,7 @@ Deno.serve(async req=>{
    const now=new Date().toISOString(),until=online?new Date(Date.now()+90000).toISOString():now;await db('/rest/v1/rs40_payment_devices?id=eq.'+encodeURIComponent(rows[0].id),'PATCH',{last_seen_at:now,online_until:until},'return=minimal');
    return reply({ok:true,serverTime:now,onlineUntil:until},200,cors);
   }
-  const user=await userFrom(req);
+  const user=action==='/device/alerts'?null:await userFrom(req);
   if(action==='/payments/lease'&&req.method==='POST'){
    if(!user)return reply({error:'Inicia sesión para continuar.'},401,cors);
    const b=await req.json().catch(()=>null),method=String(b?.method||'');
@@ -82,14 +82,7 @@ Deno.serve(async req=>{
    ]);
    return reply({active:true,isOwner:m.user_id===m.owner_user_id,canViewTransfers:!!m.can_view_transfers,name:profile[0]?.full_name||'',paymentMethods:methods,devices:devices.map(d=>({...d,online:!!d.active&&Date.parse(d.online_until||'')>Date.now()}))},200,cors);
   }
-  if(action==='/staff/claim-invite'&&req.method==='POST'){
-   if(!user)return reply({error:'Inicia sesión para aceptar la invitación.'},401,cors);
-   const b=await req.json().catch(()=>null),code=String(b?.code||'').trim().toUpperCase();
-   if(!/^[A-F0-9]{24}$/.test(code))return reply({error:'Código inválido.'},400,cors);
-   const result=await db<any>('/rest/v1/rpc/rs40_claim_staff_invite','POST',{p_user:user.id,p_code_hash:await sha(code)});
-   if(!result?.ok)return reply({error:'El código venció o ya fue usado.'},409,cors);
-   return reply({ok:true},200,cors);
-  }
+  if(action==='/staff/claim-invite')return reply({error:'El dueño debe conceder el permiso de trabajador desde su administración.'},403,cors);
   if(action==='/staff/payment-methods'&&req.method==='POST'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
    const m=await member(user.id);if(!m?.active)return reply({error:'Esta cuenta no tiene acceso de trabajador.'},403,cors);
@@ -113,6 +106,49 @@ Deno.serve(async req=>{
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
    const m=await member(user.id);if(!m?.active||!m.can_view_transfers)return reply({error:'No tienes permiso para ver transferencias.'},403,cors);
    return reply(await transfers(u.searchParams),200,cors);
+  }
+
+
+  if((action==='/staff/alerts'||action==='/device/alerts')&&req.method==='GET'){
+   let staffUser=user,staffId=user?.id||'';
+   if(action==='/device/alerts'){
+    const token=(req.headers.get('authorization')||'').replace(/^Bearer /,'');
+    if(!/^[a-f0-9]{64}$/.test(token))return reply({error:'Teléfono no vinculado.'},401,cors);
+    const ds=await db<any[]>('/rest/v1/rs40_payment_devices?select=user_id&token_hash=eq.'+await sha(token)+'&active=eq.true&limit=1');
+    if(!ds.length)return reply({error:'Teléfono revocado.'},401,cors);
+    staffId=ds[0].user_id;
+    const owners=await db<any[]>('/rest/v1/rs40_staff_members?select=user_id,owner_user_id&user_id=eq.'+staffId+'&active=eq.true&limit=1');
+    if(!owners.length)return reply({error:'Acceso retirado.'},403,cors);
+    // The RPC independently checks the owner role against auth.users.
+    staffUser={app_metadata:{role:owners[0].user_id===owners[0].owner_user_id?'refills_admin':'worker'}};
+   }
+   if(!staffId||!(await member(staffId))?.active)return reply({error:'Solo trabajadores autorizados.'},403,cors);
+   return reply(await db('/rest/v1/rpc/rs40_work_alerts','POST',{p_user:staffId,p_owner:staffUser?.app_metadata?.role==='refills_admin'}),200,cors);
+  }
+  if(action==='/staff/alerts/read'&&req.method==='POST'){
+   if(!user||!(await member(user.id))?.active)return reply({error:'Acceso no autorizado.'},403,cors);
+   const b=await req.json().catch(()=>null),category=String(b?.category||''),maxId=Number(b?.maxId);
+   if(!['orders','messages','notes','dls','support','tickets','deposits'].includes(category)||!Number.isSafeInteger(maxId)||maxId<0)return reply({error:'Aviso inválido.'},400,cors);
+   const before=await db<any[]>('/rest/v1/rs40_work_reads?select=last_event_id&user_id=eq.'+user.id+'&category=eq.'+category+'&limit=1');
+   await db('/rest/v1/rs40_work_reads?on_conflict=user_id,category','POST',{user_id:user.id,category,last_event_id:Math.max(maxId,Number(before[0]?.last_event_id||0))},'resolution=merge-duplicates,return=minimal');
+   return reply({ok:true},200,cors);
+  }
+  if(action==='/admin/staff/candidates'&&req.method==='GET'){
+   if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño.'},403,cors);
+   const search=(u.searchParams.get('search')||'').replace(/[^\p{L}\p{N} +@._-]/gu,'').trim().slice(0,60);
+   const filter=search?'&or=(full_name.ilike.'+encodeURIComponent('*'+search+'*')+',phone.ilike.'+encodeURIComponent('*'+search+'*')+')':'';
+   const people=await db<any[]>('/rest/v1/rs5_profiles?select=user_id,full_name,phone&order=full_name&limit=30'+filter);
+   const team=await db<any[]>('/rest/v1/rs40_staff_members?select=user_id,active&owner_user_id=eq.'+user.id);
+   const byId=new Map(team.map(m=>[m.user_id,m.active]));
+   return reply({people:people.filter(p=>p.user_id!==user.id).map(p=>({userId:p.user_id,name:p.full_name||'Cliente',phone:p.phone||'',active:byId.get(p.user_id)===true}))},200,cors);
+  }
+  if(action==='/admin/staff/grant'&&req.method==='POST'){
+   if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede dar permiso.'},403,cors);
+   const b=await req.json().catch(()=>null),id=String(b?.userId||'');
+   if(!/^[0-9a-f-]{36}$/i.test(id)||id===user.id)return reply({error:'Cuenta inválida.'},400,cors);
+   const people=await profileRows([id]);if(!people.length)return reply({error:'La persona debe registrarse en la web primero.'},404,cors);
+   await db('/rest/v1/rs40_staff_members?on_conflict=user_id','POST',{user_id:id,owner_user_id:user.id,active:true,can_view_transfers:true,updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal');
+   return reply({ok:true},200,cors);
   }
 
   if(action==='/staff/orders'&&req.method==='GET'){
@@ -164,12 +200,7 @@ Deno.serve(async req=>{
    return reply({notes:notes.map(n=>({id:n.id,kind:n.kind,body:n.body,createdAt:n.created_at,order:byOrder.get(n.order_id)||null,author:byUser.get(n.author_user_id)||'Trabajador'}))},200,cors);
   }
 
-  if(action==='/admin/staff/invite'&&req.method==='POST'){
-   if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede invitar trabajadores.'},403,cors);
-   const code=randomHex(12).toUpperCase(),expiresAt=new Date(Date.now()+24*60*60*1000).toISOString();
-   await db('/rest/v1/rs40_staff_invites','POST',{owner_user_id:user.id,code_hash:await sha(code),expires_at:expiresAt},'return=minimal');
-   return reply({ok:true,code,expiresAt},201,cors);
-  }
+  if(action==='/admin/staff/invite')return reply({error:'Los accesos se conceden manualmente desde ADM GENERAL.'},410,cors);
   if(action==='/admin/staff'&&req.method==='GET'){
    if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede gestionar trabajadores.'},403,cors);
    const members=await db<any[]>('/rest/v1/rs40_staff_members?select=user_id,owner_user_id,active,can_view_transfers,created_at,updated_at&owner_user_id=eq.'+user.id+'&order=created_at');
