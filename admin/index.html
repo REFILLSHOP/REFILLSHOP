@@ -4,12 +4,51 @@
 <link rel="stylesheet" href="/REFILLSHOP/admin/refills-control.css?v=20261203-admin-v24">
 <link rel="stylesheet" href="/REFILLSHOP/admin/refills-commercial.css?v=20261123-v1">
 <link rel="stylesheet" href="/REFILLSHOP/admin/refills-workspace-v1.css?v=6">
-<link rel="stylesheet" href="/REFILLSHOP/admin/refills-console-v2.css?v=20261209-redesign4">
-<link rel="stylesheet" href="/REFILLSHOP/assets/refills-dialog.css?v=61"><script src="/REFILLSHOP/assets/refills-dialog.js?v=62"></script></head><body>
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-console-v2.css?v=20261210-shop-texture">
+<link rel="stylesheet" href="/REFILLSHOP/assets/refills-dialog.css?v=61"><script src="/REFILLSHOP/assets/refills-dialog.js?v=62"></script><link rel="stylesheet" href="/REFILLSHOP/assets/refills-vx-v1.css?v=8"><style>
+/* Administración con las superficies del escaparate Refills Shop. */
+:root{--bg:#040914;--muted:#98abd0;--white:#f1f6ff;--line:rgba(88,152,255,.28)}
+body{background:#040914!important;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important}
+#vx-ambient{z-index:0!important}body>main,.console,.auth-shell{position:relative;z-index:1}.console{background:transparent!important}
+#vx-ambient .vx-aurora{animation:none!important;will-change:auto!important}
+#admin-view .surface,#admin-view .record,#admin-view .metric,#admin-view .quick-card,.owner-shortcut,.card,.item,.notice,.auth-card{
+ background:var(--vx-glass)!important;border:1px solid var(--vx-line)!important;
+ box-shadow:var(--vx-shadow),var(--vx-rim)!important;backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);border-radius:22px!important;
+}
+#admin-view .surface,#admin-view .metric,.card{background:linear-gradient(155deg,#102b50ed,#0a1b33e8)!important}
+.owner-action{background:radial-gradient(ellipse at 95% 0%,#194d83 0%,transparent 58%),linear-gradient(145deg,#102d51,#071626 75%)!important;border-color:#32649c!important}
+.admin-topbar,.top{background:linear-gradient(180deg,rgba(3,11,28,.93),rgba(3,9,22,.8))!important;border-bottom:1px solid rgba(88,152,255,.22);box-shadow:0 10px 34px -18px #000e;backdrop-filter:blur(22px)}
+.top{padding:16px 0;margin-bottom:25px}.sidebar{background:linear-gradient(180deg,rgba(9,24,54,.97),rgba(4,12,28,.99))!important}
+.btn.primary,button.primary{
+ background:linear-gradient(135deg,#6ae3ff 0%,#2f8bff 52%,#1d5fe0 100%)!important;color:#04132b!important;border:1px solid #55bdff!important;
+ box-shadow:0 10px 28px -8px rgba(43,134,255,.72),inset 0 1px 0 rgba(255,255,255,.4)!important;font-weight:850;border-radius:15px;
+}
+.btn.secondary,.icon-button,.backHome,#backOwner,.rs-admin-tab,button:not(.primary):not(.option):not(.side-item):not(.owner-shortcut):not(.rs-admin-tab):not(.danger){
+ background:linear-gradient(160deg,rgba(24,62,124,.85),rgba(9,22,48,.9));border-color:rgba(96,164,255,.42);color:#dbeeff;box-shadow:inset 0 1px 0 rgba(160,210,255,.14);
+}
+.side-item.active,.rs-admin-tab.active{
+ background:linear-gradient(150deg,#63e4ff,#237bff)!important;color:#04132b!important;
+ border-color:#69cfff!important;box-shadow:0 6px 20px -6px rgba(43,134,255,.95),inset 0 1px 0 rgba(255,255,255,.34)!important;
+}
+.side-item.active svg,.rs-admin-tab.active svg{color:#04132b!important}
+h1,.owner-welcome h2{background:linear-gradient(96deg,#fff 6%,#a9dcff 52%,#57a8ff 96%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-1px;font-weight:900}
+.owner-icon,.card.option small{background:linear-gradient(140deg,rgba(60,148,255,.28),rgba(16,52,116,.42))!important;border:1px solid rgba(99,190,255,.34)!important;box-shadow:0 6px 18px -8px rgba(43,134,255,.7),inset 0 1px 0 rgba(255,255,255,.16)!important;color:#6cbdff}
+#admin-view input,#admin-view select,#admin-view textarea,input{background:rgba(4,13,32,.88)!important;border-color:rgba(96,164,255,.34)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.rs-admin-shop-logo{display:block;width:200px;height:47px;object-fit:contain;object-position:left center}.sidebar .rs-admin-shop-logo{width:178px;height:44px}
+.card.option{border-radius:22px!important}.owner-shortcut{border-radius:18px!important}
+@media(max-width:740px){
+ .sidebar{left:10px;right:10px;bottom:8px;border:1px solid rgba(96,164,255,.4)!important;border-radius:23px;box-shadow:0 14px 40px -12px #000f,inset 0 1px 0 rgba(160,210,255,.16);padding:6px 7px calc(6px + env(safe-area-inset-bottom))}
+ .side-item{border-radius:17px;min-height:59px}.admin-topbar{padding:0 13px}
+ .topbar-brand .rs-admin-shop-logo{width:174px;height:42px}.top .rs-admin-shop-logo{width:210px;height:49px}
+ #admin-view .surface,#admin-view .record,#admin-view .metric,#admin-view .quick-card,.card,.item,.notice,.owner-shortcut{backdrop-filter:none;-webkit-backdrop-filter:none}
+ #vx-ambient .vx-aurora.b,#vx-ambient .vx-aurora.c,#vx-ambient .vx-grain,#vx-ambient .vx-scan,#vx-ambient .vx-traces{display:none}
+}
+@media(prefers-reduced-motion:reduce){.btn,.card{transition:none!important}}
+</style></head><body><div id="vx-ambient" aria-hidden="true"><div class="vx-layer vx-aurora"></div><div class="vx-layer vx-aurora b"></div><div class="vx-layer vx-aurora c"></div><div class="vx-layer vx-grid"></div><div class="vx-layer vx-traces"></div><div class="vx-layer vx-grain"></div><div class="vx-layer vx-vignette"></div><div class="vx-layer vx-scan"></div></div>
 <section id="auth-shell" class="auth-shell" hidden><div class="auth-story"><div class="brand big"><img src="/REFILLSHOP/assets/refills-icon.png" alt="" width="46" height="46"><span>REFILLS <b>SHOP</b></span></div><span class="eyebrow">ADM GENERAL</span><h1>Tu tienda.<br>Todo bajo control.</h1><p>Acceso exclusivo del dueño.</p></div><div class="auth-card surface"><h2>Entrar a administración</h2><p id="auth-help">Comprobando tu cuenta…</p><form id="admin-login" hidden><label>Prefijo internacional<input name="country" type="tel" value="+53" required></label><label>Teléfono<input name="phone" type="tel" autocomplete="username" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label><label class="check"><input type="checkbox" name="rememberSession" checked>Recordar sesión</label><button class="btn primary full">Entrar</button></form><button class="btn secondary full" id="retry-auth">Comprobar sesión</button><a class="btn secondary full" href="/REFILLSHOP/admin/roles.html">Volver a los paneles</a></div></section>
 <div id="console" class="console" hidden>
-<aside class="sidebar"><a class="brand" href="/REFILLSHOP/admin/roles.html"><img src="/REFILLSHOP/assets/refills-icon.png" alt="" width="38" height="38"><span>REFILLS <b>SHOP</b><small>ADM GENERAL</small></span></a><div class="sidebar-section">GESTIONA TU NEGOCIO</div><nav id="admin-menu" aria-label="Secciones de la tienda"></nav><a class="owner-panel-return" href="/REFILLSHOP/admin/roles.html">← Los tres paneles</a><div class="sidebar-end"><div class="identity"><span class="avatar">D</span><div><strong id="whoami">Dueño</strong><small>Acceso completo</small></div></div><button id="sign-out" class="side-signout">Cerrar sesión</button></div></aside>
-<div class="main-col"><header class="admin-topbar"><div class="topbar-brand"><img src="/REFILLSHOP/assets/refills-icon.png" alt="" width="30" height="30"><strong>REFILLS <em>SHOP</em></strong></div><div class="crumb"><span>ADM GENERAL</span><strong id="crumb-name">Inicio</strong></div><div class="top-actions"><a class="btn secondary small" href="/REFILLSHOP/admin/roles.html">Paneles</a><button class="icon-button" id="refresh-all" title="Actualizar datos" aria-label="Actualizar datos">↻</button></div></header>
+<aside class="sidebar"><a class="brand" href="/REFILLSHOP/admin/roles.html"><img class="rs-admin-shop-logo" src="/REFILLSHOP/assets/brand-wordmark.webp" alt="REFILLS SHOP · Recargas y productos digitales"></a><div class="sidebar-section">GESTIONA TU NEGOCIO</div><nav id="admin-menu" aria-label="Secciones de la tienda"></nav><a class="owner-panel-return" href="/REFILLSHOP/admin/roles.html">← Los tres paneles</a><div class="sidebar-end"><div class="identity"><span class="avatar">D</span><div><strong id="whoami">Dueño</strong><small>Acceso completo</small></div></div><button id="sign-out" class="side-signout">Cerrar sesión</button></div></aside>
+<div class="main-col"><header class="admin-topbar"><div class="topbar-brand"><img class="rs-admin-shop-logo" src="/REFILLSHOP/assets/brand-wordmark.webp" alt="REFILLS SHOP · Recargas y productos digitales"></div><div class="crumb"><span>ADM GENERAL</span><strong id="crumb-name">Inicio</strong></div><div class="top-actions"><a class="btn secondary small" href="/REFILLSHOP/admin/roles.html">Paneles</a><button class="icon-button" id="refresh-all" title="Actualizar datos" aria-label="Actualizar datos">↻</button></div></header>
 <main class="main-content"><div class="view-heading"><div><div class="eyebrow" id="view-eyebrow">ADM GENERAL · DUEÑO</div><h1 id="view-title">Inicio</h1><p id="view-description">Gestiona tu tienda</p></div><div class="heading-actions"><button class="btn secondary small" id="refresh-view">Actualizar</button></div></div><nav id="rs-admin-subnav" aria-label="Apartados" hidden></nav><div id="rs-store-availability" hidden></div><div id="admin-view" aria-live="polite"><div class="loading surface">Cargando tu tienda…</div></div><footer class="owner-footer">REFILLS SHOP · Tu centro de administración</footer></main></div></div>
 <div id="notify" class="toast" role="status" hidden></div><div id="modal-root" class="modal-root" hidden></div>
 <script defer src="/REFILLSHOP/admin/refills-control.js?v=20261209-redesign4"></script></body></html>
