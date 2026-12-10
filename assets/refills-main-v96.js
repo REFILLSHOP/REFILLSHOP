@@ -2265,6 +2265,16 @@ else window.addEventListener('load',()=>window.setTimeout(finishAppSplash,220),{
 // Recuperación si alguna imagen externa o red no acaba de responder.
 window.setTimeout(finishAppSplash,1450);
 // Interfaz de lectura y navegación para el asistente de recarga rápida.
+
+setInterval(async()=>{
+ if(!s.user||s.role==='admin'||document.visibilityState!=='visible')return;
+ try{const access=await edgeRequest('rs40-staff','/staff/me',{auth:true}),changed=!!s.staffAccess?.active!==!!access.active;s.staffAccess=access;if(changed){
+ if(access.active){window.RSWorkAlerts?.start({userId:s.user.id,token:async()=>(await validAuthSession())?.access_token,onNotify:t=>toast(t)});toast('El dueño te ha dado acceso de trabajador.')}
+ else window.RSWorkAlerts?.stop();
+ if(s.page==='perfil')render();else headerNav();
+ }}catch{}
+},30000);
+
 window.RSX={s,ITEMS,itemBy,photo,esc,I,toast,render,navigate,openRegionGame,offerGroup,gameFamilyName,gameRegionOptions,displayPrice,paymentName,clientOrderStatus,queuePlayerVerification,savedPlayerAccounts};
 })();
 
