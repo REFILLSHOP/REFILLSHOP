@@ -59,7 +59,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish stable signed customer APK (requires signing secrets)
+      - name: Publish latest APK for website installation
         if: github.ref == 'refs/heads/main'
         env:
           KEYSTORE_B64: ${{ secrets.REFILLS_ANDROID_KEYSTORE_B64 }}
@@ -72,7 +72,6 @@ jobs:
           if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
             cp android/app/build/outputs/apk/debug/app-debug.apk Refills-Shop.apk
           else
-          fi
           umask 077
           KEYSTORE=$(mktemp)
           trap 'rm -f "$KEYSTORE"' EXIT
