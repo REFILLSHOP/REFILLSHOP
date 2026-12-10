@@ -4,9 +4,12 @@
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <application android:label="REFILLS SHOP" android:icon="@drawable/refills_brand" android:roundIcon="@drawable/refills_brand"
         android:theme="@style/RefillsTheme" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:supportsRtl="true">
+        <service android:name=".PaymentPresenceService" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User enabled payment SMS relay and payment recipient availability in Refills Shop" /></service>
         <receiver android:name=".PaymentReceiver" android:exported="true" android:permission="android.permission.BROADCAST_SMS"><intent-filter><action android:name="android.provider.Telephony.SMS_RECEIVED" /></intent-filter></receiver>
         <service android:name=".RefillsPushService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
