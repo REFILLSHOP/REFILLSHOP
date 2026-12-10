@@ -141,7 +141,7 @@ function navigate(page,first=false){document.body.classList.remove('rs-marketing
  $('view-description').textContent=meta[3];
  const searchId={orders:'filter-orders',customers:'filter-customers',games:'filter-games',offers:'filter-offers'}[page];
  const heading=document.querySelector('.heading-actions');
- if(heading)heading.innerHTML=(searchId?'<label class="rs-admin-compact-search"><span>'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'')+'<button type="button" id="refresh-view" class="btn secondary small">Actualizar ↻</button>';
+ if(heading)heading.innerHTML=(searchId?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'')+'<button type="button" id="refresh-view" class="btn secondary small"><span>Actualizar</span>'+ico('refresh')+'</button>';
  $('view-eyebrow').textContent=group[3].length>1?meta[1].toUpperCase():'ADMINISTRACIÓN';
  $('admin-view').innerHTML='<div class="surface loading">Consultando información de Refills Shop…</div>';
  load(page);
