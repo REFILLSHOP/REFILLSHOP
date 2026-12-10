@@ -313,7 +313,7 @@ function saveAuthSession(data,remember=s.rememberSession!==false){
  }catch{}
  return s.authSession;
 }
-function clearAuthSession(){
+function clearAuthSession(){window.RSWorkAlerts?.stop();
  s.authSession=null;
  try{localStorage.removeItem(RS_AUTH_STORE);localStorage.removeItem('sb-kcgjlnymhmxylrjchcvl-auth-token');sessionStorage.removeItem(RS_AUTH_STORE);sessionStorage.removeItem('sb-kcgjlnymhmxylrjchcvl-auth-token')}catch{}
 }
@@ -397,6 +397,7 @@ async function loadAccountProfile(authUser=s.authSession?.user){
  rsNoticeAccount();
  s.role=authUser.app_metadata?.role==='refills_admin'?'admin':(s.member?'reseller':'customer');
  s.staffAccess=null;try{s.staffAccess=await edgeRequest('rs40-staff','/staff/me',{auth:true})}catch{}
+ if(s.role==='admin'||s.staffAccess?.active)window.RSWorkAlerts?.start({userId:s.user.id,token:async()=>(await validAuthSession())?.access_token,onNotify:t=>toast(t)});
  if(s.role==='admin')void rsAdminStorefrontPresence();
  void loadCustomerOrders();void loadMyRewards();void rsLoadMyReviews();
  if(s.member)await loadResellerPortal(true,false);
@@ -654,6 +655,7 @@ function paymentConfigText(){
 function saveCatalog(){/* No se permiten catálogos locales: toda publicación pasa por Supabase. */}
 
 const main=document.getElementById('app'),modalRoot=document.getElementById('modal-root');
+function workBadgeMarkup(){return '<b class="work-badge" data-work-badge="orders,messages,notes,support,tickets,deposits,dls,devices,methods" hidden></b>'}
 function headerNav(){
  const top=document.getElementById('topnav'),bottom=document.getElementById('bottomnav');
  if(!s.user){
@@ -670,7 +672,7 @@ function headerNav(){
  if(top){top.style.display='';top.innerHTML=Object.entries(publicLabels).map(([id,label])=>`<button class="top-link ${s.page===id||(s.page==='detalle'&&id==='recargas')?'active':''}" data-action="nav" data-page="${id}">${I(icons[id],'tiny')}${label}</button>`).join('')+
   `<button class="top-link ${s.page==='revendedores'?'active':''}" data-action="nav" data-page="revendedores">${I('wallet','tiny')} Mayoristas</button>`+
   (s.role==='admin'?`<button class="top-link ${s.page==='admin'?'active':''}" data-action="nav" data-page="admin">${I('shield','tiny')} ADM</button>`:'');}
- if(bottom){const pending=s.orders.filter(o=>['pending','processing'].includes(clientOrderStatus(o.status).key)).length;bottom.style.display='';bottom.innerHTML=Object.entries(publicLabels).map(([id,label])=>`<button class="bottom-item ${s.page===id||(s.page==='detalle'&&id==='recargas')?'active':''}" data-action="nav" data-page="${id}">${I(icons[id])}<span>${label}</span>${id==='pedidos'&&pending?`<b class="rs-nav-count">${pending>9?'9+':pending}</b>`:''}</button>`).join('');}
+ if(bottom){const pending=s.orders.filter(o=>['pending','processing'].includes(clientOrderStatus(o.status).key)).length;bottom.style.display='';bottom.innerHTML=Object.entries(publicLabels).map(([id,label])=>`<button class="bottom-item ${s.page===id||(s.page==='detalle'&&id==='recargas')?'active':''}" data-action="nav" data-page="${id}">${I(icons[id])}<span>${label}</span>${id==='perfil'&&(s.role==='admin'||s.staffAccess?.active)?workBadgeMarkup():''}${id==='pedidos'&&pending?`<b class="rs-nav-count">${pending>9?'9+':pending}</b>`:''}</button>`).join('');}
  const access=document.getElementById('admin-mobile-access');
  if(access){
   const isAdmin=s.role==='admin';access.classList.toggle('is-visible',isAdmin);
@@ -1209,7 +1211,7 @@ function profile(){
  body=section('Programa de beneficios',row('star','Referidos y puntos','Consulta tus puntos y comparte tu código','data-action="open-rewards"')+row('gift','Promociones y novedades','Cupones de bienvenida y ofertas relámpago','data-action="open-promos"')+row('spark','Ranking semanal','Consulta los clientes destacados','data-action="nav" data-page="inicio"'))+section('Mis cupones',(coupons.length?coupons.map(c=>'<div class="rs-account-coupon"><span><strong>−'+esc(c.percent)+'%</strong><small>Vence '+esc(formatShopDateTime(c.expiresAt))+'</small><code>'+esc(c.code)+'</code></span><button class="btn secondary small" data-action="copy-reward" data-code="'+esc(c.code)+'">Copiar</button></div>').join(''):'<p class="rs-account-empty">'+(s.rewardsLoaded?'No tienes cupones personales disponibles.':'No se han consultado tus cupones todavía.')+'</p>')+'<button type="button" class="rs-account-refresh" data-action="refresh-rewards">Actualizar cupones</button>');
  }
  if(active==='settings'){
- body=section('Datos de mi cuenta','<div class="rs-account-data"><span>Nombre</span><strong>'+esc(name)+'</strong></div><div class="rs-account-data"><span>Teléfono</span><strong>'+esc(phone)+'</strong></div><div class="rs-account-data"><span>Tipo de cuenta</span><strong>'+esc(role)+'</strong></div>')+section('Preferencias',row('bell','Notificaciones y sonidos','Personaliza los avisos de la tienda','data-action="modal" data-modal="alerts"')+row('settings','Rendimiento','Comprueba la fluidez de la web','data-action="rs-test-fps"'))+((s.role==='admin'||s.staffAccess?.active)?section('Administración','<a class="rs-account-link" href="/REFILLSHOP/admin/roles.html?v=hub4"><span class="rs-account-icon">'+I('shield')+'</span><span class="rs-account-link-copy"><strong>Administración</strong><small>Centro de control privado</small></span>'+I('arrow','tiny')+'</a>'):'')+'<button class="rs-account-logout" data-action="auth-logout">Cerrar sesión</button>';
+ body=section('Datos de mi cuenta','<div class="rs-account-data"><span>Nombre</span><strong>'+esc(name)+'</strong></div><div class="rs-account-data"><span>Teléfono</span><strong>'+esc(phone)+'</strong></div><div class="rs-account-data"><span>Tipo de cuenta</span><strong>'+esc(role)+'</strong></div>')+section('Preferencias',row('bell','Notificaciones y sonidos','Personaliza los avisos de la tienda','data-action="modal" data-modal="alerts"')+row('settings','Rendimiento','Comprueba la fluidez de la web','data-action="rs-test-fps"'))+((s.role==='admin'||s.staffAccess?.active)?section('Administración','<a class="rs-account-link" href="/REFILLSHOP/admin/roles.html?v=hub5"><span class="rs-account-icon">'+I('shield')+'</span><span class="rs-account-link-copy"><strong>Administración</strong>'+workBadgeMarkup()+'<small>Centro de control privado</small></span>'+I('arrow','tiny')+'</a>'):'')+'<button class="rs-account-logout" data-action="auth-logout">Cerrar sesión</button>';
  }
  const avatar=s.profile?.avatarUrl?'<img src="'+esc(s.profile.avatarUrl)+'" alt="Tu foto de perfil" decoding="async">':esc(initial);
  return '<div class="rs-account-v64 rs-profile-new">'+
@@ -1688,7 +1690,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(e.target.id==='rs-support-image'&&e.target.files?.[0]){void rsSupportUpload(e.target.files[0]).catch(err=>toast(err.message));e.target.value=''}});
 function rsContextHelp(){const guides={inicio:['Cómo comprar','Abre el catálogo, selecciona tu juego, elige una oferta y un método de pago. Completa los datos del jugador y registra el pedido. Si ya transferiste, no repitas el pago.'],recargas:['Cómo elegir una recarga','Selecciona el juego y la región correcta. Comprueba el ID del jugador, el paquete y el precio antes de pagar.'],detalle:['Antes de pagar','Copia tu ID desde el perfil del juego y verifica la región. Si ya enviaste el dinero, consulta el pedido y no transfieras otra vez.'],gift:['Tarjetas y códigos','Selecciona la región compatible con tu cuenta. Después de completar la compra, consulta el código en Mis pedidos o Códigos.'],pedidos:['¿Ya pagaste?','Abre el pedido y revisa su estado. Si aún no registraste el pago, abre el pedido e indica la operación solicitada. No crees otro pedido si ya tienes uno pendiente.'],perfil:['Tu cuenta','Consulta tus compras y avisos. Si necesitas ayuda con un pago, conserva el identificador del pedido.'],login:['Acceso a tu cuenta','Inicia sesión con tu cuenta habitual para recuperar tus pedidos. No compartas contraseñas ni códigos de acceso.'],revendedores:['Cómo empezar','Consulta los planes, deposita saldo y espera la confirmación antes de comprar. Revisa tus movimientos para evitar depósitos duplicados.']};const g=guides[s.page];if(!g)return;const el=document.createElement('details');el.className='card panel';el.style.cssText='margin:12px 0;grid-column:1/-1;min-width:0';const title=document.createElement('summary');title.style.cssText='cursor:pointer;font-weight:700';title.textContent='ⓘ '+g[0];const p=document.createElement('p');p.className='helper';p.textContent=g[1];el.append(title,p);main.append(el);}
 function rsPaymentReferenceHelp(){return '<details class="card panel" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">¿Dónde encuentro el número de transacción?</summary><p class="helper">Abre el comprobante de la transferencia ya realizada o el mensaje de confirmación. Busca el identificador de esa operación (puede aparecer como referencia, número de transacción o confirmación). Copia el valor completo, no el número de teléfono, tarjeta ni PIN.</p><div style="border:1px solid #426ca0;border-radius:10px;padding:12px;margin:8px 0"><small>Ejemplo ilustrativo · no es una captura real</small><p>Importe: 14 000 CUP</p><div style="border:2px solid #4295ff;border-radius:7px;padding:8px"><strong>Número de transacción: EJEMPLO123456</strong><br><small>↑ Copia el identificador real de tu comprobante</small></div></div><p class="helper">Para MiTransfer basta con el número de transacción. No necesitas subir una captura. Si ya pagaste, no vuelvas a transferir.</p></details>';}
-function render(scroll=false){window.rsTrackVisit?.(s.page);rsRankStyleV76();document.body.dataset.rsPage=s.page;document.body.classList.toggle('rs-auth-screen',s.page==='login'&&!s.user);rsApplyPerformancePreference();headerNav();
+function render(scroll=false){if(s.page==='admin'){location.href='/REFILLSHOP/admin/roles.html';return}queueMicrotask(()=>window.RSWorkAlerts?.paint());window.rsTrackVisit?.(s.page);rsRankStyleV76();document.body.dataset.rsPage=s.page;document.body.classList.toggle('rs-auth-screen',s.page==='login'&&!s.user);rsApplyPerformancePreference();headerNav();
 if(s.page==='reseller-preview')main.innerHTML=resellerPreviewPage();
 else if(s.page==='detalle')main.innerHTML=detail();
 else if(s.page==='inicio')main.innerHTML=home();
