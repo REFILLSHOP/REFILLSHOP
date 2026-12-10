@@ -30,7 +30,7 @@ public final class PaymentPresenceService extends Service {
   try{String token=PaymentVault.get(this);if(token.isEmpty())return;
    conn=(HttpURLConnection)new URL("https://kcgjlnymhmxylrjchcvl.supabase.co/functions/v1/rs40-staff/device/alerts").openConnection();
    conn.setConnectTimeout(5000);conn.setReadTimeout(5000);conn.setRequestProperty("Authorization","Bearer "+token);
-   if(conn.getResponseCode()!=200)return;byte[] bytes;try(var in=conn.getInputStream();var out=new java.io.ByteArrayOutputStream()){byte[] buffer=new byte[1024];int n;while((n=in.read(buffer))!=-1&&out.size()<32768)out.write(buffer,0,n);bytes=out.toByteArray();}
+   int response=conn.getResponseCode();if(response==401||response==403){getSharedPreferences("refills_payment",0).edit().putBoolean("work_alerts_enabled",false).apply();return;}if(response!=200)return;byte[] bytes;try(var in=conn.getInputStream();var out=new java.io.ByteArrayOutputStream()){byte[] buffer=new byte[1024];int n;while((n=in.read(buffer))!=-1&&out.size()<32768)out.write(buffer,0,n);bytes=out.toByteArray();}
    JSONObject data=new JSONObject(new String(bytes,StandardCharsets.UTF_8));long id=data.optLong("maxId",0);var events=data.optJSONArray("events");
    if(events!=null&&events.length()>0)showWorkAlert(this,id,events.getJSONObject(0).optString("title","Nueva actividad en tu panel"),data.optBoolean("isOwner",false));
   }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();}
