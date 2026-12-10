@@ -1554,7 +1554,7 @@ case 'checkout':
   case 'resume-reserved':{
    const current=s.orders.find(x=>x.ref===s.resumeOrderRef);
    if(!rsReserved(current)){html=modalTitle('Pedido actualizado','Consulta el estado en Mis pedidos');break;}
-   const method=current.method,recipient=method==='mobile'?rsRecipientConfig().smReceiver:method==='card'?rsRecipientConfig().cupCard:rsRecipientConfig().mitransferPhone;
+   const method=current.method,recipient=current.paymentRecipient?(method==='card'?current.paymentRecipient.receiverAccount:current.paymentRecipient.receiverPhone):(method==='mobile'?rsRecipientConfig().smReceiver:method==='card'?rsRecipientConfig().cupCard:rsRecipientConfig().mitransferPhone);
    html=modalTitle('Continuar pago','Reserva '+esc(current.ref))+'<div class="rs-checkout-simple"><div class="rs-payment-deadline"><span>TIEMPO RESTANTE</span><strong data-reserve-clock="'+esc(current.ref)+'">'+rsReserveTime(current)+'</strong><small>Usa el importe reservado. No repitas un pago ya enviado.</small></div><div class="rs-checkout-total"><div><span>IMPORTE EXACTO</span><strong>'+esc(current.totalText)+'</strong></div><small>'+esc(current.gameName)+' · '+esc(current.offer)+'</small></div><div class="rs-pay-copy-card"><h3>Cuenta receptora</h3><div class="rs-pay-dest-value"><code>'+esc(recipient||'No disponible')+'</code><button class="btn secondary small" data-action="copy-resume-recipient">Copiar</button></div></div>'+
    (method==='mobile'?'<label class="rs-coupon-label">Línea desde la que transferiste<input id="resume-source-phone" class="field" type="tel" maxlength="8" inputmode="numeric" value="'+esc(current.sourcePhone||'')+'" '+(current.sourcePhone?'readonly':'')+'></label>':'<label class="rs-coupon-label">Número de transacción<input id="resume-reference" class="field" maxlength="80"></label>')+
    '<button class="btn primary full" data-action="submit-reserved">Ya pagué</button><button class="btn ghost full" data-action="cancel-reserved" data-ref="'+esc(current.ref)+'">Cancelar reserva</button></div>';
@@ -2013,7 +2013,7 @@ if(a==='resume-reserved'){
  const o=s.orders.find(x=>x.ref===b.dataset.ref);if(!rsReserved(o)||!(rsReserveRemaining(o)>0)){toast('Reserva vencida o actualizada. Revisa el estado.');return;}
  s.resumeOrderRef=o.ref;s.modal='resume-reserved';modal();return;
 }
-if(a==='copy-resume-recipient'){const o=s.orders.find(x=>x.ref===s.resumeOrderRef);await copyPaymentValue(o?.method==='mobile'?rsRecipientConfig().smReceiver:o?.method==='card'?rsRecipientConfig().cupCard:rsRecipientConfig().mitransferPhone,b);return;}
+if(a==='copy-resume-recipient'){const o=s.orders.find(x=>x.ref===s.resumeOrderRef);await copyPaymentValue(o?.paymentRecipient?(o.method==='card'?o.paymentRecipient.receiverAccount:o.paymentRecipient.receiverPhone):(o?.method==='mobile'?rsRecipientConfig().smReceiver:o?.method==='card'?rsRecipientConfig().cupCard:rsRecipientConfig().mitransferPhone),b);return;}
 if(a==='cancel-reserved'){
  if(!await RSDialog.confirm('¿Cancelar el pedido? Confirma únicamente si NO realizaste ninguna transferencia.'))return;
  b.disabled=true;try{await edgeRequest('rs10-api','/orders/cancel',{method:'POST',auth:true,body:{code:b.dataset.ref,confirmNoPayment:true}});s.modal=null;await loadCustomerOrders();render();toast('Reserva cancelada.');}catch(err){toast(err.message);b.disabled=false;}return;
@@ -2025,7 +2025,7 @@ if(a==='submit-reserved'){
  b.disabled=true;
  try{
   const sourcePhone=o.method==='mobile'?String(document.getElementById('resume-source-phone')?.value||'').trim():'';
-  if(o.method==='mobile'&&(!/^[56][0-9]{7}$/.test(sourcePhone)||sourcePhone===String(rsRecipientConfig().smReceiver||'').replace(/\D/g,'').slice(-8)))throw Error('Escribe la línea emisora, no la receptora.');
+  if(o.method==='mobile'&&(!/^[56][0-9]{7}$/.test(sourcePhone)||sourcePhone===String(o.paymentRecipient?.receiverPhone||rsRecipientConfig().smReceiver||'').replace(/\D/g,'').slice(-8)))throw Error('Escribe la línea emisora, no la receptora.');
   let receipt='',paymentReference='';
   if(o.method!=='mobile'){
    paymentReference=String(document.getElementById('resume-reference')?.value||'').trim();
@@ -2132,7 +2132,7 @@ async function loadCustomerOrders(){
    }else if(dlsChanged&&s.modal==='rs-dls-details')modal();
 
    const items=(Array.isArray(result.orders)?result.orders:[]).map(x=>({
-    id:x.id,playerName:x.playerName||x.targetPayload?.verified_player_name||'',kind:x.kind||'topup',ref:x.code,gameName:x.game,offer:x.offer,player:x.playerId||'PIN',method:x.method,gameId:x.gameId,offerId:x.offerId,requestId:x.requestId,sourcePhone:x.sourcePhone||'',targetPayload:x.targetPayload||{},couponCode:x.couponCode,expiresAt:x.expiresAt,
+    id:x.id,paymentRecipient:x.paymentRecipient||null,playerName:x.playerName||x.targetPayload?.verified_player_name||'',kind:x.kind||'topup',ref:x.code,gameName:x.game,offer:x.offer,player:x.playerId||'PIN',method:x.method,gameId:x.gameId,offerId:x.offerId,requestId:x.requestId,sourcePhone:x.sourcePhone||'',targetPayload:x.targetPayload||{},couponCode:x.couponCode,expiresAt:x.expiresAt,
     payment:x.method==='mobile'?'Saldo móvil':x.method==='card'?'Transfermóvil':x.method==='wallet'?'MiTransfer':x.method==='usdt_wallet'?'USDT Wallet BEP-20':x.method==='usdt_bep20'?'USDT BEP-20':x.method,
     total:x.amount,currency:x.currency,status:x.status,paymentStatus:x.paymentStatus||'unpaid',deliveryTime:x.deliveryTime||x.delivery_time||'',deliverySeconds:x.deliverySeconds||x.delivery_seconds||'',
     paymentReference:x.paymentReference||'',paymentTxHash:x.paymentTxHash||'',refundReference:x.refundReference||'',
