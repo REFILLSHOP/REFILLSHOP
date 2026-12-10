@@ -9,7 +9,7 @@ async function poll(){if(!config||busy)return;busy=true;try{const data=await cal
  if(max>seen&&max>0){const latest=data.events?.[0];if(lastId!==null&&latest){config.onNotify?.(latest.title);if(window.RefillsAndroid?.workEvent)window.RefillsAndroid.workEvent(String(max),latest.title);else if(window.Notification?.permission==='granted'&&localStorage.getItem('rs_work_notifications_'+config.userId)==='1')new Notification('Refills Shop',{body:latest.title,tag:'rs-work-'+max});}
  localStorage.setItem(key,String(max));}lastId=max;
  }catch{}finally{busy=false}}
-async function mark(category){if(!config||!state.maxId)return;try{await call('/staff/alerts/read',{category,maxId:state.maxId});if(state.unread)state.unread[category]=0;paint()}catch{}}
+async function mark(category){if(!config||!state.maxId||!Number(state.unread?.[category]||0))return;try{await call('/staff/alerts/read',{category,maxId:state.maxId});if(state.unread)state.unread[category]=0;paint()}catch{}}
 async function enable(){if(!config)return false;
  if(window.RefillsAndroid?.enableWorkNotifications){window.RefillsAndroid.enableWorkNotifications();localStorage.setItem('rs_work_notifications_'+config.userId,'1');return true}
  if(!window.Notification)return false;const p=await Notification.requestPermission();if(p==='granted'){localStorage.setItem('rs_work_notifications_'+config.userId,'1');return true}return false}
