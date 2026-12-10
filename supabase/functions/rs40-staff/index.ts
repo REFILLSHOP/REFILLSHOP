@@ -123,7 +123,7 @@ Deno.serve(async req=>{
     staffUser={app_metadata:{role:owners[0].user_id===owners[0].owner_user_id?'refills_admin':'worker'}};
    }
    if(!staffId||!(await member(staffId))?.active)return reply({error:'Solo trabajadores autorizados.'},403,cors);
-   return reply(await db('/rest/v1/rpc/rs40_work_alerts','POST',{p_user:staffId,p_owner:staffUser?.app_metadata?.role==='refills_admin'}),200,cors);
+   return reply(await db('/rest/v1/rpc/rs40_work_alerts','POST',{p_user:staffId,p_owner:staffUser?.app_metadata?.role==='refills_admin'&&!(action==='/staff/alerts'&&u.searchParams.get('scope')==='worker')}),200,cors);
   }
   if(action==='/staff/alerts/read'&&req.method==='POST'){
    if(!user||!(await member(user.id))?.active)return reply({error:'Acceso no autorizado.'},403,cors);
