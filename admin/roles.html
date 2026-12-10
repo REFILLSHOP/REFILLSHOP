@@ -87,7 +87,7 @@ function routeScreen(){
  if(['summary','orders','messages','methods','devices'].includes(id)){workerTab=id;return workerPanel()}
  ownerPanel();
 }
-function ownerPanel(){view='hub';workerTab='summary';document.body.classList.remove('worker-open');
+function ownerPanel(){if(!owner&&!me.active)return denied();view='hub';workerTab='summary';document.body.classList.remove('worker-open');
 app.innerHTML='<div class="hub-heading"><h1>Centro de control</h1></div><div class="three-access">'+[
  ['general','ADM GENERAL','M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z'],
  ['pay','ACTIVAR PAGOS','M3 5h18v14H3zM3 10h18M7 15h4'],
@@ -164,7 +164,7 @@ function drawDevices(){
 }
 async function refreshWork(){
  if(busy||view!=='worker')return;busy=true;
- try{const fresh=await api('/staff/me');if(view!=='worker')return;me=fresh;if(!owner&&!me.active){ownerPanel();msg('Tu acceso de trabajador fue retirado.',true);return}drawDevices();drawWorkSummary();await Promise.all([events(),loadOrders(orderOffset)]);if($('#lastSync'))$('#lastSync').textContent='Actualizado: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+ try{const fresh=await api('/staff/me');if(view!=='worker')return;me=fresh;if(!owner&&!me.active){denied();msg('Tu acceso de trabajador fue retirado.',true);return}drawDevices();drawWorkSummary();await Promise.all([events(),loadOrders(orderOffset)]);if($('#lastSync'))$('#lastSync').textContent='Actualizado: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
  catch(e){msg(e.message,true)}finally{busy=false}
 }
 function smsCard(e){
