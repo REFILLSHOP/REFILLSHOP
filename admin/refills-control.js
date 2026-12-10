@@ -25,8 +25,8 @@ check:'<path d="m4 12 5 5 11-11"/>',
 alert:'<path d="M12 2 2 21h20z"/><path d="M12 9v5M12 17h.01"/>'
 };
 const ico=(name)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.shield)+'</svg>';
-const MENU=[['countries','Países y monedas','payments','Cobros disponibles y métodos candidatos'],['chat','Soporte en directo','customers','Conversaciones con clientes'],['marketing','Marketing y publicidad','offers','Publicaciones con datos comprobados'],['overview','Inicio','overview','Qué necesita atención y cómo va la tienda'],['games','Juegos','games','Tu catálogo'],['offers','Ofertas','offers','Precios y productos'],['orders','Pedidos','orders','Compras y entregas'],['customers','Clientes','customers','Cuentas y seguridad'],['resellers','Revendedores','resellers','Planes y depósitos'],['payments','Pagos y tasas','payments','Configuración comercial'],['centralone','Central One','centralone','Integración proveedor'],['rewards','Promociones','offers','Cupones, descuentos y primera compra'],['partnerapi','API de socios','centralone','Claves y documentación de integración'],['tickets','Soporte','customers','Solicitudes de clientes'],['reviews','Reseñas','customers','Opiniones verificadas'],['sales','Análisis','payments','Ventas y margen estimado'],['movements','Movimientos','payments','Pedidos y avisos de cobro por fecha'],['traffic','Visitas','overview','Personas y páginas vistas desde la publicación']];
-const GROUPS=[['overview','Resumen','overview',['overview','traffic','sales','marketing']],['orders','Pedidos','orders',['orders','movements','chat','tickets','reviews']],['games','Catálogo','games',['games','offers','rewards']],['customers','Personas','customers',['customers','resellers']],['payments','Configuración','payments',['payments','countries','centralone','partnerapi']]];
+const MENU=[['countries','Países y monedas','payments','Cobros disponibles y métodos candidatos'],['chat','Soporte en directo','customers','Conversaciones con clientes'],['marketing','Marketing y publicidad','offers','Publicaciones con datos comprobados'],['overview','Inicio','overview','Qué necesita atención y cómo va la tienda'],['games','Juegos','games','Tu catálogo'],['offers','Ofertas','offers','Precios y productos'],['orders','Pedidos','orders','Compras y entregas'],['customers','Clientes','customers','Cuentas y seguridad'],['staff','Trabajadores','customers','Permisos de acceso al equipo'],['resellers','Revendedores','resellers','Planes y depósitos'],['payments','Pagos y tasas','payments','Configuración comercial'],['centralone','Central One','centralone','Integración proveedor'],['rewards','Promociones','offers','Cupones, descuentos y primera compra'],['partnerapi','API de socios','centralone','Claves y documentación de integración'],['tickets','Soporte','customers','Solicitudes de clientes'],['reviews','Reseñas','customers','Opiniones verificadas'],['sales','Análisis','payments','Ventas y margen estimado'],['movements','Movimientos','payments','Pedidos y avisos de cobro por fecha'],['traffic','Visitas','overview','Personas y páginas vistas desde la publicación']];
+const GROUPS=[['overview','Resumen','overview',['overview','traffic','sales','marketing']],['orders','Pedidos','orders',['orders','movements','chat','tickets','reviews']],['games','Catálogo','games',['games','offers','rewards']],['customers','Personas','customers',['customers','resellers','staff']],['payments','Configuración','payments',['payments','countries','centralone','partnerapi']]];
  const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,ordersHistory:true,cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
 function flash(message,error=false){
@@ -112,7 +112,7 @@ function showLogin(message){
 setInterval(()=>{if(S.user&&S.page==='chat'&&document.visibilityState==='visible'&&!S.busy)void load('chat')},12000);
 function showConsole(){
  $('auth-shell').hidden=true;$('console').hidden=false;
- $('whoami').textContent='Dayron · Dueño';
+ $('whoami').textContent='Dayron · Dueño';startWorkAlerts();
  S.page=pageFromHash();renderMenu();navigate(S.page,true);startAdminOrderAlerts();startSupportAlerts();if(S.availabilityTimer)clearInterval(S.availabilityTimer);void rsAdminPresence();S.availabilityTimer=setInterval(()=>{if(S.user)void rsAdminPresence()},30000);
 }
 function startSupportAlerts(){
@@ -127,15 +127,37 @@ function startSupportAlerts(){
   }catch{}
  },30000);
 }
+function adminWorkBadge(names){const n=names.split(',').reduce((s,k)=>s+(window.RSWorkAlerts?.badge(k)||0),0);return n?'<b class="work-badge" aria-label="'+n+' pendientes">'+(n>99?'99+':n)+'</b>':''}
 function renderMenu(){
- const group=groupFor(S.page);
- $('admin-menu').innerHTML=GROUPS.map(g=>'<button type="button" class="side-item '+(group[0]===g[0]?'active':'')+'" data-page="'+g[0]+'" '+(group[0]===g[0]?'aria-current="true"':'')+'>'+ico(g[2])+'<span>'+g[1]+'</span>'+(g[0]==='orders'&&(S.orderAlerts.pendingCount||S.supportUnread)?'<b class="rs-admin-badge">'+(S.orderAlerts.pendingCount+Number(S.supportUnread||0))+'</b>':'')+'</button>').join('');
- const tabs=$('rs-admin-subnav');if(tabs){tabs.hidden=group[3].length<2;tabs.innerHTML=group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return '<button class="rs-admin-tab '+(S.page===id?'active':'')+'" data-page="'+id+'" '+(S.page===id?'aria-current="page"':'')+' type="button">'+ico(m[2])+'<span>'+esc(m[1])+'</span>'+(id==='chat'&&S.supportUnread?'<b class="rs-admin-badge">'+S.supportUnread+'</b>':'')+'</button>'}).join('')}
+ const group=groupFor(S.page),categories={overview:'notes',orders:'orders,dls,support,tickets,messages',customers:'deposits',payments:'devices,methods'};
+ $('admin-menu').innerHTML=GROUPS.map(g=>'<button type="button" class="side-item '+(group[0]===g[0]?'active':'')+'" data-page="'+g[0]+'">'+ico(g[2])+'<span>'+g[1]+'</span>'+adminWorkBadge(categories[g[0]]||'')+'</button>').join('');
+ const cats={overview:'notes',orders:'orders,dls',chat:'support',tickets:'tickets',movements:'messages',resellers:'deposits'};
+ const tabs=$('rs-admin-subnav');if(tabs){tabs.hidden=group[3].length<2;tabs.innerHTML=group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return '<button class="rs-admin-tab '+(S.page===id?'active':'')+'" data-page="'+id+'" type="button">'+ico(m[2])+'<span>'+esc(m[1])+'</span>'+adminWorkBadge(cats[id]||'')+'</button>'}).join('')}
+}
+function startWorkAlerts(){
+ if(!S.user||!window.RSWorkAlerts)return;
+ window.RSWorkAlerts.start({userId:S.user.id,token:async()=>(await S.client.auth.getSession()).data.session?.access_token,onNotify:t=>flash(t),onChange:()=>renderMenu()});
+}
+window.addEventListener('rs-work-alerts-ready',()=>startWorkAlerts());
+async function drawStaffAccess(){
+ $('admin-view').innerHTML='<section class="surface section"><h2>Permisos de trabajador</h2><p>Elige una cuenta registrada y concede acceso a Refills Pay y ADM REFILLS SHOP.</p><form id="staffSearchForm"><label>Buscar por nombre o teléfono<input id="staffSearch" placeholder="Nombre o teléfono"></label><button class="btn primary">Buscar cuenta</button></form><div id="staffCandidates" class="list"></div></section><section class="surface section"><h2>Equipo autorizado</h2><div id="staffTeam" class="list"></div></section>';
+ $('staffSearchForm').onsubmit=e=>{e.preventDefault();void refreshStaffAccess()};
+ await refreshStaffAccess();
+}
+async function refreshStaffAccess(){
+ try{const term=$('staffSearch')?.value||'';
+ const [x,team]=await Promise.all([request('/admin/staff/candidates?search='+encodeURIComponent(term),{service:'staff'}),request('/admin/staff',{service:'staff'})]);if(S.page!=='staff')return;
+ const row=p=>'<article class="record"><div><strong>'+esc(p.name)+'</strong><p>'+esc(p.phone||'Sin teléfono')+'</p><span class="tag">'+(p.active?'Trabajador autorizado':'Sin acceso administrativo')+'</span></div><button class="btn '+(p.active?'secondary':'primary')+'" data-staff-access="'+esc(p.userId)+'" data-active="'+p.active+'">'+(p.active?'Retirar permiso':'Dar permiso de trabajador')+'</button></article>';
+ $('staffCandidates').innerHTML=x.people.map(row).join('')||'<p>No hay cuentas que coincidan. La persona debe registrarse primero.</p>';
+ $('staffTeam').innerHTML=team.staff.filter(p=>!p.isOwner&&p.active).map(row).join('')||'<p>Aún no hay trabajadores autorizados.</p>';
+ document.querySelectorAll('[data-staff-access]').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await request('/admin/staff/'+(btn.dataset.active==='true'?'revoke':'grant'),{service:'staff',method:'POST',body:{userId:btn.dataset.staffAccess}});flash('Permiso actualizado.');await refreshStaffAccess()}catch(e){guarded(e)}finally{btn.disabled=false}});
+ }catch(e){guarded(e)}
 }
 function navigate(page,first=false){document.body.classList.remove('rs-marketing-focus');
  if(!MENU.some(m=>m[0]===page))page='overview';
  if(S.page!==page){S.search='';S.offerSearch='';S.editingGameId=null}S.page=page;rsPaintAvailability();if(!first)history.replaceState(null,'','#'+page);
  renderMenu();
+ const category={overview:'notes',orders:'orders',movements:'messages',chat:'support',tickets:'tickets',resellers:'deposits'}[page];if(category)void window.RSWorkAlerts?.mark(category);
  const meta=MENU.find(m=>m[0]===page),group=groupFor(page);$('crumb-name').textContent=group[1]+(group[3].length>1?' / '+meta[1]:'');
  $('view-title').textContent=page==='overview'?'Tu tienda hoy':meta[1];
  $('view-description').textContent=meta[3];
@@ -155,6 +177,7 @@ async function withBusy(task){
 async function load(page=S.page){
  const loadId=(S.loadId||0)+1;S.loadId=loadId;const current=()=>S.page===page&&S.loadId===loadId;
  try{
+  if(page==='staff')return current()?drawStaffAccess():undefined;
   if(page==='countries')return current()?drawCountries():undefined;
   if(page==='chat'){const [threads,conversation,templates]=await Promise.all([request('/admin',{service:'support'}),S.chatSelected?request('/admin/thread?id='+encodeURIComponent(S.chatSelected),{service:'support'}).catch(()=>null):Promise.resolve(null),request('/admin/templates',{service:'support'}).catch(()=>({templates:[]}))]);S.cache.chat={threads:threads.threads||[],conversation,templates:templates.templates||[]};S.supportUnread=(threads.threads||[]).reduce((n,t)=>n+Number(t.unread||0),0);renderMenu();return current()?drawChat():undefined;}
   if(page==='marketing'){const [sales,reviews,traffic]=await Promise.all([request('/admin/stats',{service:'engagement'}),request('/public',{service:'reviews'}),request('/admin',{service:'traffic'}).catch(()=>null)]);S.cache.marketing={sales,reviews:reviews.reviews||[],traffic};return current()?drawMarketing():undefined;}
@@ -1008,7 +1031,8 @@ document.addEventListener('change',e=>{
  if(e.target.id==='co-selected-product')S.product=e.target.value;
 });
 document.querySelector('.heading-actions')?.addEventListener('click',event=>{if(event.target.closest('#refresh-view'))void load()});
-$('refresh-all').addEventListener('click',()=>load());
+$('refresh-all').addEventListener('click',()=>{void window.RSWorkAlerts?.poll();void load()});
+ $('enable-work-alerts')?.addEventListener('click',async()=>flash(await window.RSWorkAlerts?.enable()?'Notificaciones activadas. Acepta el permiso en Android.':'Autoriza los avisos para recibir notificaciones.'));
 $('sign-out').addEventListener('click',async()=>{await S.client.auth.signOut();for(const storage of [localStorage,sessionStorage]){storage.removeItem('refills_shop_supabase_session_v1');storage.removeItem('sb-kcgjlnymhmxylrjchcvl-auth-token');}location.replace('/REFILLSHOP/');});
 $('modal-root').addEventListener('click',e=>{if(e.target.id==='modal-root')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
