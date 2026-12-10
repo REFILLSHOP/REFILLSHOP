@@ -32,7 +32,10 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - name: Add official Refills Shop brand icon
-        run: mkdir -p android/app/src/main/res/drawable && cp assets/refills-icon.png android/app/src/main/res/drawable/refills_brand.png
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          rm -f android/app/src/main/res/drawable/refills_brand.xml
+          cp assets/refills-icon.png android/app/src/main/res/drawable/refills_brand.png
       - name: Configure Firebase when connected
         env:
           REFILLS_FIREBASE_CONFIG_B64: ${{ secrets.REFILLS_FIREBASE_CONFIG_B64 }}
@@ -41,6 +44,11 @@ jobs:
             umask 077
             printf '%s' "$REFILLS_FIREBASE_CONFIG_B64" | base64 --decode > android/app/google-services.json
           fi
+      - name: Keep the Android test signing identity between builds
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: refills-android-debug-signing-v1
       - name: Build installable APK
         run: gradle -p android :app:assembleDebug --no-daemon
       - name: Publish APK artifact
@@ -62,8 +70,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
-            echo "::notice::Production APK signing is not configured; only the test artifact was built."
-            exit 0
+            cp android/app/build/outputs/apk/debug/app-debug.apk Refills-Shop.apk
+          else
           fi
           umask 077
           KEYSTORE=$(mktemp)
@@ -72,11 +80,13 @@ jobs:
           gradle -p android :app:assembleRelease --no-daemon
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/refills-aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out Refills-Shop.apk /tmp/refills-aligned.apk
+          fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify Refills-Shop.apk
           VERSION=$(sed -n 's/.*versionCode \([0-9]*\).*/\1/p' android/app/build.gradle | head -n 1)
           TAG="android-v$VERSION"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::notice::This version already exists. Increase versionCode to publish an update."
+            gh release upload "$TAG" Refills-Shop.apk --clobber
+            gh release edit "$TAG" --latest
           else
-            gh release create "$TAG" Refills-Shop.apk --target "$GITHUB_SHA" --title "Refills Shop Android $VERSION" --notes "APK oficial de clientes firmada. Android solicita confirmación para instalar o actualizar."
+            gh release create "$TAG" Refills-Shop.apk --target "$GITHUB_SHA" --title "Refills Shop Android $VERSION" --latest --notes "Versión actual de Refills Shop. Descarga desde Instalar APK en la web. Android solicita confirmación para instalar o actualizar."
           fi
