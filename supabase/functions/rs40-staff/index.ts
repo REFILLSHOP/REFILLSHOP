@@ -173,15 +173,37 @@ Deno.serve(async req=>{
    if(workspace[1]==='customers'&&!hasCap(await member(user.id),'customers'))return reply({error:'El dueño no ha habilitado clientes para esta cuenta.'},403,cors);
    return reply(await db('/rest/v1/rpc/rs40_worker_workspace','POST',{p_user:user.id,p_section:workspace[1],p_offset:Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('offset'))||0))),p_search:(u.searchParams.get('search')||'').trim().slice(0,80),p_days:Math.max(1,Math.min(365,Math.trunc(Number(u.searchParams.get('days'))||30)))}),200,cors);
   }
-  const orderDetail=action.match(/^\/staff\/orders\/([0-9a-f-]{36})\/(detail|conversation)$/i);
+  if(action==='/staff/dls'&&req.method==='GET'){
+   if(!user||!hasCap(await member(user.id),'orders'))return reply({error:'Pedidos no habilitados para esta cuenta.'},403,cors);
+   const status=u.searchParams.get('status')||'active';if(!['active','all','pending','accepted','completed','rejected'].includes(status))return reply({error:'Estado inválido.'},400,cors);
+   return reply(await db('/rest/v1/rpc/rs40_worker_dls_page','POST',{p_user:user.id,p_query:(u.searchParams.get('search')||'').trim().slice(0,80),p_status:status,p_offset:Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('offset'))||0)))}),200,cors);
+  }
+  const dlsAction=action.match(/^\/staff\/dls\/([0-9a-f-]{36})$/i);
+  if(dlsAction&&req.method==='POST'){
+   if(!user)return reply({error:'Inicia sesión.'},401,cors);
+   const m=await member(user.id);if(!hasCap(m,'orders')||!hasCap(m,'fulfill'))return reply({error:'El dueño no ha habilitado entregas y pedidos para esta cuenta.'},403,cors);
+   const raw=await req.text();if(raw.length>1000)return reply({error:'Solicitud demasiado larga.'},413,cors);const b=JSON.parse(raw||'{}');
+   if(!['accepted','rejected','remind','completed'].includes(b.status)||typeof b.linkUpdatedAt!=='undefined'&&(typeof b.linkUpdatedAt!=='string'||b.linkUpdatedAt.length>40||b.linkUpdatedAt&&!Number.isFinite(Date.parse(b.linkUpdatedAt))))return reply({error:'Solicitud inválida.'},400,cors);
+   const r=await db<any>('/rest/v1/rpc/rs40_worker_dls_action','POST',{p_user:user.id,p_id:dlsAction[1],p_action:b.status,p_link_updated:b.linkUpdatedAt||'',p_confirm_match:b.confirmMatch===true,p_confirm_delivered:b.confirmDelivered===true});
+   const errors:Record<string,string>={forbidden:'Acceso retirado.',review_link:'Abre y revisa la oferta, el precio y la región del enlace.',link_changed:'El enlace cambió o venció. Actualiza la solicitud.',already_handled:'La solicitud ya fue atendida.',cannot_reject:'No puedes rechazar una solicitud pagada o finalizada.',payment_or_delivery_unconfirmed:'El pago debe estar confirmado y la compra manual realizada.',not_found:'Solicitud no encontrada.'};
+   return reply(r.ok?r:{error:errors[r.error]||'No se pudo actualizar la solicitud.'},r.ok?200:r.error==='forbidden'?403:409,cors);
+  }
+  const orderDetail=action.match(/^\/staff\/orders\/([0-9a-f-]{36})\/(detail|conversation|receipt)$/i);
   if(orderDetail&&(req.method==='GET'||req.method==='POST')){
    if(!user||!(await member(user.id))?.active||!await assignedOrder(user.id,orderDetail[1],user.app_metadata?.role==='refills_admin'))return reply({error:'No tienes acceso a este pedido.'},403,cors);
    if(orderDetail[2]==='conversation'&&!hasCap(await member(user.id),'support'))return reply({error:'El dueño no ha habilitado soporte para esta cuenta.'},403,cors);
+   if(orderDetail[2]==='receipt'){
+    if(req.method!=='GET')return reply({error:'Método no permitido.'},405,cors);
+    const order=(await db<any[]>('/rest/v1/rs5_orders?select=receipt_path&id=eq.'+orderDetail[1]+'&limit=1'))[0],path=String(order?.receipt_path||'');
+    if(!/^orders\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path))return reply({error:'Este pedido no tiene comprobante privado.'},404,cors);
+    const r=await fetch(SB+'/storage/v1/object/rs5-receipts/'+path,{headers:headers(),signal:AbortSignal.timeout(10000)});if(!r.ok)return reply({error:'No se pudo cargar el comprobante.'},404,cors);
+    return new Response(await r.arrayBuffer(),{headers:{...HEADERS,...cors,'content-type':path.endsWith('.png')?'image/png':path.endsWith('.webp')?'image/webp':'image/jpeg'}});
+   }
    if(orderDetail[2]==='detail'){
     if(req.method!=='GET')return reply({error:'Método no permitido.'},405,cors);
-    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,user_id,game_name,offer_name,offer_id,player_id,zone_id,source_phone,method,amount,currency,status,payment_status,payment_reference,payment_confirmed_at,centralone_order_id,provider_status,created_at,updated_at,expires_at&id=eq.'+orderDetail[1]+'&limit=1');
+    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,user_id,game_name,offer_name,offer_id,player_id,zone_id,source_phone,method,amount,currency,status,payment_status,payment_reference,payment_tx_hash,payment_confirmed_at,receipt_path,centralone_order_id,provider_status,created_at,updated_at,expires_at&id=eq.'+orderDetail[1]+'&limit=1');
     if(!rows.length)return reply({error:'Pedido no encontrado.'},404,cors);
-    const profiles=hasCap(await member(user.id),'customers')?await profileRows([rows[0].user_id]):[];const {user_id,offer_id,centralone_order_id,provider_status,...order}=rows[0];const offer=(await db<any[]>('/rest/v1/rs5_offers?select=delivery_kind,provider_name&id=eq.'+encodeURIComponent(offer_id)+'&limit=1'))[0];order.deliveryKind=offer?.delivery_kind||'topup';order.automaticDelivery=offer?.provider_name==='centralone'&&order.deliveryKind==='topup';order.providerConfirmed=!!centralone_order_id;order.deliverySubmitted=!!centralone_order_id||(await db<any[]>('/rest/v1/rs5_fulfillments?select=order_id&order_id=eq.'+order.id+'&limit=1')).length>0;
+    const profiles=hasCap(await member(user.id),'customers')?await profileRows([rows[0].user_id]):[];const {user_id,offer_id,receipt_path,centralone_order_id,provider_status,...order}=rows[0];const offer=(await db<any[]>('/rest/v1/rs5_offers?select=delivery_kind,provider_name&id=eq.'+encodeURIComponent(offer_id)+'&limit=1'))[0];order.receiptAvailable=/^orders\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(receipt_path||'');order.deliveryKind=offer?.delivery_kind||'topup';order.automaticDelivery=offer?.provider_name==='centralone'&&order.deliveryKind==='topup';order.providerConfirmed=!!centralone_order_id;order.deliverySubmitted=!!centralone_order_id||(await db<any[]>('/rest/v1/rs5_fulfillments?select=order_id&order_id=eq.'+order.id+'&limit=1')).length>0;
     return reply({order,customer:{name:profiles[0]?.full_name||'Cliente',phone:profiles[0]?.phone||''}},200,cors);
    }
    const threads=await db<any[]>('/rest/v1/rs32_support_threads?select=id,status&order_id=eq.'+orderDetail[1]+'&order=updated_at.desc&limit=1');

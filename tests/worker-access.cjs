@@ -18,10 +18,16 @@ test('pause only updates callers methods, not assigned orders',async()=>{const a
 test('revoked worker cannot pause or save methods',async()=>{const a=app('worker',false);assert.equal((await a.call('/staff/pause-payments',{})).status,403);assert.equal((await a.call('/staff/payment-methods',details)).status,403);assert.equal(a.writes.length,0)});
 
 test('workspace RPC uses authenticated account, ignoring query override',async()=>{const a=app();assert.equal((await a.get('/staff/summary?userId='+other)).status,200);assert.equal(a.writes[0].body.p_user,worker);assert.equal(a.writes[0].body.p_section,'summary')});
-test('unassigned order details and conversations are denied',async()=>{const a=app();for(const suffix of ['detail','conversation'])assert.equal((await a.get('/staff/orders/'+other+'/'+suffix)).status,403);assert.equal(a.writes.length,0)});
+test('unassigned order details and conversations are denied',async()=>{const a=app();for(const suffix of ['detail','conversation','receipt'])assert.equal((await a.get('/staff/orders/'+other+'/'+suffix)).status,403);assert.equal(a.writes.length,0)});
 test('unassigned conversation cannot receive a worker reply',async()=>{const a=app();assert.equal((await a.call('/staff/orders/'+other+'/conversation',{body:'No enviar'})).status,403);assert.equal(a.writes.length,0)});
 test('revoked worker cannot read customer data or summary',async()=>{const a=app('worker',false);for(const path of ['/staff/customers','/staff/summary','/staff/activity'])assert.equal((await a.get(path)).status,403);assert.equal(a.writes.length,0)});
 
 test('order operations permission exposes the curated global list only',async()=>{const a=app('worker',true,{orders:true});const r=await a.get('/staff/orders');assert.equal(r.status,200);assert.equal(a.writes[0].body.p_user,worker);assert.equal(a.writes[0].path,'/rest/v1/rpc/rs40_worker_order_page')});
 test('customer, support, tickets and audit controls honor capabilities',async()=>{const a=app();for(const path of ['/staff/customers','/staff/support','/staff/tickets','/admin/staff/audit'])assert.equal((await a.get(path)).status,403)});
 test('workers cannot grant themselves capabilities',async()=>{const a=app();const r=await a.call('/admin/staff/permissions',{userId:worker,permissions:{orders:true,support:true,customers:true,fulfill:true,tickets:true}});assert.equal(r.status,403);assert.equal(a.writes.length,0)});
+
+ test('DLS list and actions require owner delegated capabilities',async()=>{const a=app();assert.equal((await a.get('/staff/dls')).status,403);assert.equal((await a.call('/staff/dls/'+other,{status:'accepted',confirmMatch:true})).status,403);assert.equal(a.writes.length,0)});
+ test('revoked workers cannot list DLS requests or act on them',async()=>{const a=app('worker',false,{orders:true,fulfill:true});assert.equal((await a.get('/staff/dls')).status,403);assert.equal((await a.call('/staff/dls/'+other,{status:'completed',confirmDelivered:true})).status,403);assert.equal(a.writes.length,0)});
+ test('DLS page RPC always uses the authenticated worker identity',async()=>{const a=app('worker',true,{orders:true});assert.equal((await a.get('/staff/dls?userId='+other)).status,200);assert.equal(a.writes[0].body.p_user,worker);assert.equal(a.writes[0].path,'/rest/v1/rpc/rs40_worker_dls_page')});
+ test('DLS worker may not use owner price or permission actions',async()=>{const a=app('worker',true,{orders:true,fulfill:true});assert.equal((await a.call('/staff/dls/'+other,{status:'prices'})).status,400);assert.equal(a.writes.length,0)});
+ 
