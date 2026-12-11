@@ -1,5 +1,6 @@
 (() => {
 'use strict';
+const WORKER_MODE=document.body.dataset.adminMode==='worker';
 const SB='https://kcgjlnymhmxylrjchcvl.supabase.co';
 const KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc';
 const $=id=>document.getElementById(id);
@@ -40,6 +41,7 @@ function phoneAlias(value){
  return (digits.startsWith('53')&&digits.length===10?'cu':'tel')+digits+'@refillshop.pages.dev';
 }
 async function request(path,options={}){
+ if(WORKER_MODE)return window.RefillsWorker.request(path,options);
  const service=options.service==='staff'?'rs40-staff':options.service==='reseller'?'rs12-reseller':options.service==='engagement'?'rs15-engagement':options.service==='reviews'?'rs23-reviews':options.service==='support'?'rs32-support':options.service==='traffic'?'rs29-traffic':'rs10-api';
  const session=(await S.client.auth.getSession()).data.session;
  if(!session?.access_token)throw Error('Tu sesión terminó. Inicia sesión otra vez.');
@@ -96,6 +98,7 @@ function createAdminClient(){
  }};
 }
 async function verifyAdmin(){
+ if(WORKER_MODE)return window.RefillsWorker.verify();
  const user=(await S.client.auth.getUser()).data.user;
  if(!user)throw Error('Necesitas iniciar sesión.');
  await request('/admin/session');
@@ -111,6 +114,7 @@ function showLogin(message){
 }
 setInterval(()=>{if(S.user&&S.page==='chat'&&document.visibilityState==='visible'&&!S.busy)void load('chat')},12000);
 function showConsole(){
+ if(WORKER_MODE)return window.RefillsWorker.showConsole();
  $('auth-shell').hidden=true;$('console').hidden=false;
  $('whoami').textContent='Dayron · Dueño';startWorkAlerts();
  S.page=pageFromHash();renderMenu();navigate(S.page,true);startAdminOrderAlerts();startSupportAlerts();if(S.availabilityTimer)clearInterval(S.availabilityTimer);void rsAdminPresence();S.availabilityTimer=setInterval(()=>{if(S.user)void rsAdminPresence()},30000);
@@ -136,7 +140,7 @@ function renderMenu(){
 }
 function startWorkAlerts(){
  if(!S.user||!window.RSWorkAlerts)return;
- window.RSWorkAlerts.start({userId:S.user.id,token:async()=>(await S.client.auth.getSession()).data.session?.access_token,onNotify:t=>flash(t),onChange:()=>renderMenu()});
+ window.RSWorkAlerts.start({userId:S.user.id,...(WORKER_MODE?{scope:'worker'}:{}),token:async()=>(await S.client.auth.getSession()).data.session?.access_token,onNotify:t=>flash(t),onChange:()=>renderMenu()});
 }
 window.addEventListener('rs-work-alerts-ready',()=>startWorkAlerts());
 async function drawStaffAccess(){
@@ -195,6 +199,7 @@ async function withBusy(task){
  finally{S.busy=false}
 }
 async function load(page=S.page){
+ if(WORKER_MODE)return window.RefillsWorker.load(page);
  const loadId=(S.loadId||0)+1;S.loadId=loadId;const current=()=>S.page===page&&S.loadId===loadId;
  try{
   if(page==='staff')return current()?drawStaffAccess():undefined;
@@ -417,7 +422,7 @@ async function pollProviderBalance(){
  finally{S.providerBusy=false;const box=$('rs-provider-balance-box');if(box&&!box.contains(document.activeElement))box.innerHTML=providerBalancePanel(S.page==='overview');}
 }
 function rsAvailabilityPanel(){const a=S.cache.commerce?.availability,known=typeof a?.paused==='boolean';return '<section class="surface section" style="border:1px solid #4178aa;padding:16px;margin-bottom:12px"><div class="panel-head"><div><h2>Horario y pagos</h2><small>Atención manual: 10:00 a 22:00 · horario del negocio</small></div>'+tag(!known?'Consultando':a.open?'Pagos activos':a.paused?'Pagos pausados':'Cerrada',a?.open?'good':'warn')+'</div><p>'+esc(!known?'Consulta el estado antes de cambiar los pagos.':a.paused?'Ningún cliente puede iniciar un pago nuevo.':!a.baseEnabled?'Ventas generales desactivadas en Finanzas.':'Se reciben pedidos las 24 horas.')+'</p><button type="button" class="btn '+(!known||a.paused?'primary':'danger')+' full" data-action="'+(!known?'refresh-store-pause':'toggle-store-pause')+'">'+(!known?'Consultar estado de pagos':a.paused?'Activar todos los pagos':'Desactivar todos los pagos')+'</button></section>'}
-function rsPaintAvailability(){const box=$('rs-store-availability');if(box){box.hidden=S.page!=='overview';box.innerHTML=rsAvailabilityPanel()}}
+function rsPaintAvailability(){if(WORKER_MODE){$('rs-store-availability').hidden=true;return}const box=$('rs-store-availability');if(box){box.hidden=S.page!=='overview';box.innerHTML=rsAvailabilityPanel()}}
 let lastAdminInteraction=Date.now();
 for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,()=>{lastAdminInteraction=Date.now()},{passive:true});
 async function rsAdminPresence(paused){if(typeof paused!=='boolean'&&(document.visibilityState!=='visible'||Date.now()-lastAdminInteraction>60000))return null;try{const result=await request('/admin/store-availability',{method:'POST',body:typeof paused==='boolean'?{paused}:{}});S.cache.commerce={...S.cache.commerce,availability:result};rsPaintAvailability();return result}catch(e){if(typeof paused==='boolean')throw e;return null}}
@@ -824,7 +829,7 @@ async function openOfferEdit(id){
 function modalConfirm(text){return RSDialog.confirm(text)}
 async function runAction(action,el){
  if(action==='chat-template'){const template=(S.cache.chat?.templates||[]).find(t=>t.id===el.dataset.template),box=$('chat-admin-reply');if(box&&template){box.value=template.body;box.focus()}return}
- if(action==='chat-filter'){S.chatFilter=el.dataset.filter;drawChat();return}
+ if(action==='chat-filter'){S.chatFilter=el.dataset.filter;drawChat();if(WORKER_MODE)window.RefillsWorker.sanitize();return}
  if(action==='chat-open-order'){S.search=el.dataset.code||'';S.ordersHistory=true;navigate('orders');return}
  if(action==='chat-link-order')return withBusy(async()=>{await request('/admin/link-order',{service:'support',method:'POST',body:{id:S.chatSelected,orderId:el.dataset.id}});await load('chat');flash('Pedido vinculado a la conversación.')});
  if(action==='chat-edit-templates'){const rows=S.cache.chat?.templates||[];openModal('Respuestas rápidas','<p>Estas frases solo preparan el texto; tú decides cuándo enviarlo.</p>'+rows.map(t=>'<button type="button" class="btn secondary full spacer" data-action="chat-edit-template" data-id="'+esc(t.id)+'">'+esc(t.title)+'</button>').join('')+'<button type="button" class="btn primary full spacer" data-action="chat-edit-template">Nueva respuesta</button>');return}
@@ -1070,7 +1075,7 @@ async function start(){
  }catch(err){showLogin(err.message)}
 }
 $('retry-auth').addEventListener('click',()=>void start());
-start();
+if(WORKER_MODE)window.RefillsAdminUI={S,MENU,GROUPS,esc,money,date,ico,metric,empty,tag,status,request,createAdminClient,checkedAdminUser,navigate,pageFromHash,renderMenu,flash,guarded,drawOrders,drawChat,drawTickets,drawCustomers,drawOverview,publicStorefront,start};else start();
 })();
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape')document.body.classList.remove('rs-marketing-focus')});

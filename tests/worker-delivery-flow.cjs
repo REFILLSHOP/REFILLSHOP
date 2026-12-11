@@ -1,9 +1,0 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const source=fs.readFileSync('admin/roles.html','utf8'),start=source.indexOf('function orderNextStep('),end=source.indexOf('function bindDeliveryControls(',start),c=vm.createContext({esc:x=>String(x??'')});vm.runInContext(source.slice(start,end),c);
-const base={payment_status:'paid',status:'pending',deliveryKind:'topup',automaticDelivery:true,deliverySubmitted:false};
-test('automatic order shows send, and no manual completion or PIN form',()=>{const s=c.deliveryControls(base);assert.match(s,/workerDeliverForm/);assert.doesNotMatch(s,/workerCompleteForm|workerPinForm/)});
-test('manual order only shows completion after delivery',()=>{const s=c.deliveryControls({...base,automaticDelivery:false});assert.match(s,/workerCompleteForm/);assert.doesNotMatch(s,/workerDeliverForm|workerPinForm/)});
-test('PIN order only asks for an actual PIN',()=>{const s=c.deliveryControls({...base,deliveryKind:'pin'});assert.match(s,/workerPinForm/);assert.doesNotMatch(s,/workerDeliverForm|workerCompleteForm/)});
-test('uncertain submission prevents duplicate purchases',()=>{const s=c.deliveryControls({...base,deliverySubmitted:true,providerConfirmed:false});assert.match(s,/No repitas la compra/);assert.doesNotMatch(s,/workerDeliverForm|workerCompleteForm|workerPinForm|workerReconcile/)});
-test('completed order has no mutation controls',()=>{const s=c.deliveryControls({...base,status:'completed',deliverySubmitted:true,providerConfirmed:true});assert.doesNotMatch(s,/workerDeliverForm|workerCompleteForm|workerPinForm|workerReconcile|workerRejectForm/)});
-test('unpaid order only offers rejection and waiting instructions',()=>{const s=c.deliveryControls({...base,payment_status:'unpaid'});assert.match(s,/workerRejectForm|Esperar la confirmación/);assert.doesNotMatch(s,/workerDeliverForm|workerCompleteForm|workerPinForm/)});

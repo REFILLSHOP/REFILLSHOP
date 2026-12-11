@@ -173,6 +173,21 @@ Deno.serve(async req=>{
    if(workspace[1]==='customers'&&!hasCap(await member(user.id),'customers'))return reply({error:'El dueño no ha habilitado clientes para esta cuenta.'},403,cors);
    return reply(await db('/rest/v1/rpc/rs40_worker_workspace','POST',{p_user:user.id,p_section:workspace[1],p_offset:Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('offset'))||0))),p_search:(u.searchParams.get('search')||'').trim().slice(0,80),p_days:Math.max(1,Math.min(365,Math.trunc(Number(u.searchParams.get('days'))||30)))}),200,cors);
   }
+  if(action==='/staff/console/orders'&&req.method==='GET'){
+   if(!user||!hasCap(await member(user.id),'orders'))return reply({error:'El dueño no ha habilitado la bandeja de pedidos para esta cuenta.'},403,cors);
+   const q=u.searchParams,from=q.get('from')||null,to=q.get('to')||null;
+   if([from,to].some(x=>x&&!/^\d{4}-\d{2}-\d{2}$/.test(x)))return reply({error:'Fecha inválida.'},400,cors);
+   const offset=Math.max(0,Math.min(100000,Math.trunc(Number(q.get('offset'))||0))),limit=Math.max(1,Math.min(50,Math.trunc(Number(q.get('limit'))||20)));
+   const history=await db<any>('/rest/v1/rpc/rs_admin_order_history','POST',{p_query:(q.get('q')||'').slice(0,80),p_status:(q.get('status')||'all').slice(0,30),p_game:(q.get('game')||'').slice(0,150),p_method:(q.get('method')||'').slice(0,30),p_from:from,p_to:to,p_offset:offset,p_limit:limit});
+   const ids=(history.rows||[]).filter((x:any)=>x.kind==='order').map((x:any)=>x.id).filter((x:any)=>/^[a-f0-9-]{36}$/i.test(x)),dlsIds=(history.rows||[]).filter((x:any)=>x.kind==='dls').map((x:any)=>x.id).filter((x:any)=>/^[a-f0-9-]{36}$/i.test(x));
+   const m=await member(user.id),canCustomers=hasCap(m,'customers'),canFulfill=hasCap(m,'fulfill');
+   const orders=ids.length?await db<any[]>('/rest/v1/rs5_orders?select=id,code,user_id,game_name,offer_name,offer_id,player_id,zone_id,method,source_phone,payment_reference,payment_tx_hash,amount,currency,status,payment_status,payment_confirmed_at,created_at,receipt_path,centralone_order_id&id=in.('+ids.join(',')+')'):[];
+   const dls=dlsIds.length?await db<any[]>('/rest/v1/rs22_dls_requests?select=id,user_id,offer_name,method,amount,currency,status,contact_phone,created_at,google_link,google_link_updated_at,payment_status,payment_confirmed_at,source_phone,payment_reference&id=in.('+dlsIds.join(',')+')'):[];
+   const people=canCustomers?await profileRows([...new Set([...orders,...dls].map(x=>x.user_id))]):[],names=new Map(people.map(x=>[x.user_id,x]));
+   const offerIds=[...new Set(orders.map(x=>x.offer_id))],offers=offerIds.length?await db<any[]>('/rest/v1/rs5_offers?select=id,delivery_kind,provider_name&id=in.('+offerIds.join(',')+')'):[],byOffer=new Map(offers.map(x=>[x.id,x]));
+   const attempts=ids.length?await db<any[]>('/rest/v1/rs5_fulfillments?select=order_id&order_id=in.('+ids.join(',')+')'):[],attempted=new Set(attempts.map(x=>x.order_id));
+   return reply({history,dlsRequests:dls.map(({user_id,google_link,contact_phone,...x})=>({...x,google_link:canFulfill?google_link:null,contact_phone:canCustomers?contact_phone:'',customerName:names.get(user_id)?.full_name||'Cliente',customerPhone:names.get(user_id)?.phone||''})),orders:orders.map(o=>{const f=byOffer.get(o.offer_id);return {id:o.id,code:o.code,game:o.game_name,offer:o.offer_name,kind:f?.delivery_kind==='pin'?'pin':'topup',automaticDelivery:f?.provider_name==='centralone'&&f?.delivery_kind!=='pin',deliverySubmitted:!!o.centralone_order_id||attempted.has(o.id),providerConfirmed:!!o.centralone_order_id,customerName:names.get(o.user_id)?.full_name||'Cliente',customerPhone:names.get(o.user_id)?.phone||'',playerId:o.player_id,zoneId:o.zone_id,method:o.method,sourcePhone:o.source_phone,paymentReference:o.payment_reference,paymentTxHash:o.payment_tx_hash,amount:o.amount,currency:o.currency,status:o.status,paymentStatus:o.payment_status,paymentConfirmedAt:o.payment_confirmed_at,created:o.created_at,receiptAvailable:/^orders\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(o.receipt_path||'')};})},200,cors);
+  }
   if(action==='/staff/dls'&&req.method==='GET'){
    if(!user||!hasCap(await member(user.id),'orders'))return reply({error:'Pedidos no habilitados para esta cuenta.'},403,cors);
    const status=u.searchParams.get('status')||'active';if(!['active','all','pending','accepted','completed','rejected'].includes(status))return reply({error:'Estado inválido.'},400,cors);
@@ -295,7 +310,8 @@ Deno.serve(async req=>{
    if(!user||!hasCap(await member(user.id),'support'))return reply({error:'Soporte no habilitado para esta cuenta.'},403,cors);
    const offset=Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('offset'))||0))),status=u.searchParams.get('status');
    const rows=await db<any[]>('/rest/v1/rs32_support_threads?select=id,user_id,order_id,status,updated_at'+(status==='open'||status==='closed'?'&status=eq.'+status:'')+'&order=updated_at.desc,id.desc&limit=26&offset='+offset),people=await profileRows([...new Set(rows.map(x=>x.user_id))]),names=new Map(people.map(x=>[x.user_id,x.full_name]));
-   return reply({threads:rows.slice(0,25).map(({user_id,...x})=>({...x,name:names.get(user_id)||'Cliente'})),nextOffset:rows.length>25?offset+25:null},200,cors);
+   const threadIds=rows.slice(0,25).map(x=>x.id),unread=threadIds.length?await db<any[]>('/rest/v1/rs32_support_messages?select=thread_id&sender=eq.customer&read_at=is.null&thread_id=in.('+threadIds.join(',')+')&limit=5000'):[];const counts=new Map<string,number>();for(const x of unread)counts.set(x.thread_id,(counts.get(x.thread_id)||0)+1);
+   return reply({threads:rows.slice(0,25).map(({user_id,...x})=>({...x,unread:counts.get(x.id)||0,name:names.get(user_id)||'Cliente'})),nextOffset:rows.length>25?offset+25:null},200,cors);
   }
   const support=action.match(/^\/staff\/support\/([0-9a-f-]{36})$/i);
   if(support&&(req.method==='GET'||req.method==='POST')){
@@ -303,9 +319,10 @@ Deno.serve(async req=>{
    const rows=await db<any[]>('/rest/v1/rs32_support_threads?select=id,status,order_id&id=eq.'+support[1]+'&limit=1');if(!rows.length)return reply({error:'Conversación no encontrada.'},404,cors);
    if(req.method==='POST'){const b=await req.json().catch(()=>null),result=await db<any>('/rest/v1/rpc/rs40_staff_support_action','POST',{p_user:user.id,p_thread:support[1],p_body:String(b?.body||''),p_close:b?.close===true});if(!result?.ok)return reply({error:result?.error==='rate_limited'?'Espera unos segundos antes de responder.':'No se pudo completar la conversación.'},409,cors);return reply({ok:true},200,cors)}
    await db('/rest/v1/rs32_support_messages?thread_id=eq.'+support[1]+'&sender=eq.customer&read_at=is.null','PATCH',{read_at:new Date().toISOString()},'return=minimal');
-   const messages=await db<any[]>('/rest/v1/rs32_support_messages?select=id,sender,body,created_at,media_type,media_path&thread_id=eq.'+support[1]+'&order=created_at.desc,id.desc&limit=50');
+   const messages=await db<any[]>('/rest/v1/rs32_support_messages?select=id,sender,body,created_at,read_at,media_type,media_path&thread_id=eq.'+support[1]+'&order=created_at.desc,id.desc&limit=50');
    const prepared=await Promise.all(messages.reverse().map(async x=>{let mediaUrl='';if(x.media_path){const r=await fetch(SB+'/storage/v1/object/sign/rs33-support/'+x.media_path,{method:'POST',headers:headers(),body:JSON.stringify({expiresIn:600})});if(r.ok){const d=await r.json();if(d.signedURL)mediaUrl=SB+'/storage/v1'+d.signedURL}}const {media_path,...msg}=x;return {...msg,mediaUrl}}));
-   return reply({thread:rows[0],messages:prepared},200,cors);
+   const linked=rows[0].order_id&&hasCap(await member(user.id),'orders')?(await db<any[]>('/rest/v1/rs5_orders?select=id,code,game_name,status&id=eq.'+rows[0].order_id+'&limit=1'))[0]:null;
+   return reply({thread:rows[0],messages:prepared,order:linked||null},200,cors);
   }
   if(action==='/staff/tickets'&&req.method==='GET'){
    if(!user||!hasCap(await member(user.id),'tickets'))return reply({error:'Tickets no habilitados para esta cuenta.'},403,cors);
