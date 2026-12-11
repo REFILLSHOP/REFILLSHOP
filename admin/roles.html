@@ -203,7 +203,7 @@ function activateOwnerTheme(){
  if(ownerThemeActive)return;ownerThemeActive=true;
  document.body.classList.add('worker-console');
  document.querySelectorAll('head>style').forEach(style=>style.disabled=true);
- for(const path of ['refills-control.css?v=20261203-admin-v24','refills-commercial.css?v=20261123-v1','refills-workspace-v1.css?v=6','refills-console-v2.css?v=20261210-shop-texture','refills-owner-theme.css?v=1','refills-worker-console.css?v=1']){
+ for(const path of ['refills-control.css?v=20261203-admin-v24','refills-commercial.css?v=20261123-v1','refills-workspace-v1.css?v=6','refills-console-v2.css?v=20261210-shop-texture','refills-owner-theme.css?v=2','refills-worker-console.css?v=1']){
   const link=document.createElement('link');link.rel='stylesheet';link.href='/REFILLSHOP/admin/'+path;document.head.appendChild(link);
  }
  app.className='console general-app';
@@ -222,11 +222,11 @@ function workerConsoleShell(html,section=workerTab){
  if(!start)throw Error('No se encontró el contenido del panel.');
  const summary=template.content.querySelector('[data-worker-pane="summary"]');if(summary){summary.classList.remove('card');summary.innerHTML='<div id="workSummary"></div>';}
  const content=[];for(let node=start;node;node=node.nextElementSibling)content.push(node.outerHTML);
- const area=WORK_AREAS.find(g=>g[3].includes(section))||WORK_AREAS[0],meta=WORK_VIEWS[section]||[section==='history'?'Historial':'Pedido',section==='history'?'Transferencias y SMS':'Detalle y atención',section==='history'?'Consulta de transferencias registradas':'Seguimiento y atención del pedido'];
+ const area=WORK_AREAS.find(g=>g[3].includes(section==='order'?'orders':section==='history'?'messages':section))||WORK_AREAS[0],meta=WORK_VIEWS[section]||[section==='history'?'Historial':'Pedido',section==='history'?'Transferencias y SMS':'Detalle y atención',section==='history'?'Consulta de transferencias registradas':'Seguimiento y atención del pedido'];
  const viewRefresh=section==='order'?'refreshOrderDetail':section==='history'?'refreshHistoryConsole':'refreshWork';
  const nav=WORK_AREAS.map(([id,label,icon,pages])=>'<button type="button" class="side-item '+(area[0]===id?'active':'')+'" data-worker-tab="'+id+'" data-worker-group="'+id+'">'+workerIcon(icon)+'<span>'+label+'</span><b class="work-badge" data-work-badge="'+({summary:'notes',orders:'orders',messages:'messages,support,tickets',methods:'methods'})[id]+'" hidden></b></button>').join('');
  const subtabs=area[3].map(id=>'<button type="button" class="rs-admin-tab '+(id===section?'active':'')+'" data-worker-tab="'+id+'">'+workerIcon(id==='devices'?'phone':id==='activity'?'clock':id==='methods'?'card':'grid')+'<span>'+esc(WORK_VIEWS[id][0])+'</span>'+(id==='support'||id==='tickets'?'<b class="work-badge" data-work-badge="'+id+'" hidden></b>':'')+'</button>').join('');
- return '<header class="general-header"><a class="btn secondary small" href="/REFILLSHOP/admin/roles.html">← Paneles</a><div><strong>ADM REFILLS SHOP</strong><small>REFILLS SHOP · EQUIPO</small></div><button id="enableWorkAlerts" class="btn secondary small" aria-label="Activar notificaciones">Avisos</button><button id="refreshConsole" class="icon-button" aria-label="Actualizar">'+workerIcon('refresh')+'</button></header><section class="general-navigation"><nav id="admin-menu" aria-label="Áreas de gestión">'+nav+'</nav></section><main class="main-content"><div class="view-heading"><div><small id="crumb-name">'+esc(area[1])+'</small><div id="view-eyebrow" class="eyebrow">'+esc(meta[0].toUpperCase())+'</div><h1 id="view-title">'+esc(meta[1])+'</h1><p id="view-description">'+esc(meta[2])+'</p></div><div class="heading-actions"><button id="'+viewRefresh+'" class="btn secondary small">Actualizar '+workerIcon('refresh')+'</button></div></div><nav id="rs-admin-subnav" '+(area[3].length<2?'hidden':'')+'>'+subtabs+'</nav><div class="work-toolbar"><span id="lastSync">Cargando…</span><label class="confirm-data"><input id="autoRefresh" type="checkbox" '+(autoRefresh?'checked':'')+'>Actualización automática</label></div><div id="admin-view" aria-live="polite">'+content.join('')+'</div><footer class="general-footer"><span>'+esc(me.name||'Trabajador')+' · '+(owner?'Dueño':'Trabajador')+'</span><a class="btn secondary small" href="/REFILLSHOP/#perfil">Mi perfil</a></footer></main>';
+ return '<header class="general-header"><a class="btn secondary small" href="/REFILLSHOP/admin/roles.html">← Paneles</a><div><strong>ADM REFILLS SHOP</strong><small>REFILLS SHOP · EQUIPO</small></div><button id="enableWorkAlerts" class="btn secondary small" aria-label="Activar notificaciones">Avisos</button><button id="refreshConsole" class="icon-button" aria-label="Actualizar">'+workerIcon('refresh')+'</button></header><section class="general-navigation"><nav id="admin-menu" aria-label="Áreas de gestión">'+nav+'</nav></section><main class="main-content"><div class="view-heading"><div><small id="crumb-name">'+esc(area[1])+'</small><div id="view-eyebrow" class="eyebrow">'+esc(meta[0].toUpperCase())+'</div><h1 id="view-title">'+esc(meta[1])+'</h1><p id="view-description">'+esc(meta[2])+'</p></div><div class="heading-actions"><button id="'+viewRefresh+'" class="btn secondary small">Actualizar '+workerIcon('refresh')+'</button></div></div><nav id="rs-admin-subnav" '+(area[3].length<2?'hidden':'')+'>'+subtabs+'</nav><div class="work-toolbar"><span id="lastSync">Cargando…</span><label class="confirm-data" '+(section==='history'?'hidden':'')+'><input id="autoRefresh" type="checkbox" '+(autoRefresh?'checked':'')+'>Actualización automática</label></div><div id="admin-view" aria-live="polite">'+content.join('')+'</div><footer class="general-footer"><span>'+esc(me.name||'Trabajador')+' · '+(owner?'Dueño':'Trabajador')+'</span><a class="btn secondary small" href="/REFILLSHOP/#perfil">Mi perfil</a></footer></main>';
 }
 function bindConsoleExtras(refresh){
  $('#refreshConsole').onclick=refresh;
@@ -302,7 +302,7 @@ async function loadHistory(reset){
  try{if(reset)historyQuery={search:$('#historySearch').value.trim(),method:$('#historyMethod').value};const p=new URLSearchParams({limit:'25',...historyQuery});if(!reset&&cursor)p.set('cursor',cursor);
  const x=await api('/staff/transfers?'+p);if(view!=='history')return;
  historyRows=reset?x.events:[...historyRows,...x.events];cursor=x.nextCursor;
- $('#historyEvents').innerHTML=historyRows.map(smsCard).join('')||'<p>No hay mensajes que coincidan con la búsqueda.</p>';$('#historyCount').textContent=historyRows.length+' mensajes cargados';b.classList.toggle('hidden',!cursor);copies();
+ $('#historyEvents').innerHTML=historyRows.map(smsCard).join('')||'<p>No hay mensajes que coincidan con la búsqueda.</p>';$('#historyCount').textContent=historyRows.length+' mensajes cargados';b.classList.toggle('hidden',!cursor);copies();if($('#lastSync'))$('#lastSync').textContent='Actualizado: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
  }catch(e){msg(e.message,true)}finally{if(view==='history'){b.disabled=false;f.querySelector('button').disabled=false}}
 }
 async function loadOrders(offset=0){
@@ -345,12 +345,16 @@ async function orderDetailPanel(id){
  const detailHtml='<a class="btn full backHome" href="'+screenUrl('orders')+'">← Volver a pedidos</a><small>GESTIÓN DEL PEDIDO</small><h1>Detalle y atención</h1><button id="refreshOrderDetail" class="btn full">Actualizar pedido</button><div id="orderDetail" class="card">Consultando pedido…</div><div id="notes"></div><section class="card"><h2>Atender al cliente</h2><p>La conversación pertenece únicamente a este pedido.</p><button id="openOrderChat" class="full">Abrir conversación del pedido</button><div id="orderChat"></div></section><div id="msg" class="notice hidden" role="status"></div>';
  app.innerHTML=workerConsoleShell(detailHtml,'order');bindConsoleExtras(()=>void orderDetailPanel(id));
  $('#refreshOrderDetail').onclick=()=>void orderDetailPanel(id);
- try{const x=await api('/staff/orders/'+id+'/detail');if(view!=='order-detail')return;const o=x.order;orders=[o];
+ $('#openOrderChat').onclick=()=>void loadOrderConversation(id);await loadOrderDetail(id);
+}
+async function loadOrderDetail(id){
+ if(busy)return;busy=true;const target=$('#orderDetail');
+ try{const x=await api('/staff/orders/'+id+'/detail');if(view!=='order-detail'||!target?.isConnected)return;const o=x.order;orders=[o];
  const pair=(name,value)=>'<div><dt>'+name+'</dt><dd>'+esc(value||'Pendiente')+'</dd></div>';
  $('#orderDetail').innerHTML='<div class="panel-head"><small>'+esc(o.code)+'</small><a class="btn secondary small" href="'+screenUrl('orders')+'">← Pedidos</a></div><h2>'+esc(o.game_name)+' · '+esc(o.offer_name)+'</h2><div class="row"><span class="pill">'+esc(statusName(o.status))+'</span><span class="pill '+(o.payment_status==='paid'?'online':'offline')+'">'+(o.payment_status==='paid'?'Pago confirmado':'Pago sin confirmar')+'</span></div><dl class="detail-data">'+pair('Cliente',x.customer.name)+pair('Contacto',x.customer.phone)+pair('ID de jugador',o.player_id)+pair('Zona',o.zone_id)+pair('Importe',o.amount+' '+o.currency)+pair('Método',methodName(o.method))+pair('Línea emisora',o.source_phone)+pair('Referencia de pago',o.payment_reference)+'</dl><h3>Seguimiento</h3><ol class="work-checklist"><li>Pedido creado: '+fmt(o.created_at)+'</li><li>Pago confirmado: '+(o.payment_confirmed_at?fmt(o.payment_confirmed_at):'Pendiente de confirmación')+'</li><li>Última actualización: '+fmt(o.updated_at)+'</li></ol><div class="action-grid"><button id="detailCopy">Copiar actualización para el cliente</button><button id="detailNotes">Notas e incidencias</button></div>';
  $('#orderDetail').insertAdjacentHTML('beforeend',owner||me.permissions?.fulfill===true?deliveryControls(o):'<section class="work-notes"><h3>Siguiente paso</h3><div class="notice">'+esc(orderNextStep(o))+'</div><p>Tu cuenta no tiene permiso para tramitar entregas. Añade una nota para el dueño si necesitas ayuda.</p></section>');if(owner||me.permissions?.fulfill===true)bindDeliveryControls(o);
- $('#detailCopy').dataset.copy=customerUpdate(o);copies();$('#detailNotes').onclick=()=>openNotes(id);$('#openOrderChat').onclick=()=>void loadOrderConversation(id);
- }catch(e){$('#orderDetail').textContent=e.message}
+ $('#detailCopy').dataset.copy=customerUpdate(o);copies();$('#detailNotes').onclick=()=>openNotes(id);if($('#lastSync'))$('#lastSync').textContent='Actualizado: '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+ }catch(e){if(target?.isConnected){msg(e.message,true);if($('#lastSync'))$('#lastSync').textContent='No se pudo actualizar';}}finally{busy=false}
 }
 async function loadOrderConversation(id){
  const box=$('#orderChat'),button=$('#openOrderChat');if(!box)return;button.disabled=true;
@@ -415,7 +419,7 @@ async function openNotes(id){
  $('#notes').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){msg(e.message,true)}
 }
-setInterval(()=>{if(document.visibilityState==='visible'&&autoRefresh&&view==='worker'&&!document.activeElement?.closest('form'))void refreshWork()},20000);
+setInterval(()=>{if(document.visibilityState!=='visible'||!autoRefresh||document.activeElement?.closest('form'))return;if(view==='worker')void refreshWork();else if(view==='order-detail'&&!document.querySelector('#orderDetail button:disabled')&&![...document.querySelectorAll('#orderDetail textarea,#orderDetail input')].some(e=>e.type==='checkbox'?e.checked:!!e.value))void loadOrderDetail(new URLSearchParams(location.search).get('order'));},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='worker')void refreshWork()});
 boot().catch(e=>{app.innerHTML='<section class="card"><h1>No se pudo abrir</h1><p>'+esc(e.message)+'</p><button onclick="location.reload()">Reintentar</button></section>'})
 })();
