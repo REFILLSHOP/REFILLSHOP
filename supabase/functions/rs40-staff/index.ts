@@ -165,6 +165,33 @@ Deno.serve(async req=>{
    return reply({ok:true},200,cors);
   }
 
+  const workspace=action.match(/^\/staff\/(summary|customers|activity)$/);
+  if(workspace&&req.method==='GET'){
+   if(!user||!(await member(user.id))?.active)return reply({error:'Acceso de trabajador requerido.'},403,cors);
+   return reply(await db('/rest/v1/rpc/rs40_worker_workspace','POST',{p_user:user.id,p_section:workspace[1],p_offset:Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('offset'))||0))),p_search:(u.searchParams.get('search')||'').trim().slice(0,80),p_days:Math.max(1,Math.min(365,Math.trunc(Number(u.searchParams.get('days'))||30)))}),200,cors);
+  }
+  const orderDetail=action.match(/^\/staff\/orders\/([0-9a-f-]{36})\/(detail|conversation)$/i);
+  if(orderDetail&&(req.method==='GET'||req.method==='POST')){
+   if(!user||!(await member(user.id))?.active||!await assignedOrder(user.id,orderDetail[1],user.app_metadata?.role==='refills_admin'))return reply({error:'No tienes acceso a este pedido.'},403,cors);
+   if(orderDetail[2]==='detail'){
+    if(req.method!=='GET')return reply({error:'Método no permitido.'},405,cors);
+    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,user_id,game_name,offer_name,player_id,zone_id,source_phone,method,amount,currency,status,payment_status,payment_reference,payment_confirmed_at,created_at,updated_at,expires_at&id=eq.'+orderDetail[1]+'&limit=1');
+    if(!rows.length)return reply({error:'Pedido no encontrado.'},404,cors);
+    const profiles=await profileRows([rows[0].user_id]);const {user_id,...order}=rows[0];
+    return reply({order,customer:{name:profiles[0]?.full_name||'Cliente',phone:profiles[0]?.phone||''}},200,cors);
+   }
+   const threads=await db<any[]>('/rest/v1/rs32_support_threads?select=id,status&order_id=eq.'+orderDetail[1]+'&order=updated_at.desc&limit=1');
+   if(!threads.length)return reply({thread:null,messages:[],message:'El cliente todavía no tiene una conversación vinculada a este pedido.'},200,cors);
+   const thread=threads[0];
+   if(req.method==='POST'){
+    const b=await req.json().catch(()=>null),body=String(b?.body||'').trim();
+    if(!body||body.length>2000)return reply({error:'Escribe un mensaje de hasta 2000 caracteres.'},400,cors);
+    const saved=await db<any>('/rest/v1/rpc/rs40_worker_reply','POST',{p_user:user.id,p_order:orderDetail[1],p_body:body});
+    if(!saved?.ok)return reply({error:saved?.error==='rate_limited'?'Espera unos segundos antes de responder otra vez.':'No se pudo enviar la respuesta.'},saved?.error==='rate_limited'?429:403,cors);
+   }
+   const messages=await db<any[]>('/rest/v1/rs32_support_messages?select=id,sender,body,created_at,media_type&thread_id=eq.'+thread.id+'&order=created_at.desc,id.desc&limit=50');
+   return reply({thread,messages:messages.reverse()},200,cors);
+  }
   if(action==='/staff/orders'&&req.method==='GET'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
    const m=await member(user.id);if(!m?.active)return reply({error:'Acceso de trabajador requerido.'},403,cors);
