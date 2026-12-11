@@ -210,7 +210,7 @@ function activateOwnerTheme(){
  const normalize=()=>{
   app.querySelectorAll('#admin-view .card').forEach(n=>n.classList.add('surface','section'));
   app.querySelectorAll('#admin-view .item').forEach(n=>n.classList.add('record','worker-record'));
-  app.querySelectorAll('#admin-view button').forEach(n=>{n.classList.add('btn');if(!n.classList.contains('primary'))n.classList.add('secondary');if(n.hasAttribute('data-copy'))n.classList.add('small')});
+  app.querySelectorAll('#admin-view button').forEach(n=>{if(n.matches('.work-lane,.owner-shortcut'))return;n.classList.add('btn');if(!n.classList.contains('primary'))n.classList.add('secondary');if(n.hasAttribute('data-copy'))n.classList.add('small')});
   app.querySelectorAll('form[data-method]').forEach(n=>n.classList.add('form-grid'));
   const message=$('#msg');if(message)message.classList.add('toast');
  };
