@@ -179,9 +179,9 @@ Deno.serve(async req=>{
    if(orderDetail[2]==='conversation'&&!hasCap(await member(user.id),'support'))return reply({error:'El dueño no ha habilitado soporte para esta cuenta.'},403,cors);
    if(orderDetail[2]==='detail'){
     if(req.method!=='GET')return reply({error:'Método no permitido.'},405,cors);
-    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,user_id,game_name,offer_name,offer_id,player_id,zone_id,source_phone,method,amount,currency,status,payment_status,payment_reference,payment_confirmed_at,created_at,updated_at,expires_at&id=eq.'+orderDetail[1]+'&limit=1');
+    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,user_id,game_name,offer_name,offer_id,player_id,zone_id,source_phone,method,amount,currency,status,payment_status,payment_reference,payment_confirmed_at,centralone_order_id,provider_status,created_at,updated_at,expires_at&id=eq.'+orderDetail[1]+'&limit=1');
     if(!rows.length)return reply({error:'Pedido no encontrado.'},404,cors);
-    const profiles=hasCap(await member(user.id),'customers')?await profileRows([rows[0].user_id]):[];const {user_id,offer_id,...order}=rows[0];const offer=(await db<any[]>('/rest/v1/rs5_offers?select=delivery_kind&id=eq.'+encodeURIComponent(offer_id)+'&limit=1'))[0];order.deliveryKind=offer?.delivery_kind||'topup';
+    const profiles=hasCap(await member(user.id),'customers')?await profileRows([rows[0].user_id]):[];const {user_id,offer_id,centralone_order_id,provider_status,...order}=rows[0];const offer=(await db<any[]>('/rest/v1/rs5_offers?select=delivery_kind,provider_name&id=eq.'+encodeURIComponent(offer_id)+'&limit=1'))[0];order.deliveryKind=offer?.delivery_kind||'topup';order.automaticDelivery=offer?.provider_name==='centralone'&&order.deliveryKind==='topup';order.providerConfirmed=!!centralone_order_id;order.deliverySubmitted=!!centralone_order_id||(await db<any[]>('/rest/v1/rs5_fulfillments?select=order_id&order_id=eq.'+order.id+'&limit=1')).length>0;
     return reply({order,customer:{name:profiles[0]?.full_name||'Cliente',phone:profiles[0]?.phone||''}},200,cors);
    }
    const threads=await db<any[]>('/rest/v1/rs32_support_threads?select=id,status&order_id=eq.'+orderDetail[1]+'&order=updated_at.desc&limit=1');
@@ -199,16 +199,9 @@ Deno.serve(async req=>{
   if(action==='/staff/orders'&&req.method==='GET'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
    const m=await member(user.id);if(!m?.active)return reply({error:'Acceso de trabajador requerido.'},403,cors);
-   const owner=hasCap(m,'orders'),limit=25,offset=Math.max(0,Math.min(5000,Number(u.searchParams.get('offset')||0)||0));
-   if(owner){
-    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,game_name,offer_name,player_id,source_phone,method,amount,currency,status,payment_status,created_at,updated_at&order=created_at.desc,id.desc&limit=26&offset='+offset);
-    return reply({orders:rows.slice(0,25),nextOffset:rows.length>25?offset+25:null},200,cors);
-   }
-   const assignments=await db<any[]>('/rest/v1/rs40_payment_assignments?select=order_id,payment_method,recipient_snapshot,created_at'+(owner?'':'&worker_user_id=eq.'+user.id)+'&order=created_at.desc,order_id.desc&limit=26&offset='+offset);
-   const selected=assignments.slice(0,limit),ids=selected.map(x=>x.order_id);
-   const orders=ids.length?await db<any[]>('/rest/v1/rs5_orders?select=id,code,game_name,offer_name,player_id,source_phone,method,amount,currency,status,payment_status,created_at,updated_at&id=in.('+ids.join(',')+')'):[];
-   const byId=new Map(orders.map(x=>[x.id,x]));
-   return reply({orders:selected.map(a=>({...byId.get(a.order_id),recipient:a.recipient_snapshot})).filter(x=>x.id),nextOffset:assignments.length>limit?offset+limit:null},200,cors);
+   const q=u.searchParams,filter=q.get('filter')||'all',sort=q.get('sort')||'recent',from=q.get('from')||null,to=q.get('to')||null;
+   if(!['all','pending','paid','processing','completed','failed'].includes(filter)||!['recent','oldest','amount'].includes(sort)||[from,to].some(d=>d&&!/^\d{4}-\d{2}-\d{2}$/.test(d))||(from&&to&&from>to))return reply({error:'Revisa los filtros y las fechas del pedido.'},400,cors);
+   return reply(await db('/rest/v1/rpc/rs40_worker_order_page','POST',{p_user:user.id,p_query:(q.get('search')||'').trim().slice(0,80),p_filter:filter,p_from:from,p_to:to,p_sort:sort,p_offset:Math.max(0,Math.min(100000,Math.trunc(Number(q.get('offset'))||0)))}),200,cors);
   }
   const noteRoute=action.match(/^\/staff\/orders\/([0-9a-f-]{36})\/notes$/i);
   if(noteRoute&&(req.method==='GET'||req.method==='POST')){
