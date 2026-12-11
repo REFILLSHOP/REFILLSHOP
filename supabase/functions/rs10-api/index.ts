@@ -807,7 +807,24 @@ Deno.serve(async req=>{
   }
   if(action.startsWith('/admin/')){
    const adminUser=await userFromRequest(req);
-   if(!adminUser||adminUser.app_metadata?.role!=='refills_admin')return respond({error:'No autorizado: inicia sesión con tu cuenta administradora.'},403,cors);
+   if(!adminUser)return respond({error:'Inicia sesión con una cuenta autorizada.'},403,cors);
+   const delegatedWorker=adminUser.app_metadata?.role!=='refills_admin';
+   if(delegatedWorker){
+    const allowed=new Set(['/admin/fulfill-order','/admin/reconcile-order','/admin/pin/assign','/admin/order-status']);
+    if(req.method!=='POST'||!allowed.has(action))return respond({error:'Esta función es exclusiva del dueño.'},403,cors);
+    const m=(await service<any[]>('/rest/v1/rs40_staff_members?select=active,permissions&user_id=eq.'+adminUser.id+'&limit=1'))[0];
+    if(!m?.active||m.permissions?.fulfill!==true)return respond({error:'El dueño no ha habilitado entregas para esta cuenta.'},403,cors);
+    const raw=await req.clone().text();if(raw.length>1800)return respond({error:'Solicitud demasiado larga.'},413,cors);const b=JSON.parse(raw||'{}');
+    const filter=action==='/admin/reconcile-order'?'id=eq.'+encodeURIComponent(String(b.orderId||'')):'code=eq.'+encodeURIComponent(String(b.code||''));
+    const order=(await service<any[]>('/rest/v1/rs5_orders?select=id,code,status,payment_status,payment_confirmed_at&'+filter+'&limit=1'))[0];
+    if(!order)return respond({error:'Pedido no encontrado.'},404,cors);
+    if(action==='/admin/order-status'){
+     if(!['completed','rejected'].includes(b.status))return respond({error:'Este cambio está reservado al dueño.'},403,cors);
+     if(b.status==='rejected'&&(order.status!=='pending'||order.payment_status==='paid'))return respond({error:'Solo puedes rechazar un pedido pendiente sin pago confirmado.'},409,cors);
+    }
+    if(!(action==='/admin/order-status'&&b.status==='rejected')&&(order.payment_status!=='paid'||!order.payment_confirmed_at))return respond({error:'El sistema debe confirmar el pago antes de la entrega.'},409,cors);
+    await service('/rest/v1/rs40_staff_audit','POST',{actor_user_id:adminUser.id,action:action.replace('/admin/',''),target_id:order.id,details:{code:order.code,requestedStatus:b.status||null}});
+   }
    if(action==='/admin/rewards'&&req.method==='GET'){
     const coupons=await service<any[]>('/rest/v1/rs_rewards_coupons?select=code,percent,active,max_uses,expires_at,reward_week,owner_id&order=created_at.desc&limit=100');
     const owners=[...new Set(coupons.map(x=>String(x.owner_id||'')).filter(coUuid))];

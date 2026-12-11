@@ -18,9 +18,10 @@ async function userFrom(req:Request){
  if(!r.ok)return null;const u=await r.json().catch(()=>null);return typeof u?.id==='string'?u:null;
 }
 async function member(userId:string){
- const rows=await db<any[]>('/rest/v1/rs40_staff_members?select=user_id,owner_user_id,active,can_view_transfers&user_id=eq.'+encodeURIComponent(userId)+'&limit=1');
+ const rows=await db<any[]>('/rest/v1/rs40_staff_members?select=user_id,owner_user_id,active,can_view_transfers,permissions&user_id=eq.'+encodeURIComponent(userId)+'&limit=1');
  return rows[0]||null;
 }
+const hasCap=(m:any,key:string)=>!!m?.active&&(m.user_id===m.owner_user_id||m.permissions?.[key]===true);
 async function profileRows(ids:string[]){
  if(!ids.length)return [];
  return await db<any[]>('/rest/v1/rs5_profiles?select=user_id,full_name,phone&user_id=in.('+ids.map(encodeURIComponent).join(',')+')');
@@ -36,6 +37,7 @@ async function transfers(params:URLSearchParams=new URLSearchParams()){
 }
 async function assignedOrder(userId:string,orderId:string,isOwner:boolean){
  if(!/^[0-9a-f-]{36}$/i.test(orderId))return false;
+ const m=await member(userId);if(hasCap(m,'orders')){const found=await db<any[]>('/rest/v1/rs5_orders?select=id&id=eq.'+orderId+'&limit=1');return found.length>0}
  const rows=await db<any[]>('/rest/v1/rs40_payment_assignments?select=order_id&order_id=eq.'+orderId+(isOwner?'':'&worker_user_id=eq.'+userId)+'&limit=1');return rows.length>0;
 }
 Deno.serve(async req=>{
@@ -80,7 +82,7 @@ Deno.serve(async req=>{
     db<any[]>('/rest/v1/rs40_payment_devices?select=id,label,active,last_seen_at,online_until&user_id=eq.'+user.id+'&order=created_at.desc'),
     profileRows([user.id])
    ]);
-   return reply({active:true,isOwner:m.user_id===m.owner_user_id,canViewTransfers:!!m.can_view_transfers,name:profile[0]?.full_name||'',paymentMethods:methods,devices:devices.map(d=>({...d,online:!!d.active&&Date.parse(d.online_until||'')>Date.now()}))},200,cors);
+   return reply({active:true,isOwner:m.user_id===m.owner_user_id,canViewTransfers:!!m.can_view_transfers,permissions:m.permissions||{},name:profile[0]?.full_name||'',paymentMethods:methods,devices:devices.map(d=>({...d,online:!!d.active&&Date.parse(d.online_until||'')>Date.now()}))},200,cors);
   }
   if(action==='/staff/claim-invite')return reply({error:'El dueño debe conceder el permiso de trabajador desde su administración.'},403,cors);
   if((action==='/staff/payment-methods'||action==='/admin/staff/payment-methods')&&req.method==='POST'){
@@ -168,16 +170,18 @@ Deno.serve(async req=>{
   const workspace=action.match(/^\/staff\/(summary|customers|activity)$/);
   if(workspace&&req.method==='GET'){
    if(!user||!(await member(user.id))?.active)return reply({error:'Acceso de trabajador requerido.'},403,cors);
+   if(workspace[1]==='customers'&&!hasCap(await member(user.id),'customers'))return reply({error:'El dueño no ha habilitado clientes para esta cuenta.'},403,cors);
    return reply(await db('/rest/v1/rpc/rs40_worker_workspace','POST',{p_user:user.id,p_section:workspace[1],p_offset:Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('offset'))||0))),p_search:(u.searchParams.get('search')||'').trim().slice(0,80),p_days:Math.max(1,Math.min(365,Math.trunc(Number(u.searchParams.get('days'))||30)))}),200,cors);
   }
   const orderDetail=action.match(/^\/staff\/orders\/([0-9a-f-]{36})\/(detail|conversation)$/i);
   if(orderDetail&&(req.method==='GET'||req.method==='POST')){
    if(!user||!(await member(user.id))?.active||!await assignedOrder(user.id,orderDetail[1],user.app_metadata?.role==='refills_admin'))return reply({error:'No tienes acceso a este pedido.'},403,cors);
+   if(orderDetail[2]==='conversation'&&!hasCap(await member(user.id),'support'))return reply({error:'El dueño no ha habilitado soporte para esta cuenta.'},403,cors);
    if(orderDetail[2]==='detail'){
     if(req.method!=='GET')return reply({error:'Método no permitido.'},405,cors);
-    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,user_id,game_name,offer_name,player_id,zone_id,source_phone,method,amount,currency,status,payment_status,payment_reference,payment_confirmed_at,created_at,updated_at,expires_at&id=eq.'+orderDetail[1]+'&limit=1');
+    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,user_id,game_name,offer_name,offer_id,player_id,zone_id,source_phone,method,amount,currency,status,payment_status,payment_reference,payment_confirmed_at,created_at,updated_at,expires_at&id=eq.'+orderDetail[1]+'&limit=1');
     if(!rows.length)return reply({error:'Pedido no encontrado.'},404,cors);
-    const profiles=await profileRows([rows[0].user_id]);const {user_id,...order}=rows[0];
+    const profiles=hasCap(await member(user.id),'customers')?await profileRows([rows[0].user_id]):[];const {user_id,offer_id,...order}=rows[0];const offer=(await db<any[]>('/rest/v1/rs5_offers?select=delivery_kind&id=eq.'+encodeURIComponent(offer_id)+'&limit=1'))[0];order.deliveryKind=offer?.delivery_kind||'topup';
     return reply({order,customer:{name:profiles[0]?.full_name||'Cliente',phone:profiles[0]?.phone||''}},200,cors);
    }
    const threads=await db<any[]>('/rest/v1/rs32_support_threads?select=id,status&order_id=eq.'+orderDetail[1]+'&order=updated_at.desc&limit=1');
@@ -195,7 +199,11 @@ Deno.serve(async req=>{
   if(action==='/staff/orders'&&req.method==='GET'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
    const m=await member(user.id);if(!m?.active)return reply({error:'Acceso de trabajador requerido.'},403,cors);
-   const owner=user.app_metadata?.role==='refills_admin',limit=25,offset=Math.max(0,Math.min(5000,Number(u.searchParams.get('offset')||0)||0));
+   const owner=hasCap(m,'orders'),limit=25,offset=Math.max(0,Math.min(5000,Number(u.searchParams.get('offset')||0)||0));
+   if(owner){
+    const rows=await db<any[]>('/rest/v1/rs5_orders?select=id,code,game_name,offer_name,player_id,source_phone,method,amount,currency,status,payment_status,created_at,updated_at&order=created_at.desc,id.desc&limit=26&offset='+offset);
+    return reply({orders:rows.slice(0,25),nextOffset:rows.length>25?offset+25:null},200,cors);
+   }
    const assignments=await db<any[]>('/rest/v1/rs40_payment_assignments?select=order_id,payment_method,recipient_snapshot,created_at'+(owner?'':'&worker_user_id=eq.'+user.id)+'&order=created_at.desc,order_id.desc&limit=26&offset='+offset);
    const selected=assignments.slice(0,limit),ids=selected.map(x=>x.order_id);
    const orders=ids.length?await db<any[]>('/rest/v1/rs5_orders?select=id,code,game_name,offer_name,player_id,source_phone,method,amount,currency,status,payment_status,created_at,updated_at&id=in.('+ids.join(',')+')'):[];
@@ -244,7 +252,7 @@ Deno.serve(async req=>{
   if(action==='/admin/staff/invite')return reply({error:'Los accesos se conceden manualmente desde ADM GENERAL.'},410,cors);
   if(action==='/admin/staff'&&req.method==='GET'){
    if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede gestionar trabajadores.'},403,cors);
-   const members=await db<any[]>('/rest/v1/rs40_staff_members?select=user_id,owner_user_id,active,can_view_transfers,created_at,updated_at&owner_user_id=eq.'+user.id+'&order=created_at');
+   const members=await db<any[]>('/rest/v1/rs40_staff_members?select=user_id,owner_user_id,active,can_view_transfers,permissions,created_at,updated_at&owner_user_id=eq.'+user.id+'&order=created_at');
    const ids=members.map(x=>x.user_id),[profiles,methods,devices]=await Promise.all([
     profileRows(ids),
     ids.length?db<any[]>('/rest/v1/rs40_worker_payment_methods?select=user_id,payment_method,receiver_name,receiver_phone,receiver_account,confirmation_phone,active,updated_at&user_id=in.('+ids.join(',')+')'):Promise.resolve([]),
@@ -253,7 +261,46 @@ Deno.serve(async req=>{
    const p=new Map(profiles.map(x=>[x.user_id,x])),ms=new Map<string,any[]>(),ds=new Map<string,any[]>();
    for(const x of methods){const a=ms.get(x.user_id)||[];a.push(x);ms.set(x.user_id,a)}
    for(const x of devices){const a=ds.get(x.user_id)||[];a.push({...x,online:!!x.active&&Date.parse(x.online_until||'')>Date.now()});ds.set(x.user_id,a)}
-   return reply({staff:members.map(x=>({userId:x.user_id,isOwner:x.user_id===x.owner_user_id,active:x.active,canViewTransfers:x.can_view_transfers,createdAt:x.created_at,name:p.get(x.user_id)?.full_name||'Trabajador',phone:p.get(x.user_id)?.phone||'',paymentMethods:ms.get(x.user_id)||[],devices:ds.get(x.user_id)||[]}))},200,cors);
+   return reply({staff:members.map(x=>({userId:x.user_id,isOwner:x.user_id===x.owner_user_id,active:x.active,canViewTransfers:x.can_view_transfers,permissions:x.permissions||{},createdAt:x.created_at,name:p.get(x.user_id)?.full_name||'Trabajador',phone:p.get(x.user_id)?.phone||'',paymentMethods:ms.get(x.user_id)||[],devices:ds.get(x.user_id)||[]}))},200,cors);
+  }
+  if(action==='/admin/staff/permissions'&&req.method==='POST'){
+   if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede conceder funciones.'},403,cors);
+   const b=await req.json().catch(()=>null),id=String(b?.userId||''),target=await member(id);
+   if(!/^[0-9a-f-]{36}$/i.test(id)||id===user.id||target?.owner_user_id!==user.id)return reply({error:'Trabajador inválido.'},400,cors);
+   const permissions:Record<string,boolean>={};for(const key of ['orders','support','customers','fulfill','tickets']){if(typeof b?.permissions?.[key]!=='boolean')return reply({error:'Permisos inválidos.'},400,cors);permissions[key]=b.permissions[key]}
+   await db('/rest/v1/rs40_staff_members?user_id=eq.'+id,'PATCH',{permissions,updated_at:new Date().toISOString()},'return=minimal');
+   await db('/rest/v1/rs40_staff_audit','POST',{actor_user_id:user.id,action:'permissions_changed',target_id:id,details:permissions},'return=minimal');return reply({ok:true},200,cors);
+  }
+  if(action==='/admin/staff/audit'&&req.method==='GET'){
+   if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño.'},403,cors);
+   const rows=await db<any[]>('/rest/v1/rs40_staff_audit?select=id,actor_user_id,action,target_id,details,created_at&order=id.desc&limit=50'),people=await profileRows([...new Set(rows.map(x=>x.actor_user_id))]);const names=new Map(people.map(x=>[x.user_id,x.full_name]));
+   return reply({events:rows.map(x=>({...x,actor:names.get(x.actor_user_id)||'Cuenta autorizada'}))},200,cors);
+  }
+  if(action==='/staff/support'&&req.method==='GET'){
+   if(!user||!hasCap(await member(user.id),'support'))return reply({error:'Soporte no habilitado para esta cuenta.'},403,cors);
+   const offset=Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('offset'))||0))),status=u.searchParams.get('status');
+   const rows=await db<any[]>('/rest/v1/rs32_support_threads?select=id,user_id,order_id,status,updated_at'+(status==='open'||status==='closed'?'&status=eq.'+status:'')+'&order=updated_at.desc,id.desc&limit=26&offset='+offset),people=await profileRows([...new Set(rows.map(x=>x.user_id))]),names=new Map(people.map(x=>[x.user_id,x.full_name]));
+   return reply({threads:rows.slice(0,25).map(({user_id,...x})=>({...x,name:names.get(user_id)||'Cliente'})),nextOffset:rows.length>25?offset+25:null},200,cors);
+  }
+  const support=action.match(/^\/staff\/support\/([0-9a-f-]{36})$/i);
+  if(support&&(req.method==='GET'||req.method==='POST')){
+   if(!user||!hasCap(await member(user.id),'support'))return reply({error:'Soporte no habilitado para esta cuenta.'},403,cors);
+   const rows=await db<any[]>('/rest/v1/rs32_support_threads?select=id,status,order_id&id=eq.'+support[1]+'&limit=1');if(!rows.length)return reply({error:'Conversación no encontrada.'},404,cors);
+   if(req.method==='POST'){const b=await req.json().catch(()=>null),result=await db<any>('/rest/v1/rpc/rs40_staff_support_action','POST',{p_user:user.id,p_thread:support[1],p_body:String(b?.body||''),p_close:b?.close===true});if(!result?.ok)return reply({error:result?.error==='rate_limited'?'Espera unos segundos antes de responder.':'No se pudo completar la conversación.'},409,cors);return reply({ok:true},200,cors)}
+   await db('/rest/v1/rs32_support_messages?thread_id=eq.'+support[1]+'&sender=eq.customer&read_at=is.null','PATCH',{read_at:new Date().toISOString()},'return=minimal');
+   const messages=await db<any[]>('/rest/v1/rs32_support_messages?select=id,sender,body,created_at,media_type,media_path&thread_id=eq.'+support[1]+'&order=created_at.desc,id.desc&limit=50');
+   const prepared=await Promise.all(messages.reverse().map(async x=>{let mediaUrl='';if(x.media_path){const r=await fetch(SB+'/storage/v1/object/sign/rs33-support/'+x.media_path,{method:'POST',headers:headers(),body:JSON.stringify({expiresIn:600})});if(r.ok){const d=await r.json();if(d.signedURL)mediaUrl=SB+'/storage/v1'+d.signedURL}}const {media_path,...msg}=x;return {...msg,mediaUrl}}));
+   return reply({thread:rows[0],messages:prepared},200,cors);
+  }
+  if(action==='/staff/tickets'&&req.method==='GET'){
+   if(!user||!hasCap(await member(user.id),'tickets'))return reply({error:'Tickets no habilitados para esta cuenta.'},403,cors);
+   const offset=Math.max(0,Math.min(100000,Math.trunc(Number(u.searchParams.get('offset'))||0))),rows=await db<any[]>('/rest/v1/rs15_tickets?select=id,user_id,subject,message,status,reply,created_at,updated_at&order=updated_at.desc,id.desc&limit=26&offset='+offset),people=await profileRows([...new Set(rows.map(x=>x.user_id))]),names=new Map(people.map(x=>[x.user_id,x.full_name]));
+   return reply({tickets:rows.slice(0,25).map(({user_id,...x})=>({...x,name:names.get(user_id)||'Cliente'})),nextOffset:rows.length>25?offset+25:null},200,cors);
+  }
+  const ticket=action.match(/^\/staff\/tickets\/([0-9a-f-]{36})$/i);
+  if(ticket&&req.method==='POST'){
+   if(!user||!hasCap(await member(user.id),'tickets'))return reply({error:'Tickets no habilitados para esta cuenta.'},403,cors);
+   const b=await req.json().catch(()=>null),result=await db<any>('/rest/v1/rpc/rs40_staff_ticket_action','POST',{p_user:user.id,p_ticket:ticket[1],p_reply:String(b?.reply||''),p_status:b?.close===true?'closed':'answered'});return reply(result,result?.ok?200:409,cors);
   }
   if(action==='/admin/staff/revoke'&&req.method==='POST'){
    if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede gestionar trabajadores.'},403,cors);
