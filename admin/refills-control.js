@@ -466,7 +466,7 @@ function drawOverview(){
    '<div class="owner-revenue"><span>Ventas · 30 días</span><strong>'+esc(sales?.count??'—')+'</strong></div>'+
    '<button data-page="traffic" class="btn secondary full">Ver analítica completa <i>↗</i></button>'+
   '</section></div>'+
- '<section class="surface section rs-team-banner"><div class="rs-team-emblem">'+ico('shield')+'</div><div><small class="rs-card-overline">TU EQUIPO</small><h2>Crece sin perder el control.</h2><p>Administra accesos, permisos y teléfonos que reciben cobros.</p></div><a class="btn secondary" href="/REFILLSHOP/admin/roles.html">Gestionar equipo ↗</a></section>'+
+ (WORKER_MODE?'':'<section class="surface section rs-team-banner"><div class="rs-team-emblem">'+ico('shield')+'</div><div><small class="rs-card-overline">TU EQUIPO</small><h2>Crece sin perder el control.</h2><p>Administra accesos, permisos y teléfonos que reciben cobros.</p></div><button class="btn secondary" data-page="staff">Administrar permisos ↗</button></section>')+
  '<div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div><div id="rs-provider-balance-box">'+providerBalancePanel(true)+'</div>'+
  '<section class="surface section rs-team-notes"><div class="panel-head"><div><small class="rs-card-overline">COMUNICACIÓN INTERNA</small><h2>Notas e incidencias</h2></div></div><div id="team-work-notes">Cargando notas…</div></section>';
  void loadTeamNotes();
