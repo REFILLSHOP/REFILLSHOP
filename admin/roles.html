@@ -204,6 +204,80 @@ body:has(#app #payStart):before{content:"";position:fixed;inset:0;pointer-events
  #app:has(#payStart) .pay-checklist strong{font-size:10px}
  #app:has(#payStart) .pay-checklist b{font-size:8px}
 }
+</style><style>
+/* Hub y Refills Pay: tarjetas sencillas, jerarquía clara y sin deformaciones. */
+#vx-ambient{display:none!important}
+html,body{max-width:100%;overflow-x:hidden;background:#07111f!important;color:#edf5ff}
+*,*::before,*::after{box-sizing:border-box}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;padding:0 13px!important}
+main{width:100%;max-width:760px;margin:0 auto;padding-bottom:28px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0!important;margin:0 0 10px!important;border-bottom:1px solid #263d58!important;background:transparent!important;box-shadow:none!important}
+.rs-admin-shop-logo{height:42px!important;gap:8px!important}
+.rs-admin-shop-logo>img{width:35px!important;height:35px!important;border-radius:9px!important;box-shadow:none!important}
+.rs-admin-shop-logo strong{font-size:17px!important}
+.rs-admin-shop-logo small{font-size:7px!important}
+.top>.btn{min-height:35px;padding:7px 11px;border:1px solid #304a65;border-radius:9px;background:#13273d;color:#dcecff;font-size:10px}
+#app{width:100%;min-width:0;padding-bottom:15px}
+#app .rs-hub-intro{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 14px;border:0;border-bottom:1px solid #263d58}
+#app .rs-hub-brand img{width:32px;height:32px;border-radius:9px;box-shadow:none}
+#app .rs-hub-brand b{font-size:11px;letter-spacing:.08em}
+#app .rs-hub-brand small{font-size:7px;letter-spacing:.12em}
+#app .rs-hub-secure{padding:5px 8px;font-size:7px;border-radius:8px;box-shadow:none}
+#app .hub-heading{padding:20px 0 15px!important;margin:0!important;text-align:left!important}
+#app .hub-heading:before{display:none!important}
+#app .hub-heading>small{font-size:8px;letter-spacing:.12em;color:#81bde9}
+#app .hub-heading h1{font-size:clamp(25px,5vw,34px)!important;line-height:1.1!important;letter-spacing:-.04em!important;margin:6px 0!important;color:#f4f8ff!important;background:none!important;-webkit-text-fill-color:initial!important}
+#app .hub-heading p{font-size:11px;line-height:1.5;margin:0;color:#9aafc7}
+#app .three-access{display:grid;grid-template-columns:1fr!important;gap:9px;max-width:100%;margin:4px 0 0!important}
+#app .access-game{display:grid!important;grid-template-columns:52px minmax(0,1fr) 20px!important;grid-template-rows:1fr!important;align-items:center;gap:12px;min-width:0;min-height:82px;padding:10px!important;border:1px solid #293f58!important;border-radius:13px!important;background:#0d1b2c!important;color:#eef6ff!important;text-align:left!important;box-shadow:none!important;transform:none}
+#app .access-game:before,#app .access-game:after{display:none!important}
+#app .access-art{grid-column:1;grid-row:1;display:grid;place-items:center;width:50px;min-width:50px;height:50px;min-height:50px;aspect-ratio:1;border:1px solid #315474!important;border-radius:11px!important;background:#142d46!important;box-shadow:none!important;color:#9edbff!important}
+#app .access-art:before,#app .access-art:after{display:none!important}
+#app .access-art svg{width:26px!important;height:26px!important;filter:none!important}
+#app .rs-access-index{display:none!important}
+#app .rs-access-arrow{display:none!important}
+#app .rs-access-copy{grid-column:2;grid-row:1;display:grid;gap:3px;min-width:0;padding:0!important}
+#app .rs-access-copy>small{font-size:8px;letter-spacing:.1em;color:#8baac8}
+#app .rs-access-copy>strong{font-size:13px;line-height:1.25;color:#f1f7ff}
+#app .rs-access-copy>em{margin:2px 0 0;font-size:8px;letter-spacing:.06em;color:#80b9e6}
+#app .rs-access-copy>em b{font-size:12px;color:#a8d9ff}
+#app .access-game:after{content:"›"!important;display:block!important;position:absolute;right:12px;top:50%;left:auto;bottom:auto;width:auto;height:auto;background:none!important;transform:translateY(-50%);color:#94cfff;font-size:23px;opacity:1}
+#app .access-pay .access-art{background:#123b3c!important;color:#a1edda!important;border-color:#2c6a61!important}
+#app .access-team .access-art{background:#252746!important;color:#c6c8ff!important;border-color:#4d4f7c!important}
+#app .rs-hub-foot{display:flex;justify-content:space-between;gap:10px;margin-top:17px;padding:12px 0 0;border-top:1px solid #263d58;color:#829ab4;font-size:8px}
+#app .rs-hub-foot span:first-child{color:#8fcfff}
+#app .card,#app section.card{border:1px solid #293f58!important;border-radius:14px!important;background:#0d1b2c!important;box-shadow:none!important;padding:16px!important}
+#app h1{font-size:26px!important;line-height:1.15;letter-spacing:-.035em;color:#f2f7ff!important;background:none!important;-webkit-text-fill-color:initial!important}
+#app h2{font-size:16px!important;color:#f1f6ff}
+#app p{font-size:11px;line-height:1.55;color:#9aafc7}
+#app .btn,#app button{min-height:42px;padding:9px 12px;border:1px solid #31506d;border-radius:10px;background:#142a40;color:#e8f3ff;font-size:11px;box-shadow:none}
+#app .btn.primary,#app button.primary{background:#2488df;border-color:#3a9bf0;color:#fff}
+#app .full{width:100%}
+#app input,#app select,#app textarea{width:100%;min-width:0;max-width:100%;min-height:43px;padding:10px 11px;border:1px solid #304b65;border-radius:10px;background:#081524;color:#eef6ff;box-shadow:none;font-size:12px}
+#app label{font-size:11px;color:#d0dfef}
+#app .pay-checklist{display:grid;gap:7px;margin:16px 0}
+#app .pay-checklist>div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:5px 10px;align-items:center;padding:11px;border:1px solid #263f58;border-radius:11px;background:#0a1726}
+#app .pay-checklist>div>span{grid-row:1/3;width:27px;height:27px;border-radius:8px;background:#173d5d;color:#9fe1ff;font-size:11px}
+#app .pay-checklist strong{font-size:11px;line-height:1.3}
+#app .pay-checklist b{grid-column:2;font-size:10px;text-align:left;color:#8ec8f2}
+#app .notice{border:1px solid #304d69;border-radius:11px;background:#12283e;color:#cde0f4;padding:12px;font-size:11px}
+#app .notice a{display:flex;margin-top:10px}
+#app .backHome{width:auto;min-height:35px;margin:12px 0;padding:7px 10px;font-size:10px;justify-content:flex-start}
+#app .method{border-top:1px solid #294057;margin-top:13px;padding-top:8px}
+#app .method summary{font-size:11px}
+#app .pay-checklist,#app .card{min-width:0;max-width:100%}
+@media(max-width:450px){
+ body{padding:0 10px!important}
+ .top{margin-bottom:5px!important}
+ #app .hub-heading{padding:17px 0 12px!important}
+ #app .hub-heading h1{font-size:27px!important}
+ #app .access-game{grid-template-columns:46px minmax(0,1fr) 14px!important;min-height:74px;padding:9px!important;gap:10px}
+ #app .access-art{width:44px;min-width:44px;height:44px;min-height:44px}
+ #app .access-art svg{width:23px!important;height:23px!important}
+ #app .rs-hub-foot{flex-direction:column}
+ #app .pay-checklist>div{grid-template-columns:27px minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){#app *{animation:none!important;transition:none!important}}
 </style></head><body><div id="vx-ambient" aria-hidden="true"><div class="vx-layer vx-aurora"></div><div class="vx-layer vx-aurora b"></div><div class="vx-layer vx-aurora c"></div><div class="vx-layer vx-grid"></div><div class="vx-layer vx-traces"></div><div class="vx-layer vx-grain"></div><div class="vx-layer vx-vignette"></div><div class="vx-layer vx-scan"></div></div><main><header class="top"><div class="brand"><span class="rs-admin-shop-logo"><img src="/REFILLSHOP/assets/refills-icon.png" alt="" width="43" height="43"><span><strong>REFILLS <b>SHOP</b></strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></span></div><a class="btn" href="/REFILLSHOP/">Tienda</a></header><div id="app"><div class="card">Comprobando acceso…</div></div><div class="foot">REFILLS SHOP · Centro de administración</div></main><script>
 (()=>{'use strict';const SB='https://kcgjlnymhmxylrjchcvl.supabase.co',KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc',$=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=s=>s?new Date(s).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'Nunca';let session,user,me,owner,view='hub';
 function read(){for(const store of [localStorage,sessionStorage])for(const key of ['refills_shop_supabase_session_v1','sb-kcgjlnymhmxylrjchcvl-auth-token'])try{const x=JSON.parse(store.getItem(key)||'null'),s=x?.currentSession||x?.session||x;if(s?.access_token&&s.refresh_token)return{store,key,s}}catch{}return null}
