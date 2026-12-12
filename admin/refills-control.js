@@ -433,10 +433,43 @@ function drawOverview(){
  const paid=orders.filter(o=>o.paymentStatus==='paid'&&o.status!=='completed').length;
  const processing=orders.filter(o=>['processing','partially_completed'].includes(o.status)).length;
  const latest=orders.slice().sort((a,b)=>new Date(b.created)-new Date(a.created)).slice(0,5);
- $('admin-view').innerHTML='<section class="journal-heading"><h2>Tu mesa de trabajo</h2><p>Consulta lo pendiente y abre el área que necesitas.</p></section><div class="work-lanes">'+[['Esperan pago',unpaid],['Pagados por entregar',paid],['En proceso',processing]].map(([title,n])=>'<button class="work-lane" data-page="orders"><span>'+title+'</span><b>'+n+'</b><small>Abrir bandeja →</small></button>').join('')+'</div>'+
- '<div class="owner-shortcuts">'+[['orders','Bandeja de pedidos','Cobros y entregas','orders'],['chat','Conversaciones','Atiende a tus clientes','customers'],['games','Editar catálogo','Juegos y ofertas','games'],['payments','Ajustes de tienda','Tasas, horario y métodos','payments']].map(a=>'<button class="owner-shortcut" data-page="'+a[0]+'"><span class="owner-icon">'+ico(a[3])+'</span><span><strong>'+a[1]+'</strong><small>'+a[2]+'</small></span></button>').join('')+'</div>'+
- '<div class="owner-columns"><section class="surface section"><div class="panel-head"><h2>Pedidos recientes</h2><button class="btn secondary small" data-page="orders">Ver todos</button></div>'+(latest.length?latest.map(dashboardOrder).join(''):empty('Todo al día','Los pedidos aparecerán aquí.'))+'</section><section class="surface section"><h2>La tienda en cifras</h2><div class="owner-revenue"><span>Visitas de hoy</span><strong>'+esc(traffic?.todayVisitors??'—')+'</strong></div><div class="owner-revenue"><span>Clientes en línea</span><strong>'+esc(traffic?.activeVisitors??'—')+'</strong></div><div class="owner-revenue"><span>Ventas · 30 días</span><strong>'+esc(sales?.count??'—')+'</strong></div><button data-page="traffic" class="btn secondary full">Consultar actividad</button></section></div>'+
- '<section class="surface section"><div class="panel-head"><h2>Equipo y dispositivos</h2><a class="btn secondary small" href="/REFILLSHOP/admin/roles.html">Gestionar accesos</a></div><p class="muted">Invita trabajadores desde ADM REFILLS SHOP. Activa cada teléfono desde Refills Pay.</p></section><div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div><div id="rs-provider-balance-box">'+providerBalancePanel(true)+'</div><section class="surface section"><h2>Notas e incidencias del equipo</h2><div id="team-work-notes">Cargando notas…</div></section>';void loadTeamNotes();
+ $('admin-view').innerHTML=
+ '<section class="rs-command-hero">'+
+  '<div class="rs-command-copy"><span class="rs-live-kicker"><i></i> REFILLS CONTROL · EN VIVO</span>'+
+   '<h2>Tu negocio.<br><em>En tus manos.</em></h2>'+
+   '<p>Todo lo importante de Refills Shop, a un toque de distancia.</p>'+
+   '<div class="rs-command-foot"><span><b></b> Panel privado</span><span>Centro de operaciones</span></div>'+
+  '</div>'+
+  '<div class="rs-command-visual" aria-hidden="true"><div class="rs-orbit orbit-a"></div><div class="rs-orbit orbit-b"></div><div class="rs-orbit orbit-c"></div><div class="rs-core-logo"><img src="/REFILLSHOP/assets/refills-icon.png" alt=""></div><span class="rs-orbit-spark spark-a"></span><span class="rs-orbit-spark spark-b"></span></div>'+
+  '<div class="rs-hero-corner">RS<span> / 01</span></div>'+
+ '</section>'+
+ '<section class="rs-flow-section"><div class="rs-section-heading"><div><small>VISTA GENERAL</small><h2>Estado de la operación</h2></div><span class="rs-live-chip"><i></i> ACTUALIZADO</span></div>'+
+  '<div class="work-lanes">'+
+   '<button class="work-lane rs-lane-unpaid" data-page="orders"><span class="rs-lane-icon">'+ico('payments')+'</span><span class="rs-lane-label">Esperan pago</span><b>'+unpaid+'</b><small>Ver pedidos <i>↗</i></small></button>'+
+   '<button class="work-lane rs-lane-paid" data-page="orders"><span class="rs-lane-icon">'+ico('check')+'</span><span class="rs-lane-label">Listos para entregar</span><b>'+paid+'</b><small>Ir a entregas <i>↗</i></small></button>'+
+   '<button class="work-lane rs-lane-process" data-page="orders"><span class="rs-lane-icon">'+ico('refresh')+'</span><span class="rs-lane-label">En proceso</span><b>'+processing+'</b><small>Seguir actividad <i>↗</i></small></button>'+
+  '</div></section>'+
+ '<section class="rs-flow-section rs-launch-section"><div class="rs-section-heading"><div><small>ACCESO DIRECTO</small><h2>¿Qué vamos a hacer?</h2></div><span class="rs-shortcut-hint">ELIGE UN ÁREA</span></div>'+
+  '<div class="owner-shortcuts">'+
+   '<button class="owner-shortcut rs-shortcut-orders" data-page="orders"><span class="owner-icon">'+ico('orders')+'</span><span><strong>Pedidos</strong><small>Pagos y entregas</small></span><i>↗</i></button>'+
+   '<button class="owner-shortcut rs-shortcut-chat" data-page="chat"><span class="owner-icon">'+ico('customers')+'</span><span><strong>Conversaciones</strong><small>Clientes y soporte</small></span><i>↗</i></button>'+
+   '<button class="owner-shortcut rs-shortcut-catalog" data-page="games"><span class="owner-icon">'+ico('games')+'</span><span><strong>Catálogo</strong><small>Juegos y ofertas</small></span><i>↗</i></button>'+
+   '<button class="owner-shortcut rs-shortcut-payments" data-page="payments"><span class="owner-icon">'+ico('payments')+'</span><span><strong>Pagos</strong><small>Tasas y métodos</small></span><i>↗</i></button>'+
+  '</div></section>'+
+ '<div class="owner-columns rs-intelligence-grid">'+
+  '<section class="surface section rs-recent-card"><div class="panel-head"><div><small class="rs-card-overline">MOVIMIENTO RECIENTE</small><h2>Últimos pedidos</h2></div><button class="btn secondary small" data-page="orders">Ver bandeja ↗</button></div>'+
+   (latest.length?'<div class="rs-recent-list">'+latest.map(dashboardOrder).join('')+'</div>':empty('Todo tranquilo por aquí','Los pedidos nuevos aparecerán en esta lista.'))+
+  '</section>'+
+  '<section class="surface section rs-stats-card"><div class="rs-stats-card-head"><div><small class="rs-card-overline">PULSO DEL NEGOCIO</small><h2>Tu tienda en cifras</h2></div><span class="rs-stats-orb">'+ico('overview')+'</span></div>'+
+   '<div class="owner-revenue"><span>Visitas de hoy</span><strong>'+esc(traffic?.todayVisitors??'—')+'</strong></div>'+
+   '<div class="owner-revenue"><span>Clientes en línea</span><strong>'+esc(traffic?.activeVisitors??'—')+'</strong></div>'+
+   '<div class="owner-revenue"><span>Ventas · 30 días</span><strong>'+esc(sales?.count??'—')+'</strong></div>'+
+   '<button data-page="traffic" class="btn secondary full">Ver analítica completa <i>↗</i></button>'+
+  '</section></div>'+
+ '<section class="surface section rs-team-banner"><div class="rs-team-emblem">'+ico('shield')+'</div><div><small class="rs-card-overline">TU EQUIPO</small><h2>Crece sin perder el control.</h2><p>Administra accesos, permisos y teléfonos que reciben cobros.</p></div><a class="btn secondary" href="/REFILLSHOP/admin/roles.html">Gestionar equipo ↗</a></section>'+
+ '<div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div><div id="rs-provider-balance-box">'+providerBalancePanel(true)+'</div>'+
+ '<section class="surface section rs-team-notes"><div class="panel-head"><div><small class="rs-card-overline">COMUNICACIÓN INTERNA</small><h2>Notas e incidencias</h2></div></div><div id="team-work-notes">Cargando notas…</div></section>';
+ void loadTeamNotes();
 }
 async function loadTeamNotes(){
  try{const x=await request('/admin/work-notes',{service:'staff'}),el=$('team-work-notes');if(!el)return;
