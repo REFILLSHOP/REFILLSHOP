@@ -690,7 +690,7 @@ function drawOrders(){
 function drawCustomers(){
  const list=S.cache.customers||[];
  const filtered=list;
- $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cuentas registradas · '+list.length+'</h2><small>Las cuentas existentes permanecen en Supabase</small></div>'+ico('customers')+'</div><div class="list">'+(filtered.length?filtered.map(x=>'<div class="record"><div class="record-main"><span class="avatar">'+esc(String(x.name||'RS').slice(0,2).toUpperCase())+'</span><div><h3>'+esc(x.name||'Cliente')+'</h3><small>'+esc(x.phone||'')+' · '+(x.orders||0)+' pedidos · '+usd(x.balanceUsdt||0)+' USDT</small></div></div><div class="row-actions"><button class="btn ghost small" data-action="customer-details" data-id="'+esc(x.id)+'">Detalles</button><button class="btn secondary small" data-action="adjust-wallet" data-id="'+esc(x.id)+'">Ajustar saldo</button><button class="btn primary small" data-action="grant-plan" data-id="'+esc(x.id)+'">Regalar plan</button><button class="btn secondary small" data-action="customer-reset" data-id="'+esc(x.id)+'">Contraseña</button></div></div>').join(''):empty('Sin resultados','No se encontraron cuentas coincidentes.'))+'</div></section>';
+ $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cuentas registradas · '+list.length+'</h2><small>Las cuentas existentes permanecen en Supabase</small></div>'+ico('customers')+'</div><div class="list">'+(filtered.length?filtered.map(x=>'<div class="record"><div class="record-main"><span class="avatar">'+esc(String(x.name||'RS').slice(0,2).toUpperCase())+'</span><div><h3>'+esc(x.name||'Cliente')+'</h3><small>'+esc(x.phone||'')+' · '+(x.orders||0)+' pedidos'+(WORKER_MODE?'':' · '+usd(x.balanceUsdt||0)+' USDT')+'</small></div></div><div class="row-actions"><button class="btn ghost small" data-action="customer-details" data-id="'+esc(x.id)+'">Detalles</button><button class="btn secondary small" data-action="adjust-wallet" data-id="'+esc(x.id)+'">Ajustar saldo</button><button class="btn primary small" data-action="grant-plan" data-id="'+esc(x.id)+'">Regalar plan</button><button class="btn secondary small" data-action="customer-reset" data-id="'+esc(x.id)+'">Contraseña</button></div></div>').join(''):empty('Sin resultados','No se encontraron cuentas coincidentes.'))+'</div></section>';
 }
 function drawResellers(){
  const data=S.cache.reseller||{},m=data.memberships||[],d=data.deposits||[],orders=data.orders||[];
@@ -1075,7 +1075,7 @@ async function start(){
  }catch(err){showLogin(err.message)}
 }
 $('retry-auth').addEventListener('click',()=>void start());
-if(WORKER_MODE)window.RefillsAdminUI={S,MENU,GROUPS,esc,money,date,ico,metric,empty,tag,status,request,createAdminClient,checkedAdminUser,navigate,pageFromHash,renderMenu,flash,guarded,drawOrders,drawChat,drawTickets,drawCustomers,drawOverview,publicStorefront,start};else start();
+if(WORKER_MODE)window.RefillsAdminUI={S,MENU,GROUPS,esc,money,date,ico,metric,empty,tag,status,request,createAdminClient,checkedAdminUser,navigate,pageFromHash,renderMenu,flash,guarded,drawOrders,drawChat,drawTickets,drawCustomers,drawGames,drawOverview,publicStorefront,start};else start();
 })();
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape')document.body.classList.remove('rs-marketing-focus')});

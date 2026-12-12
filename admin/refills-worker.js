@@ -1,5 +1,6 @@
 /* Worker console rebuilt on the actual ADM GENERAL template and renderers. */
 (() => {'use strict';
+if(document.body.dataset.adminMode!=='worker')return;
 const ui=window.RefillsAdminUI;if(!ui)throw Error('No se cargó la interfaz de administración.');
 const {S,esc,money,date,ico,metric,empty,tag}=ui,$=id=>document.getElementById(id);
 const SB='https://kcgjlnymhmxylrjchcvl.supabase.co',KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc';
@@ -79,7 +80,7 @@ async function load(page=S.page){const version=++loadVersion,current=()=>version
    const x=await fetchStaff('/staff/tickets?offset='+ticketOffset);if(!current())return;S.cache.tickets=x;S.ticketNext=x.nextOffset;ui.drawTickets();$('admin-view').insertAdjacentHTML('beforeend',pager(ticketOffset>0,x.nextOffset!==null));sanitize();
   }else if(page==='customers'){
    if(S.lastCustomerSearch!==S.search){customerOffset=0;S.lastCustomerSearch=S.search}const x=await fetchStaff('/staff/customers?offset='+customerOffset+'&search='+encodeURIComponent(S.search||''));if(!current())return;
-   $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><h2>Clientes · '+Number(x.total)+'</h2>'+ico('customers')+'</div><div class="list">'+x.customers.map(c=>'<article class="record"><div class="record-main"><span class="avatar">'+esc(c.name.slice(0,2))+'</span><div><h3>'+esc(c.name)+'</h3><small>'+esc(c.phone||'')+' · '+c.orders+' pedidos</small><p>Último pedido: '+date(c.lastOrder)+' · '+c.pending+' en curso</p></div></div></article>').join('')+'</div>'+pager(customerOffset>0,x.nextOffset!==null)+'</section>';S.customerNext=x.nextOffset;
+   S.cache.customers=x.customers;ui.drawCustomers();sanitize();const title=$('admin-view').querySelector('h2');if(title)title.textContent='Cuentas registradas · '+Number(x.total);$('admin-view').insertAdjacentHTML('beforeend',pager(customerOffset>0,x.nextOffset!==null));S.customerNext=x.nextOffset;
   }else if(page==='movements'){
    const x=await fetchStaff('/staff/transfers?limit=25'+(transferCursor?'&cursor='+encodeURIComponent(transferCursor):''));if(!current())return;S.transferNext=x.nextCursor;$('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><h2>Transferencias y SMS</h2>'+ico('payments')+'</div><div class="list">'+(x.events.map(sms).join('')||empty('Sin avisos','Los nuevos SMS aparecerán aquí.'))+'</div>'+pager(!!transferCursor,!!x.nextCursor)+'</section>';
   }else if(page==='payments'){if(!current())return;drawPayments();
@@ -87,7 +88,7 @@ async function load(page=S.page){const version=++loadVersion,current=()=>version
   }else if(page==='activity'){
    const x=await fetchStaff('/staff/activity?offset='+activityOffset);if(!current())return;S.activityNext=x.nextOffset;$('admin-view').innerHTML='<section class="surface section"><h2>Actividad reciente</h2><div class="list">'+(x.events.map(e=>'<article class="record"><div><h3>'+esc(e.title)+'</h3><small>'+date(e.createdAt)+' · '+esc(e.orderCode||'')+'</small></div></article>').join('')||empty('Sin actividad','Las nuevas gestiones aparecerán aquí.'))+'</div>'+pager(activityOffset>0,x.nextOffset!==null)+'</section>';
   }else if(page==='games'){
-   const x=await ui.publicStorefront();if(!current())return;const games=x.games||[];$('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><h2>Catálogo de la tienda</h2>'+ico('games')+'</div><p>Consulta los productos y precios publicados. La edición la administra el dueño.</p><div class="list">'+games.map(g=>'<article class="record"><div class="record-main">'+(g.image?'<img class="thumb" alt="" src="'+esc(g.image)+'">':'')+'<div><h3>'+esc(g.name)+'</h3><small>'+esc(g.region||'')+'</small></div></div><a class="btn secondary small" href="/REFILLSHOP/#producto/'+encodeURIComponent(g.slug||g.id)+'" target="_blank" rel="noopener">Ver ofertas</a></article>').join('')+'</div></section>';
+   const x=await ui.publicStorefront();if(!current())return;S.cache.games=(x.games||[]).map(g=>({...g,imageUrl:g.imageUrl||g.image||g.image_url,active:true}));ui.drawGames();const split=$('admin-view').querySelector('.split');split?.firstElementChild?.remove();split?.classList.remove('split');$('admin-view').querySelectorAll('[data-page="offers"]').forEach(b=>{const g=S.cache.games.find(g=>g.id===b.dataset.game),link=document.createElement('a');link.className=b.className;link.textContent='Ofertas';link.href='/REFILLSHOP/#producto/'+encodeURIComponent(g?.slug||g?.id||'');link.target='_blank';link.rel='noopener';b.replaceWith(link)});sanitize();
   }else if(page==='tools'){if(!current())return;drawTools();}
   ui.renderMenu();
  }catch(e){if(current())$('admin-view').innerHTML='<section class="surface section"><h2>No se pudo cargar este apartado</h2><p>'+esc(e.message)+'</p><button class="btn secondary" data-action="refresh">Reintentar</button></section>';}
