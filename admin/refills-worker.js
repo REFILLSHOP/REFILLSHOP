@@ -57,7 +57,7 @@ function sanitize(){
   if(o.deliverySubmitted)row.querySelector('[data-action="assign-pin"]')?.remove();
   const actions=row.querySelector('.row-actions');if(actions&&!actions.querySelector('[data-worker-notes]')){actions.insertAdjacentHTML('beforeend','<button class="btn secondary small" data-worker-notes="'+esc(o.id)+'">Notas e incidencias</button>');if(cap('fulfill')&&o.kind==='topup'&&!o.automaticDelivery&&!o.deliverySubmitted&&o.paymentStatus==='paid'&&['pending','processing'].includes(o.status))actions.insertAdjacentHTML('beforeend','<button class="btn primary small" data-worker-complete="'+esc(o.id)+'">Registrar entrega manual</button>');}
  });
- const walk=document.createTreeWalker(view,NodeFilter.SHOW_TEXT);let n;while(n=walk.nextNode())if(/Central One|Centralone/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/Central One|Centralone/g,'el servicio de recargas');
+ const walk=document.createTreeWalker(view,NodeFilter.SHOW_TEXT);let n;while(n=walk.nextNode())if(/Central One|Centralone/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/a Central One/g,'al servicio de recargas').replace(/Central One|Centralone/g,'servicio de recargas');
 }
 function sms(e){return '<article class="record"><div><h3>'+esc(method(e.method))+' · '+money(e.amount)+' '+(e.method==='mobile'?'SM':'CUP')+'</h3><small>'+date(e.receivedAt)+' · Receptor: '+esc(e.workerName||'Registro antiguo')+'</small><p>'+esc(e.senderPhone||e.reference||'')+' · '+esc(e.receiverAccount||'')+'</p><small>'+esc(e.order?.code||'Sin pedido asociado')+'</small></div>'+tag(e.order?.payment_status==='paid'?'Pago confirmado':'Aviso recibido')+'</article>';}
 async function load(page=S.page){const version=++loadVersion,current=()=>version===loadVersion&&S.page===page;
