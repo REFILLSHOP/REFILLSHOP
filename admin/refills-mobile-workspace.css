@@ -268,3 +268,13 @@ body{background:radial-gradient(ellipse at 12% -8%,rgba(24,104,194,.22),transpar
  #admin-view .work-lane>small{font-size:6px}
 }
 @media(prefers-reduced-motion:reduce){.rs-orbit,.rs-live-kicker i{animation:none!important}}
+
+
+@media(min-width:621px){
+ .general-header{grid-template-columns:39px minmax(0,1fr) auto auto 36px!important;gap:11px}
+ .general-header #enable-work-alerts{min-height:39px;padding:8px 12px!important;font-size:10px}
+ .general-header #refresh-all{grid-column:5;width:36px;height:36px}
+}
+@media(max-width:620px){
+ .general-header #refresh-all{grid-column:4;grid-row:1;justify-self:end}
+}
