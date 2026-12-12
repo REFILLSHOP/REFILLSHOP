@@ -167,6 +167,43 @@ main:has(.three-access)>.top .btn{min-height:39px;border-radius:12px;background:
  #app .rs-hub-secure{font-size:6px;padding:6px 8px}
 }
 @media(prefers-reduced-motion:reduce){#app .access-art:after{animation:none}}
+</style>
+<style>
+/* Refills Pay: módulo de recepción con estética de terminal segura */
+body:has(#app #payStart){background:radial-gradient(ellipse at 75% 10%,rgba(24,126,172,.21),transparent 34%),radial-gradient(ellipse at 7% 70%,rgba(28,87,170,.14),transparent 37%),#030a16!important}
+body:has(#app #payStart):before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.11;background-image:linear-gradient(rgba(103,179,233,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(103,179,233,.18) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(#000,transparent 80%)}
+#app:has(#payStart)>small{margin-top:24px!important;color:#75cfff!important;font-size:8px!important;letter-spacing:.2em!important}
+#app:has(#payStart)>h1{font-size:clamp(37px,9vw,55px)!important;letter-spacing:-.07em!important;margin:12px 0 9px!important}
+#app:has(#payStart)>p{font-size:12px;max-width:560px;line-height:1.65;margin-bottom:22px}
+.rs-pay-topbar{min-height:63px;margin:0 -14px 18px!important;padding:10px 14px!important;background:rgba(3,12,25,.88)!important;border-bottom:1px solid rgba(95,176,232,.18)!important}
+.rs-pay-topbar>strong{font-size:10px!important;letter-spacing:.15em!important}
+.rs-pay-menu-button{min-height:39px!important;border-radius:12px!important;font-size:10px!important;background:linear-gradient(135deg,#155c71,#102a4e)!important;border-color:rgba(109,221,218,.33)!important}
+#app:has(#payStart)>.card{position:relative;overflow:hidden;padding:clamp(17px,4vw,25px)!important;border:1px solid rgba(103,189,232,.2)!important;border-radius:21px!important;background:linear-gradient(145deg,rgba(11,42,64,.96),rgba(5,17,34,.98))!important;box-shadow:inset 0 1px rgba(255,255,255,.06),0 22px 60px rgba(0,0,0,.25)!important}
+#app:has(#payStart)>.card:first-of-type:before{content:"";position:absolute;right:-45px;top:-61px;width:170px;height:170px;border:1px solid rgba(95,214,221,.2);border-radius:50%;box-shadow:0 0 0 12px rgba(95,214,221,.035),0 0 0 27px rgba(95,214,221,.025),inset 0 0 25px rgba(73,206,215,.06);pointer-events:none}
+#app:has(#payStart)>.card:first-of-type:after{content:"SECURE GATEWAY";position:absolute;right:18px;top:18px;color:rgba(117,211,224,.5);font-size:7px;font-weight:950;letter-spacing:.17em;pointer-events:none}
+#app:has(#payStart) #payTitle{position:relative;z-index:1;max-width:75%;font-size:19px;letter-spacing:-.04em;color:#edfbff}
+#app:has(#payStart) #payDescription{position:relative;z-index:1;max-width:540px;font-size:11px;line-height:1.65;color:#9abbd1}
+#app:has(#payStart) .pay-checklist{gap:8px;margin:19px 0}
+#app:has(#payStart) .pay-checklist>div{position:relative;overflow:hidden;min-height:64px;padding:11px 13px;border-radius:14px;border-color:rgba(114,186,221,.15);background:linear-gradient(110deg,rgba(9,31,53,.95),rgba(6,22,41,.95))}
+#app:has(#payStart) .pay-checklist>div>span{width:32px;height:32px;border-radius:11px;background:linear-gradient(135deg,#73f0db,#2ca5d7);box-shadow:0 6px 16px rgba(47,184,193,.2);color:#032033}
+#app:has(#payStart) .pay-checklist strong{font-size:11px;color:#d8eaf6}
+#app:has(#payStart) .pay-checklist b{font-size:9px;color:#73dbc9}
+#app:has(#payStart) #payStart{min-height:51px;border-radius:14px!important;background:linear-gradient(100deg,#65e8da,#4bb7ec 55%,#4789ee)!important;border:0!important;color:#03182a!important;font-size:12px;font-weight:950;letter-spacing:.02em;box-shadow:0 12px 28px rgba(56,172,207,.2),inset 0 1px rgba(255,255,255,.45)!important}
+#app:has(#payStart) #smsSettings{background:rgba(29,85,116,.35)!important;border-color:rgba(104,206,219,.26)!important}
+#app:has(#payStart) details.method{border-top:1px solid rgba(120,190,218,.14);padding:10px 0 0;margin-top:16px}
+#app:has(#payStart) details.method summary{font-size:10px;color:#9bbbd2}
+#app:has(#payStart) #payConnection{font-size:12px;color:#c0deed}
+#app:has(#payStart) #payLastEvent{font-size:10px;line-height:1.6;color:#7fa4bf}
+#app:has(#payStart) #stopPay{min-height:43px;border-radius:12px!important;font-size:10px;background:rgba(120,43,61,.17)!important;border-color:rgba(233,113,137,.35)!important;color:#ffb7c6!important}
+#app:has(#payStart) .backHome{border-radius:11px!important;font-size:10px!important;color:#8fc9eb!important}
+@media(max-width:520px){
+ #app:has(#payStart)>h1{font-size:39px!important}
+ #app:has(#payStart) #payTitle{max-width:79%;font-size:17px}
+ #app:has(#payStart)>.card:first-of-type:after{font-size:6px;right:12px;top:14px}
+ #app:has(#payStart) .pay-checklist>div{grid-template-columns:34px minmax(0,1fr) auto;gap:9px;padding:10px}
+ #app:has(#payStart) .pay-checklist strong{font-size:10px}
+ #app:has(#payStart) .pay-checklist b{font-size:8px}
+}
 </style></head><body><div id="vx-ambient" aria-hidden="true"><div class="vx-layer vx-aurora"></div><div class="vx-layer vx-aurora b"></div><div class="vx-layer vx-aurora c"></div><div class="vx-layer vx-grid"></div><div class="vx-layer vx-traces"></div><div class="vx-layer vx-grain"></div><div class="vx-layer vx-vignette"></div><div class="vx-layer vx-scan"></div></div><main><header class="top"><div class="brand"><span class="rs-admin-shop-logo"><img src="/REFILLSHOP/assets/refills-icon.png" alt="" width="43" height="43"><span><strong>REFILLS <b>SHOP</b></strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></span></div><a class="btn" href="/REFILLSHOP/">Tienda</a></header><div id="app"><div class="card">Comprobando acceso…</div></div><div class="foot">REFILLS SHOP · Centro de administración</div></main><script>
 (()=>{'use strict';const SB='https://kcgjlnymhmxylrjchcvl.supabase.co',KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc',$=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=s=>s?new Date(s).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'Nunca';let session,user,me,owner,view='hub';
 function read(){for(const store of [localStorage,sessionStorage])for(const key of ['refills_shop_supabase_session_v1','sb-kcgjlnymhmxylrjchcvl-auth-token'])try{const x=JSON.parse(store.getItem(key)||'null'),s=x?.currentSession||x?.session||x;if(s?.access_token&&s.refresh_token)return{store,key,s}}catch{}return null}
