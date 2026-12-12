@@ -19,34 +19,48 @@ const start=()=>{
  const categories=['notes','orders','dls','support','tickets','messages','deposits','devices'];
  const sync=()=>{
   const total=categories.reduce((n,k)=>n+(Number(window.RSWorkAlerts?.badge(k))||0),0);
-  count.textContent=total>99?'99+':String(total);count.classList.toggle('has-count',total>0);
+  const label=total>99?'99+':String(total);
+  if(count.textContent!==label)count.textContent=label;
+  count.classList.toggle('has-count',total>0);
   trigger.setAttribute('aria-label',total?'Abrir menú de funciones. '+total+' avisos pendientes':'Abrir menú de funciones');
  };
  const filter=()=>{
-  const q=search.value.trim().toLocaleLowerCase('es');
-  let matches=0;
-  drawer.querySelectorAll('button[data-page]').forEach(button=>{
+  const q=search.value.trim().toLocaleLowerCase('es');let matches=0;
+  drawer.querySelectorAll('#admin-menu button[data-page],#rs-admin-subnav button[data-page]').forEach(button=>{
    const hit=!q||button.textContent.toLocaleLowerCase('es').includes(q);
    button.hidden=!hit;if(hit)matches++;
   });
   let note=drawer.querySelector('.rs-drawer-no-results');
   if(!note){note=document.createElement('div');note.className='rs-drawer-no-results';note.textContent='No encontramos esa función. Prueba otra palabra.';tools.append(note)}
-  note.hidden=!q||matches>0;
-  tools.classList.toggle('has-query',!!q);
+  note.hidden=!q||matches>0;tools.classList.toggle('has-query',!!q);
  };
- const observer=new MutationObserver(()=>{sync();filter()});observer.observe(drawer,{subtree:true,childList:true,characterData:true,attributes:true});
- const close=()=>{drawer.classList.remove('is-open');backdrop.classList.remove('is-open');document.body.classList.remove('rs-drawer-open');trigger.setAttribute('aria-expanded','false');drawer.setAttribute('aria-hidden','true');trigger.focus({preventScroll:true});};
- const open=()=>{drawer.classList.add('is-open');backdrop.classList.add('is-open');document.body.classList.add('rs-drawer-open');trigger.setAttribute('aria-expanded','true');drawer.setAttribute('aria-hidden','false');sync();filter();setTimeout(()=>search.focus({preventScroll:true}),80);};
+ // Observar solo la estructura de navegación. No observar atributos/textos:
+ // el filtro y el contador modifican esos valores y producirían un ciclo infinito.
+ const observer=new MutationObserver(()=>{sync();filter()});
+ observer.observe(nav,{childList:true,subtree:true});
+ observer.observe(sub,{childList:true,subtree:true});
+ const close=()=>{
+  drawer.classList.remove('is-open');backdrop.classList.remove('is-open');document.body.classList.remove('rs-drawer-open');
+  trigger.setAttribute('aria-expanded','false');drawer.setAttribute('aria-hidden','true');
+ };
+ const open=()=>{
+  drawer.classList.add('is-open');backdrop.classList.add('is-open');document.body.classList.add('rs-drawer-open');
+  trigger.setAttribute('aria-expanded','true');drawer.setAttribute('aria-hidden','false');sync();filter();
+  setTimeout(()=>search.focus({preventScroll:true}),60);
+ };
  trigger.addEventListener('click',()=>drawer.classList.contains('is-open')?close():open());
  drawer.querySelector('.rs-drawer-close').addEventListener('click',close);backdrop.addEventListener('click',close);
  search.addEventListener('input',filter);
  drawer.addEventListener('click',e=>{
   const btn=e.target.closest('button[data-page]');if(!btn)return;
-  if(btn.closest('#admin-menu')){setTimeout(()=>{sync();filter()},50);return;}
+  if(btn.closest('#admin-menu')){setTimeout(()=>{sync();filter()},40);return;}
   close();
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('is-open'))close()});
- sync();filter();window.RSAdminDrawer={open,close,sync};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+ window.addEventListener('focus',sync);
+ sync();filter();
+ window.RSAdminDrawer={open,close,sync};
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
