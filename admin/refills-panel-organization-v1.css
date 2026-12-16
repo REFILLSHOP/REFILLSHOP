@@ -1,0 +1,171 @@
+/* REFILLS SHOP · organización común de ADM GENERAL, REFILLS PAY y ADM REFILLS SHOP.
+   Solo presentación y navegación: no altera datos, permisos, APIs ni lógica de negocio. */
+:root{
+  --rs-org-bg:#07111f;
+  --rs-org-panel:#0d1d30;
+  --rs-org-panel-2:#102844;
+  --rs-org-line:#294865;
+  --rs-org-text:#edf6ff;
+  --rs-org-muted:#9bb2ca;
+  --rs-org-blue:#36a4f5;
+  --rs-org-cyan:#6cdbff;
+}
+html{scroll-behavior:smooth}
+body{background-color:var(--rs-org-bg)}
+button,a,input,select,textarea{touch-action:manipulation}
+:focus-visible{outline:2px solid var(--rs-org-cyan)!important;outline-offset:3px}
+
+/* Hub: tres espacios claros, independientes y fáciles de reconocer. */
+#app .three-access{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:14px!important;
+  max-width:980px!important;
+  margin:30px auto 48px!important;
+}
+#app .access-game{
+  display:grid!important;
+  grid-template-columns:58px minmax(0,1fr)!important;
+  grid-template-rows:1fr!important;
+  align-items:center!important;
+  gap:13px!important;
+  min-height:116px!important;
+  padding:16px!important;
+  border:1px solid var(--rs-org-line)!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,#102945,#0a192b)!important;
+  box-shadow:0 12px 28px #0003,inset 0 1px #ffffff0d!important;
+  color:var(--rs-org-text)!important;
+  text-align:left!important;
+  transition:border-color .18s ease,transform .18s ease,background .18s ease;
+}
+#app .access-game:hover{border-color:#55baff!important;transform:translateY(-2px)}
+#app .access-art{
+  grid-column:1!important;grid-row:1!important;
+  width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;
+  border-radius:15px!important;
+  display:grid!important;place-items:center!important;
+  background:#173b60!important;border:1px solid #3977a8!important;
+  color:#9cddff!important;
+}
+#app .access-art svg{width:27px!important;height:27px!important;display:block!important}
+#app .access-art .rs-access-index,#app .access-art .rs-access-arrow{display:none!important}
+#app .rs-access-copy{grid-column:2!important;grid-row:1!important;display:grid!important;gap:5px!important}
+#app .rs-access-copy>small{font-size:9px!important;letter-spacing:.1em!important;color:#8fc9f4!important}
+#app .rs-access-copy>strong{font-size:14px!important;line-height:1.25!important;font-weight:850!important;color:#f3f8ff!important}
+#app .rs-access-copy>em{display:flex!important;align-items:center;gap:7px;margin-top:4px;font-size:9px!important;font-style:normal!important;color:#a8c7e4!important}
+#app .rs-access-copy>em b{font-size:14px!important;color:var(--rs-org-cyan)!important}
+#app .access-pay .access-art{background:#123c3b!important;border-color:#2d7169!important;color:#9be8d4!important}
+#app .access-team .access-art{background:#292b50!important;border-color:#555a91!important;color:#c6caff!important}
+#app .rs-hub-intro{max-width:980px;margin:0 auto}
+#app .hub-heading{max-width:760px;margin:0 auto;text-align:left;padding:26px 0 0}
+#app .hub-heading h1{font-size:clamp(29px,5vw,42px)!important;margin:8px 0 10px!important}
+#app .hub-heading p{max-width:620px;font-size:14px!important;line-height:1.6!important}
+#app .rs-hub-foot{max-width:980px;margin:0 auto;border-top:1px solid #294865;padding-top:16px;color:#8eaac6;font-size:11px}
+
+/* ADM GENERAL: separar visualmente las áreas y hacer la navegación predecible. */
+.general-app .general-header{
+  min-height:68px!important;padding:12px clamp(14px,3vw,28px)!important;
+  border-bottom:1px solid #294865!important;border-radius:0!important;
+  background:#08182a!important;box-shadow:0 8px 24px #0002!important;
+}
+.general-app .general-header>div{text-align:left!important}
+.general-app .general-header>div strong{font-size:14px!important;letter-spacing:.04em}
+.general-app .general-header>div small{font-size:9px!important}
+.general-app .general-navigation{padding:15px clamp(14px,3vw,28px) 0!important}
+.general-app .general-navigation #admin-menu{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:9px!important;
+  max-width:1120px;margin:0 auto;
+}
+.general-app .general-navigation .side-item{
+  min-height:58px!important;display:flex!important;flex-direction:row!important;
+  justify-content:flex-start!important;align-items:center!important;gap:10px!important;
+  padding:12px 14px!important;border:1px solid #294865!important;border-radius:13px!important;
+  background:#0d2035!important;color:#b9cee3!important;font-size:12px!important;font-weight:750!important;
+}
+.general-app .general-navigation .side-item svg{width:19px!important;height:19px!important;flex:none;color:#83cfff}
+.general-app .general-navigation .side-item.active{
+  background:linear-gradient(135deg,#174c78,#12365b)!important;
+  border-color:#4aa9e9!important;color:#f2f9ff!important;box-shadow:inset 3px 0 #6cdbff!important;
+}
+.general-app .main-content{max-width:1180px!important;padding:26px clamp(14px,3vw,28px) 60px!important}
+.general-app .view-heading{padding:0 0 17px!important;margin-bottom:18px!important;border-bottom:1px solid #223d58!important}
+.general-app .view-heading h1{font-size:clamp(25px,3vw,32px)!important}
+.general-app .view-heading p{max-width:720px!important;font-size:13px!important;line-height:1.55!important}
+.general-app #rs-admin-subnav{
+  display:flex;flex-wrap:wrap;gap:8px!important;overflow:visible!important;
+  padding:0 0 17px!important;margin:0 0 2px!important;border:0!important;background:transparent!important;
+}
+.general-app #rs-admin-subnav[hidden]{display:none!important}
+.general-app #rs-admin-subnav .rs-admin-tab{
+  min-height:39px!important;padding:8px 12px!important;border-radius:11px!important;
+  background:#0d2035!important;border:1px solid #294865!important;color:#b7cde3!important;
+  font-size:11px!important;font-weight:700!important;
+}
+.general-app #rs-admin-subnav .rs-admin-tab.active{
+  background:#174b75!important;border-color:#4ba9e8!important;color:#fff!important;
+}
+.general-app #admin-view{gap:15px!important}
+.general-app #admin-view .surface.section{
+  padding:clamp(15px,2vw,22px)!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#10243a,#0b1b2d)!important;border-color:#294865!important;
+}
+.general-app #admin-view .panel-head{align-items:center;margin-bottom:15px!important}
+.general-app #admin-view .panel-head h2{font-size:17px!important}
+.general-app #admin-view .record{border-radius:12px!important;background:#0a1b2d!important}
+.general-app .general-footer{border-top:1px solid #223d58;margin-top:26px;padding-top:18px!important}
+
+/* ADM REFILLS SHOP: conservar el menú y los permisos, con bloques consistentes. */
+.worker-open .general-app .main-content{max-width:1080px!important}
+.worker-open .general-app .view-heading{margin-bottom:16px!important}
+.worker-open .general-app #admin-view .surface.section{background:#0d2033!important}
+.worker-open .general-app #admin-view .worker-readiness{border-radius:13px!important}
+.worker-open .general-app #admin-view .worker-stats>div{
+  border:1px solid #294865!important;border-radius:13px!important;background:#0a1b2d!important;
+}
+.worker-open .general-app #admin-view .worker-navigation button{
+  border:1px solid #294865!important;background:#10243a!important;border-radius:13px!important;
+}
+.worker-open .general-app #admin-view .worker-navigation button.active{
+  background:linear-gradient(135deg,#65dfff,#2a85ed)!important;color:#04152b!important;
+}
+
+/* REFILLS PAY: estado, pasos y acciones en orden de uso. */
+#app .rs-pay-topbar{
+  position:sticky!important;top:0!important;z-index:90!important;
+  padding:12px 14px!important;border-bottom:1px solid #294865!important;
+  background:#08182af2!important;backdrop-filter:blur(12px);
+}
+#app .rs-pay-topbar strong{font-size:11px!important;letter-spacing:.07em!important}
+#app .rs-pay-menu{border:1px solid #294865!important;border-radius:14px!important;background:#0b1d30!important}
+#app .card{border-radius:16px!important}
+#app .pay-checklist{gap:9px!important}
+#app .pay-checklist>div{border-radius:12px!important;background:#0a1b2d!important;border-color:#294865!important;padding:14px!important}
+#app .pay-checklist strong{font-size:13px!important}
+#app .pay-checklist b{font-size:10px!important}
+#app .notice{border-radius:12px!important}
+
+/* Tablet y móvil: tarjetas apiladas y áreas táctiles cómodas. */
+@media(max-width:850px){
+  #app .three-access{grid-template-columns:1fr!important;max-width:620px!important;gap:10px!important;margin:22px auto 36px!important}
+  #app .access-game{min-height:86px!important;padding:13px!important;grid-template-columns:50px minmax(0,1fr)!important}
+  #app .access-art{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
+  .general-app .general-navigation{display:none!important}
+  .general-app .main-content{padding:19px 13px 52px!important}
+  .general-app .view-heading{align-items:flex-start!important;flex-direction:column!important;gap:10px!important}
+  .general-app .heading-actions{width:100%;justify-content:flex-start}
+  .general-app #rs-admin-subnav{gap:7px!important;flex-wrap:nowrap!important;overflow-x:auto!important;padding:2px 0 13px!important;scrollbar-width:thin}
+  .general-app #rs-admin-subnav .rs-admin-tab{flex:0 0 auto!important}
+}
+@media(max-width:420px){
+  #app .hub-heading{padding-top:18px}
+  #app .access-game{min-height:78px!important;padding:11px!important;gap:10px!important}
+  #app .rs-access-copy>strong{font-size:12px!important}
+  .general-app .general-header{gap:7px!important;padding:9px 10px!important}
+  .general-app .general-header>div strong{font-size:12px!important}
+  .general-app .general-header>a{flex:0 0 36px;width:36px;height:36px}
+  .general-app .main-content{padding-inline:11px!important}
+  .general-app #admin-view .surface.section{padding:13px!important}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.access-game{transition:none!important}}
