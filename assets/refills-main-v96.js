@@ -687,7 +687,7 @@ function workBadgeMarkup(){return '<b class="work-badge" data-work-badge="orders
 function headerNav(){
  const top=document.getElementById('topnav'),bottom=document.getElementById('bottomnav');
  if(!s.user||s.guestMode){
-  const publicPages=[['inicio','Inicio'],['recargas','Recargas'],['gift','Gift Cards'],['pedidos','Pedidos']];
+  const publicPages=[['inicio','Inicio'],['recargas','Recargas'],['gift','Gift Cards'],['pedidos','Pedidos'],['login','Acceso']];
   if(top){top.style.display='';top.innerHTML=publicPages.map(([id,label])=>`<button class="top-link ${s.page===id?'active':''}" data-action="nav" data-page="${id}">${I(icons[id],'tiny')}${label}</button>`).join('')}
   if(bottom){bottom.style.display='';bottom.innerHTML=publicPages.map(([id,label])=>`<button class="bottom-item ${s.page===id?'active':''}" data-action="nav" data-page="${id}">${I(icons[id])}<span>${label}</span></button>`).join('')}
   const actions=document.querySelector('.top-actions');if(actions){actions.style.display='';const profile=actions.querySelector('[data-page="perfil"]');if(profile)profile.hidden=true;}
