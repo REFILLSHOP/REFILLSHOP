@@ -222,3 +222,120 @@ button,a,input,select,textarea{touch-action:manipulation}
   .general-app #rs-admin-subnav{gap:7px!important;margin-bottom:13px!important;padding-bottom:8px!important}
   .general-app #rs-admin-subnav .rs-admin-tab{min-height:38px!important;padding:8px 11px!important;font-size:10px!important}
 }
+
+
+/* MENÚ compacto desplegable desde la barra superior. */
+.general-navigation{display:none!important}
+.rs-menu-panel{
+  position:absolute!important;z-index:105!important;top:calc(100% + 7px)!important;
+  left:8px!important;right:8px!important;width:auto!important;max-width:760px!important;
+  max-height:min(70vh,620px)!important;margin:0 auto!important;padding:13px!important;
+  overflow:auto!important;overscroll-behavior:contain;
+  border:1px solid #315577!important;border-radius:17px!important;
+  background:#091a2c!important;box-shadow:0 22px 55px #000b!important;
+  opacity:0;visibility:hidden;transform:translateY(-7px);
+  transition:opacity .16s ease,transform .16s ease,visibility .16s ease;
+}
+.rs-menu-panel.is-open{opacity:1;visibility:visible;transform:translateY(0)}
+.rs-menu-panel .general-navigation{display:block!important;position:static!important;padding:0!important;background:transparent!important;border:0!important}
+.rs-menu-panel #admin-menu{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+ max-width:none!important;overflow:visible!important;padding:0!important;
+}
+.rs-menu-panel #admin-menu .side-item{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ min-height:47px!important;padding:10px 12px!important;gap:9px!important;
+ border:1px solid #294865!important;border-radius:11px!important;
+ background:#0d2035!important;color:#c7d9ec!important;font-size:11px!important;
+}
+.rs-menu-panel #admin-menu .side-item.active{background:#174b75!important;border-color:#4ba9e8!important;color:#fff!important}
+.rs-menu-panel #admin-menu .work-badge,.rs-menu-panel #rs-admin-subnav .work-badge{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:20px!important;height:20px!important;margin-left:auto!important;padding:0 6px!important;
+ border-radius:20px!important;background:#dc4057!important;color:#fff!important;
+ font-size:10px!important;font-weight:850!important;
+}
+.rs-menu-panel #rs-admin-subnav:not([hidden]){
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+ margin:13px 0 0!important;padding:13px 0 0!important;
+ border-top:1px solid #294865!important;background:transparent!important;overflow:visible!important;
+}
+.rs-menu-panel #rs-admin-subnav:before{content:"SUBMENÚ";grid-column:1/-1;color:#83b7e0;font-size:9px;font-weight:850;letter-spacing:.1em}
+.rs-menu-panel #rs-admin-subnav .rs-admin-tab{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ min-height:43px!important;padding:9px 11px!important;gap:8px!important;
+ border:1px solid #294865!important;border-radius:10px!important;
+ background:#0b1e32!important;color:#c3d8ec!important;font-size:10px!important;
+}
+.rs-menu-panel #rs-admin-subnav .rs-admin-tab.active{background:#174b75!important;border-color:#4ba9e8!important;color:#fff!important}
+.rs-menu-panel [hidden]{display:none!important}
+.rs-menu-trigger{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:8px;
+ flex:0 0 auto;min-height:39px;padding:8px 12px!important;
+ border:1px solid #3975a6!important;border-radius:11px!important;
+ background:#123252!important;color:#eff8ff!important;font-size:11px!important;font-weight:850!important;
+}
+.rs-menu-trigger svg{width:17px;height:17px;flex:none}
+.rs-menu-trigger .rs-menu-total{display:none;min-width:19px;height:19px;align-items:center;justify-content:center;padding:0 5px;border-radius:20px;background:#dc4057;color:#fff;font-size:10px}
+.rs-menu-trigger .rs-menu-total.has-count{display:inline-flex}
+.rs-menu-backdrop{position:fixed;z-index:100;inset:0;background:#0008;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+.rs-menu-backdrop.is-open{opacity:1;visibility:visible}
+.general-header{position:sticky!important;isolation:isolate}
+.general-header .rs-menu-trigger{order:3}
+.general-header #refresh-all{order:4}
+@media(max-width:850px){
+ .rs-menu-panel{left:7px!important;right:7px!important;max-height:72vh!important;padding:11px!important}
+ .rs-menu-panel #admin-menu,.rs-menu-panel #rs-admin-subnav:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .rs-menu-panel #admin-menu .side-item{min-height:45px!important;padding:9px!important}
+ .rs-menu-trigger{min-height:37px!important;padding:7px 10px!important}
+}
+@media(max-width:360px){
+ .rs-menu-panel #admin-menu,.rs-menu-panel #rs-admin-subnav:not([hidden]){grid-template-columns:1fr!important}
+ .rs-menu-trigger{font-size:10px!important;padding-inline:8px!important}
+}
+.rs-menu-panel .general-navigation #admin-menu .side-item .work-badge[hidden]{display:none!important}
+
+/* Centro privado: acceso limpio, compacto y sin mensajes de bienvenida repetidos. */
+#app .rs-hub-intro{display:none!important}
+#app .hub-heading{padding:28px 0 4px!important;text-align:left!important}
+#app .hub-heading>small{font-size:9px!important;letter-spacing:.13em!important;color:#83bde9!important}
+#app .hub-heading h1{font-size:clamp(25px,5vw,34px)!important;margin:7px 0 0!important}
+#app .hub-heading p{display:none!important}
+#app .three-access{
+ display:grid!important;grid-template-columns:1fr!important;gap:11px!important;
+ max-width:760px!important;margin:22px auto 34px!important;
+}
+#app .access-game{
+ position:relative!important;display:grid!important;
+ grid-template-columns:54px minmax(0,1fr) 20px!important;grid-template-rows:auto auto!important;
+ align-items:center!important;gap:3px 14px!important;min-height:88px!important;
+ padding:15px!important;border:1px solid #294a6b!important;border-radius:16px!important;
+ background:linear-gradient(110deg,#102a47,#0a1b2e)!important;
+ box-shadow:0 8px 22px #0003,inset 0 1px #ffffff0a!important;text-align:left!important;
+}
+#app .access-game:hover{transform:translateY(-1px);border-color:#4a9bd3!important}
+#app .access-art{
+ grid-column:1!important;grid-row:1/3!important;width:52px!important;height:52px!important;
+ min-width:52px!important;min-height:52px!important;border-radius:14px!important;
+ display:grid!important;place-items:center!important;background:#153b60!important;
+ border:1px solid #3976a7!important;color:#9bdcff!important;
+}
+#app .access-art svg{width:26px!important;height:26px!important}
+#app .access-art .rs-access-index{display:none!important}
+#app .access-art .rs-access-arrow{display:none!important}
+#app .rs-access-copy{grid-column:2!important;grid-row:1/3!important;display:grid!important;gap:5px!important}
+#app .rs-access-copy>small{font-size:9px!important;letter-spacing:.09em!important;color:#85bce6!important;margin:0!important}
+#app .rs-access-copy>strong{font-size:14px!important;line-height:1.25!important;font-weight:850!important;color:#f2f8ff!important}
+#app .rs-access-copy>em{margin:0!important;font-size:10px!important;font-style:normal!important;color:#9bbbd7!important}
+#app .rs-access-copy>em b{color:#72d7ff!important;font-size:15px!important}
+#app .access-game:after{grid-column:3!important;grid-row:1/3!important;content:"›"!important;display:block!important;color:#8bd4ff!important;font-size:28px!important}
+#app .access-pay .access-art{background:#123b39!important;border-color:#2b7169!important;color:#9ce9d5!important}
+#app .access-team .access-art{background:#292b50!important;border-color:#555a91!important;color:#c8caff!important}
+#app .rs-hub-foot{display:none!important}
+@media(max-width:480px){
+ #app .hub-heading{padding-top:23px!important}
+ #app .three-access{gap:9px!important;margin-top:17px!important}
+ #app .access-game{min-height:82px!important;padding:12px!important;grid-template-columns:48px minmax(0,1fr) 17px!important;gap:3px 11px!important}
+ #app .access-art{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important}
+ #app .rs-access-copy>strong{font-size:13px!important}
+}
