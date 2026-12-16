@@ -2230,7 +2230,7 @@ else if(labels[location.hash.slice(1)])requestedPage=location.hash.slice(1);
 s.afterAuthPage=requestedPage==='login'?'inicio':requestedPage;
 s.user=null;s.role='guest';s.authSession=null;s.profile=null;s.member=false;s.guestMode=false;s.resellerPortal=null;
 s.page=['admin','revendedores','perfil'].includes(requestedPage)?'login':(['inicio','recargas','gift','pedidos','login'].includes(requestedPage)?requestedPage:'inicio');
-if(rsReadReferral())s.authMode='register';
+if(rsReadReferral())s.authMode='login';
 render();
 loadLiveCatalog();
 /* Un solo programador, sin hacer consultas ni repintar mientras la app está oculta. */
