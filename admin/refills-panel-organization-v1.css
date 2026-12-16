@@ -151,7 +151,6 @@ button,a,input,select,textarea{touch-action:manipulation}
   #app .three-access{grid-template-columns:1fr!important;max-width:620px!important;gap:10px!important;margin:22px auto 36px!important}
   #app .access-game{min-height:86px!important;padding:13px!important;grid-template-columns:50px minmax(0,1fr)!important}
   #app .access-art{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
-  .general-app .general-navigation{display:none!important}
   .general-app .main-content{padding:19px 13px 52px!important}
   .general-app .view-heading{align-items:flex-start!important;flex-direction:column!important;gap:10px!important}
   .general-app .heading-actions{width:100%;justify-content:flex-start}
