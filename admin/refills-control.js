@@ -183,8 +183,8 @@ function navigate(page,first=false){document.body.classList.remove('rs-marketing
  renderMenu();
  const category={overview:'notes',orders:'orders',movements:'messages',chat:'support',tickets:'tickets',resellers:'deposits'}[page];if(category)void window.RSWorkAlerts?.mark(category);
  const meta=MENU.find(m=>m[0]===page),group=groupFor(page);$('crumb-name').textContent=group[1]+(group[3].length>1?' / '+meta[1]:'');
- $('view-title').textContent=page==='overview'?'Tu tienda hoy':meta[1];
- $('view-description').textContent=meta[3];
+ $('view-title').textContent=page==='overview'?'Resumen':meta[1];
+ $('view-description').textContent=page==='overview'?'':meta[3];
  const searchId={orders:'filter-orders',customers:'filter-customers',games:'filter-games',offers:'filter-offers'}[page];
  const heading=document.querySelector('.heading-actions');
  if(heading)heading.innerHTML=(searchId?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'')+'<button type="button" id="refresh-view" class="btn secondary small"><span>Actualizar</span>'+ico('refresh')+'</button>';
