@@ -690,12 +690,12 @@ function headerNav(){
   const publicPages=[['inicio','Inicio'],['recargas','Recargas'],['gift','Gift Cards'],['pedidos','Pedidos']];
   if(top){top.style.display='';top.innerHTML=publicPages.map(([id,label])=>`<button class="top-link ${s.page===id?'active':''}" data-action="nav" data-page="${id}">${I(icons[id],'tiny')}${label}</button>`).join('')}
   if(bottom){bottom.style.display='';bottom.innerHTML=publicPages.map(([id,label])=>`<button class="bottom-item ${s.page===id?'active':''}" data-action="nav" data-page="${id}">${I(icons[id])}<span>${label}</span></button>`).join('')}
-  const actions=document.querySelector('.top-actions');if(actions)actions.style.display='';
+  const actions=document.querySelector('.top-actions');if(actions){actions.style.display='';const profile=actions.querySelector('[data-page="perfil"]');if(profile)profile.hidden=true;}
   const access=document.getElementById('admin-mobile-access');if(access)access.classList.remove('is-visible');
   updateChangeBadge();
   return;
  }
- const actions=document.querySelector('.top-actions');if(actions)actions.style.display='';
+ const actions=document.querySelector('.top-actions');if(actions){actions.style.display='';const profile=actions.querySelector('[data-page="perfil"]');if(profile)profile.hidden=false;}
  const publicLabels={inicio:labels.inicio,recargas:labels.recargas,gift:labels.gift,pedidos:labels.pedidos,perfil:labels.perfil};
  if(top){top.style.display='';top.innerHTML=Object.entries(publicLabels).map(([id,label])=>`<button class="top-link ${s.page===id||(s.page==='detalle'&&id==='recargas')?'active':''}" data-action="nav" data-page="${id}">${I(icons[id],'tiny')}${label}</button>`).join('')+
   `<button class="top-link ${s.page==='revendedores'?'active':''}" data-action="nav" data-page="revendedores">${I('wallet','tiny')} Mayoristas</button>`+
@@ -1077,8 +1077,8 @@ async function verifyPlayerIdentity(expectedGeneration=rsPlayerVerifyGeneration)
  const offer=itemBy(s.detailId)?.offers?.[s.selected];
  const value=String(document.getElementById('player-input')?.value||s.player||'').trim();
  s.player=value;
- if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
  if(!offer){toast('Selecciona una oferta.');return}
+ if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
  if(offer.kind==='pin'&&!offer.targetSchema?.length){toast('Este producto no necesita validar un jugador.');return}
  if(value.length<3){toast('Escribe primero el ID del jugador.');document.getElementById('player-input')?.focus();return}
  let payload;
@@ -1315,8 +1315,8 @@ function startCheckoutCountdown(){
 }
 async function startPaymentReservation(button){
  const g=itemBy(s.detailId),o=g?.offers?.[s.selected],player=String(s.player||'').trim();
+ if(!g||!o){toast('Selecciona una recarga válida.');return}
  if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
- if(!s.user||!g||!o){toast('Selecciona una recarga válida.');return}
  if(!s.salesEnabled||!o.purchasable||!o.inStock){toast('La tienda todavía no acepta compras. No transfieras dinero.');return}
  await loadCustomerOrders();
  const duplicate=rsPendingDuplicate(g.id,o.id,player);
