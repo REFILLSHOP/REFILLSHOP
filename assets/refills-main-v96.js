@@ -25,7 +25,7 @@ const RS_NOTICE_TTL=86400000;
  }catch{}
 })();
 /* El catálogo antiguo guardado en localStorage no se reintroduce. */
-const s={page:'inicio',authMode:'login',authCountry:getStored('authCountry','+53'),authBusy:false,authError:'',rememberSession:(()=>{try{return localStorage.getItem('refills_shop_remember_session')!=='false'}catch{return true}})(),afterAuthPage:'inicio',authSession:null,profile:null,member:false,resellerPortal:null,resellerLoading:false,wholesalePrices:{},resellerOrders:[],resellerDeposits:[],resellerCurrency:'USDT',resellerDepositCurrency:'USDT',resellerDepositMethod:'USDT',resellerDepositStage:'methods',detailId:null,search:'',filter:'todos',offerGroup:'recargas',regionChoice:null,playerTargets:{},playerCheck:null,resellerPreview:null,resellerPreviewTier:'free',sort:'name',payment:'sm',selected:0,player:'',checkoutSession:null,qty:1,modal:null,usdtPayment:null,recentTopups:[],recentTopupsLoaded:false,changes:[],changesLoaded:false,changesLastSeen:getStored('changesSeen',0),changesLastToast:0, nickname:getStored('nickname','Invitado'),favorites:getStored('favs',[]),orders:[],showFavs:false,selectedOrder:null, role:(window.REFILLS_SESSION&&window.REFILLS_SESSION.role)||'guest', user:(window.REFILLS_SESSION&&window.REFILLS_SESSION.user)||null,
+const s={page:'inicio',authMode:'login',guestMode:false,authCountry:getStored('authCountry','+53'),authBusy:false,authError:'',rememberSession:(()=>{try{return localStorage.getItem('refills_shop_remember_session')!=='false'}catch{return true}})(),afterAuthPage:'inicio',authSession:null,profile:null,member:false,resellerPortal:null,resellerLoading:false,wholesalePrices:{},resellerOrders:[],resellerDeposits:[],resellerCurrency:'USDT',resellerDepositCurrency:'USDT',resellerDepositMethod:'USDT',resellerDepositStage:'methods',detailId:null,search:'',filter:'todos',offerGroup:'recargas',regionChoice:null,playerTargets:{},playerCheck:null,resellerPreview:null,resellerPreviewTier:'free',sort:'name',payment:'sm',selected:0,player:'',checkoutSession:null,qty:1,modal:null,usdtPayment:null,recentTopups:[],recentTopupsLoaded:false,changes:[],changesLoaded:false,changesLastSeen:getStored('changesSeen',0),changesLastToast:0, nickname:getStored('nickname','Invitado'),favorites:getStored('favs',[]),orders:[],showFavs:false,selectedOrder:null, role:(window.REFILLS_SESSION&&window.REFILLS_SESSION.role)||'guest', user:(window.REFILLS_SESSION&&window.REFILLS_SESSION.user)||null,
 rates:getStored('rates',{usdtSm:300,smCup:3,gainSM:0}), adminTab:'resumen',
 adminOrders:getStored('adminOrders',[]), reseller:getStored('reseller',{plan:null,wallet:{USDT:0,CUP:0,SM:0},ledger:[]}),
 paymentConfig:getStored('paymentConfig',{smReceiver:'',cupCard:'',cupConfirmPhone:'',usdtAddress:'',usdtEnabled:false,whatsappNumber:''}),
@@ -386,8 +386,36 @@ async function signInWithPhone(phone,password,remember=s.rememberSession){
  await loadAccountProfile(user);
  return user;
 }
+function activateGuestSession(authUser,session=s.authSession){
+ if(!authUser?.id||authUser.is_anonymous!==true)throw Error('Supabase no devolvió una sesión de invitado válida.');
+ s.authSession=session||s.authSession;
+ if(s.authSession)s.authSession.user=authUser;
+ s.guestMode=true;s.profile=null;s.member=false;s.role='guest';s.staffAccess=null;
+ s.user={id:authUser.id,name:'Invitado',phone:'',email:'',app_metadata:authUser.app_metadata||{},is_anonymous:true};
+ s.nickname='Invitado';rsNoticeAccount();
+ void loadCustomerOrders();
+ return s.user;
+}
+async function signInAsGuest(){
+ const data=await authRequest('/auth/v1/signup',{method:'POST',body:{data:{refills_guest:true}}});
+ if(!data?.access_token||!data?.refresh_token)throw Error('Supabase no creó la sesión de invitado. Activa los inicios de sesión anónimos.');
+ const session=saveAuthSession(data,true);
+ const authUser=await authRequest('/auth/v1/user',{token:session.access_token});
+ return activateGuestSession(authUser,session);
+}
+async function ensureGuestSession(){
+ if(s.user)return s.user;
+ const existing=await validAuthSession();
+ if(existing?.access_token){
+  const authUser=await authRequest('/auth/v1/user',{token:existing.access_token});
+  if(authUser.is_anonymous===true)return activateGuestSession(authUser,existing);
+  s.authSession.user=authUser;await loadAccountProfile(authUser);return s.user;
+ }
+ return signInAsGuest();
+}
 async function loadAccountProfile(authUser=s.authSession?.user){
  if(!authUser)return null;
+ s.guestMode=false;
  const data=await edgeRequest('rs10-api','/profile',{auth:true});
  s.profile=data.profile||null;s.rewardCoupons=[];s.rewardsLoaded=false;s.myWeekRank=null;s.recentTopupsLoaded=false;
  s.member=!!data.resellerActive;
@@ -486,7 +514,7 @@ async function handleAuthSubmit(form){
 }
 async function signOutRefills(){
  try{const session=await validAuthSession();if(session?.access_token)await authRequest('/auth/v1/logout',{method:'POST',token:session.access_token})}catch{}
- clearAuthSession();s.profileTab='activity';s.rsProTab='summary';s.engageData=null;s.ticketData=null;s.promoData=null;s.user=null;s.myWeekRank=null;s.recentTopupsLoaded=false;s.rewardCoupons=[];s.rewardsLoaded=false;s.orders=[];rsNoticeAccount();s.profile=null;s.member=false;s.role='guest';s.resellerPortal=null;s.reseller={...s.reseller,plan:null,wallet:{USDT:0,CUP:0,SM:0}};s.page='login';s.authMode='login';s.afterAuthPage='inicio';s.modal=null;render(true);toast('Has cerrado tu sesión.');
+ clearAuthSession();s.guestMode=false;s.profileTab='activity';s.rsProTab='summary';s.engageData=null;s.ticketData=null;s.promoData=null;s.user=null;s.myWeekRank=null;s.recentTopupsLoaded=false;s.rewardCoupons=[];s.rewardsLoaded=false;s.orders=[];rsNoticeAccount();s.profile=null;s.member=false;s.role='guest';s.resellerPortal=null;s.reseller={...s.reseller,plan:null,wallet:{USDT:0,CUP:0,SM:0}};s.page='login';s.authMode='login';s.afterAuthPage='inicio';s.modal=null;render(true);toast('Has cerrado tu sesión.');
 }
 async function activateResellerPlan(tier){
  if(!s.user){s.afterAuthPage='revendedores';navigate('login');return}
@@ -658,8 +686,8 @@ const main=document.getElementById('app'),modalRoot=document.getElementById('mod
 function workBadgeMarkup(){return '<b class="work-badge" data-work-badge="orders,messages,notes,support,tickets,deposits,dls,devices,methods" hidden></b>'}
 function headerNav(){
  const top=document.getElementById('topnav'),bottom=document.getElementById('bottomnav');
- if(!s.user){
-  const publicPages=[['inicio','Inicio'],['recargas','Recargas'],['gift','Gift Cards'],['pedidos','Pedidos'],['login','Entrar']];
+ if(!s.user||s.guestMode){
+  const publicPages=[['inicio','Inicio'],['recargas','Recargas'],['gift','Gift Cards'],['pedidos','Pedidos']];
   if(top){top.style.display='';top.innerHTML=publicPages.map(([id,label])=>`<button class="top-link ${s.page===id?'active':''}" data-action="nav" data-page="${id}">${I(icons[id],'tiny')}${label}</button>`).join('')}
   if(bottom){bottom.style.display='';bottom.innerHTML=publicPages.map(([id,label])=>`<button class="bottom-item ${s.page===id?'active':''}" data-action="nav" data-page="${id}">${I(icons[id])}<span>${label}</span></button>`).join('')}
   const actions=document.querySelector('.top-actions');if(actions)actions.style.display='';
@@ -1049,6 +1077,7 @@ async function verifyPlayerIdentity(expectedGeneration=rsPlayerVerifyGeneration)
  const offer=itemBy(s.detailId)?.offers?.[s.selected];
  const value=String(document.getElementById('player-input')?.value||s.player||'').trim();
  s.player=value;
+ if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
  if(!offer){toast('Selecciona una oferta.');return}
  if(offer.kind==='pin'&&!offer.targetSchema?.length){toast('Este producto no necesita validar un jugador.');return}
  if(value.length<3){toast('Escribe primero el ID del jugador.');document.getElementById('player-input')?.focus();return}
@@ -1097,7 +1126,7 @@ function rsDlsLinkFormat(value){
 }
 function rsDlsLinkFields(){return '<section class="card panel rs-dls-guide"><div class="rs-dls-guide-head"><span class="stage">1</span><div><h2>Compra de un amigo en DLS</h2><p class="helper">Prepara el enlace de pago de Google Play para tu oferta. La entrega será manual.</p></div></div><ol class="rs-dls-steps"><li><b>Activa una VPN de Estados Unidos</b><span>Hazlo antes de abrir DLS si tu cuenta de Google Play es de EE. UU. Revisa también que la región real de tu cuenta de Play sea EE. UU.; la VPN por sí sola no cambia esa región.</span></li><li><b>Abre DLS y elige la oferta</b><span>Busca dentro del juego exactamente la misma oferta que seleccionaste aquí. En la pantalla de Google Play verifica el producto y el precio en USD.</span></li><li><b>Elige «Solicitar que otra persona pague»</b><span>En los métodos de pago de Google Play toca esa opción y después «Compartir enlace de pago».</span></li><li><b>Copia el enlace para tu amigo</b><span>Selecciona «Copiar» o compártelo contigo mismo, vuelve a Refills Shop y pégalo abajo. El enlace vence a las 24 horas.</span></li></ol><label class="sheet-label" for="rs-dls-google-link">Enlace de compra de un amigo<input id="rs-dls-google-link" class="field" type="url" inputmode="url" maxlength="2048" value="'+esc(s.dlsGoogleLink||'')+'" placeholder="https://play.app.goo.gl/…" autocomplete="off"></label><p id="rs-dls-link-feedback" class="helper" role="status">Se comprobará el formato. La vigencia, región y oferta requieren revisión.</p><div class="rs-dls-note">Si no aparece la opción, el precio no está en USD o no coincide la oferta, detente y no pagues. Google Play exige que quien solicita y quien paga estén en la misma región. Nunca compartas contraseñas ni códigos de vinculación de tu cuenta.</div><a class="rs-dls-official" href="https://support.google.com/googleplay/answer/14551162?hl=es" target="_blank" rel="noopener noreferrer">Ver instrucciones oficiales de Google Play ↗</a><p class="rs-confirm-warning">El administrador revisará la oferta y la región antes de mostrarte cómo transferir. No pagues hasta recibir su autorización.</p></section>';}
 async function rsDlsSend(button){
- if(!s.user){s.page='login';render(true);toast('Inicia sesión para solicitar la recarga.');return;}
+ if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
  const contactPhone=(s.dlsContactPhone||'').trim().replace(/[\s()-]/g,'');if(!/^\+?[0-9]{8,15}$/.test(contactPhone)){toast('Escribe un número de teléfono válido.');return;}
  const googleLink=String(s.dlsGoogleLink||'').trim();if(!rsDlsLinkFormat(googleLink)){toast('El enlace de Google Play no es válido.');return;}
  const offerId=rsDlsOffers?.[s.selected]?.id,method=s.payment,o=rsDlsOffers?.find(o=>o.id===offerId),q=priceFor(o,method);
@@ -1286,6 +1315,7 @@ function startCheckoutCountdown(){
 }
 async function startPaymentReservation(button){
  const g=itemBy(s.detailId),o=g?.offers?.[s.selected],player=String(s.player||'').trim();
+ if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
  if(!s.user||!g||!o){toast('Selecciona una recarga válida.');return}
  if(!s.salesEnabled||!o.purchasable||!o.inStock){toast('La tienda todavía no acepta compras. No transfieras dinero.');return}
  await loadCustomerOrders();
@@ -1703,7 +1733,7 @@ else if(s.page==='revendedores')main.innerHTML=resellerPage();
 else if(s.page==='admin')main.innerHTML=s.role==='admin'?`<div class="catalog-top"><div class="eyebrow">ADMINISTRACIÓN / REFILLS SHOP</div><h1 class="page-title">Centro de control</h1><p class="page-lead">Tu catálogo, precios, clientes, pedidos y conexión real con Central One se administran desde el panel seguro conectado a Supabase.</p><section class="card panel" style="max-width:640px;margin:20px auto;padding:24px"><div style="display:grid;gap:12px"><a class="btn primary full" href="/REFILLSHOP/admin/">${I('shield','tiny')} Abrir administración real</a><a class="btn secondary full" href="/REFILLSHOP/admin/#centralone">${I('settings','tiny')} Central One y conexiones</a><a class="btn secondary full" href="/REFILLSHOP/admin/#games">${I('game','tiny')} Crear juegos y ofertas</a><button class="btn ghost full" data-action="nav" data-page="inicio">Volver a la tienda</button></div></section></div>`:`<div class="catalog-top"><h1 class="page-title">Acceso restringido</h1><p class="page-lead">Esta área requiere una sesión administrativa válida.</p><button class="btn primary" data-action="nav" data-page="login">Iniciar sesión</button></div>`;
 modal();if(scroll)window.scrollTo({top:0,behavior:'instant'})}
 function navigate(page){
- if(!s.user&&!['inicio','recargas','gift','detalle','login'].includes(page)){window.rsTrackStep?.('account');s.afterAuthPage=page;s.authMode='login';s.page='login';s.modal=null;render(true);toast('Inicia sesión para continuar.');return}
+ if((!s.user&&!['inicio','recargas','gift','detalle','pedidos','login'].includes(page))||(s.guestMode&&!['inicio','recargas','gift','detalle','pedidos'].includes(page))){window.rsTrackStep?.('account');s.afterAuthPage=page;s.authMode='login';s.page='login';s.modal=null;render(true);toast('Inicia sesión para continuar.');return}
  if(page==='admin'&&s.role!=='admin'){s.page='inicio';render(true);toast('Esta sección requiere permisos de administrador.');return}
  s.modal=null;if(page!=='detalle')s.search='';s.filter='todos';s.showFavs=false;s.page=page;render(true);history.replaceState(null,'','#'+page);if(page==='inicio')void loadRecentTopups(true);if(page==='pedidos'){void loadCustomerOrders();void rsLoadMyReviews()}if(page==='perfil'){void loadMyRewards();void loadCustomerOrders();}
  if(page==='revendedores'&&!s.resellerPortal)void loadResellerPortal(false,true);
@@ -1855,14 +1885,14 @@ case 'delete-order':s.orders=s.orders.filter(o=>o.ref!==b.dataset.ref);save('ord
 function fmtMoney(v){return Number(v||0).toLocaleString('es-ES',{maximumFractionDigits:2})}
 function adminSave(k,v){save(k,v)}
 function authPage(){
- const registering=s.authMode==='register';
+ const registering=false;
  const countryOptions=RS_COUNTRIES.map(([value,label])=>`<option value="${esc(value)}" ${value===s.authCountry?'selected':''}>${esc(label)}</option>`).join('');
  return `<div class="auth-page-v7 rs-auth-new"><section class="auth-card-v7">
   <div class="auth-brand-v7"><div class="brandmark"><img src="${document.querySelector('.brandmark img')?.src||''}" alt=""></div><span><strong>REFILLS SHOP</strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></div>
   <div class="eyebrow">TU CUENTA</div>
   <h1>${registering?'Crea tu cuenta en un minuto':'Entra a tu cuenta'}</h1>
   <p class="auth-lead-v7">${registering?'Guarda tus pedidos y sigue cada recarga desde aquí.':'Consulta tus pedidos y continúa donde lo dejaste.'}</p>
-  <div class="auth-tabs-v7" role="tablist" aria-label="Acceso a la cuenta"><button type="button" role="tab" aria-selected="${!registering}" data-action="auth-mode" data-mode="login" class="${!registering?'active':''}">Entrar</button><button type="button" role="tab" aria-selected="${registering}" data-action="auth-mode" data-mode="register" class="${registering?'active':''}">Crear cuenta</button></div>
+  <p class="auth-lead-v7">Acceso reservado para administración y revendedores. Los clientes compran como invitados, sin crear una cuenta.</p>
   <form id="auth-form" class="auth-form-v7" autocomplete="on">
    ${registering?`<label class="rs-register-photo" for="rs-register-avatar"><span id="rs-register-avatar-preview">${s.pendingAvatarPreview?`<img src="${esc(s.pendingAvatarPreview)}" alt="Vista previa de la foto">`:I('camera')}</span><strong>${s.pendingAvatarPreview?'Cambiar foto':'Añadir foto de perfil'}</strong><small>Opcional · JPG, PNG o WebP · hasta 1,5 MB</small><input id="rs-register-avatar" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>`:''}
    ${registering?`<div class="field-wrap"><label for="auth-fullname">Tu nombre</label><input id="auth-fullname" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="90" placeholder="Nombre y apellidos" required></div>`:''}
@@ -2198,8 +2228,8 @@ else if(location.pathname.replace(/\/$/,'')==='/revendedores')requestedPage='rev
 else if(location.hash.startsWith('#producto/')){const id=decodeURIComponent(location.hash.slice(10));if(itemBy(id)){requestedPage='detalle';s.detailId=id}}
 else if(labels[location.hash.slice(1)])requestedPage=location.hash.slice(1);
 s.afterAuthPage=requestedPage==='login'?'inicio':requestedPage;
-s.user=null;s.role='guest';s.authSession=null;s.profile=null;s.member=false;s.resellerPortal=null;
-s.page=['inicio','recargas','gift','login'].includes(requestedPage)?requestedPage:'inicio';
+s.user=null;s.role='guest';s.authSession=null;s.profile=null;s.member=false;s.guestMode=false;s.resellerPortal=null;
+s.page=['admin','revendedores','perfil'].includes(requestedPage)?'login':(['inicio','recargas','gift','pedidos','login'].includes(requestedPage)?requestedPage:'inicio');
 if(rsReadReferral())s.authMode='register';
 render();
 loadLiveCatalog();
@@ -2237,14 +2267,20 @@ window.addEventListener('online',()=>{void syncPaymentClock();rsUpdateCycle(true
   const session=await validAuthSession();
   if(session){
    const authUser=await authRequest('/auth/v1/user',{token:session.access_token});
-   s.authSession.user=authUser;
-   await loadAccountProfile(authUser);
-   const referralMessage=await rsApplyReferral();if(referralMessage)toast(referralMessage);
-   s.page=requestedPage==='login'?'inicio':requestedPage;
-   if(s.page==='revendedores'&&!s.resellerPortal)await loadResellerPortal(true,false);
-   if(s.page==='admin'&&s.role!=='admin')s.page='inicio';
+   if(authUser.is_anonymous===true){
+    activateGuestSession(authUser,session);
+    s.page=['admin','revendedores','perfil'].includes(requestedPage)?'login':requestedPage;
+   }else{
+    s.authSession.user=authUser;
+    await loadAccountProfile(authUser);
+    const referralMessage=await rsApplyReferral();if(referralMessage)toast(referralMessage);
+    s.page=requestedPage==='login'?'inicio':requestedPage;
+    if(s.page==='revendedores'&&!s.resellerPortal)await loadResellerPortal(true,false);
+    if(s.page==='admin'&&s.role!=='admin')s.page='inicio';
+   }
   }else{
-   s.user=null;s.profile=null;s.member=false;s.role='guest';s.page=['inicio','recargas','gift','login'].includes(requestedPage)?requestedPage:'inicio';
+   s.user=null;s.profile=null;s.member=false;s.guestMode=false;s.role='guest';
+   s.page=['admin','revendedores','perfil'].includes(requestedPage)?'login':(['inicio','recargas','gift','pedidos','login'].includes(requestedPage)?requestedPage:'inicio');
   }
  }catch(error){
   s.user=null;s.profile=null;s.member=false;s.role='guest';s.page=['inicio','recargas','gift','login'].includes(requestedPage)?requestedPage:'inicio';s.authError='No se pudo sincronizar tu cuenta. Revisa tu conexión e inténtalo otra vez.';
