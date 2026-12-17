@@ -751,3 +751,19 @@ html,body{width:100%;max-width:100%;overflow-x:clip}
 .icon-btn,button.icon-btn,[role="button"].icon-btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1}
 :where(button,.btn,[role="button"],a).svg,:where(button,.btn,[role="button"],a)>.svg{display:block;flex:0 0 auto;align-self:center;vertical-align:middle}
 .icon-btn svg,.icon-btn .svg{width:20px;height:20px;margin:auto}
+
+
+/* Guías DLS y Roblox plegables: las ofertas quedan visibles al entrar. */
+.rs-howto{margin:0 0 14px;min-width:0}
+.rs-howto-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 15px;border:1px solid #28517a;border-radius:16px;background:linear-gradient(135deg,#102b49,#0a1a30);color:#eaf5ff;cursor:pointer;list-style:none;text-align:left;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.rs-howto-toggle::-webkit-details-marker{display:none}
+.rs-howto-toggle::marker{content:""}
+.rs-howto-toggle>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.rs-howto-toggle strong{font-size:15px;line-height:1.25}
+.rs-howto-toggle small{font-size:12px;line-height:1.35;color:#9eb8d4}
+.rs-howto-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:#1769bc;color:#fff;font-size:22px;font-weight:800}
+.rs-howto-chevron{font-size:24px;line-height:1;color:#8fcfff;transition:transform .18s ease}
+.rs-howto[open] .rs-howto-chevron{transform:rotate(180deg)}
+.rs-howto>.rs-dls-guide{margin-top:10px;animation:rsHowtoReveal .18s ease-out}
+@keyframes rsHowtoReveal{from{opacity:.65;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:420px){.rs-howto-toggle{min-height:60px;padding:10px 12px;gap:10px}.rs-howto-toggle strong{font-size:14px}}
