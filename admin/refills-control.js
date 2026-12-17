@@ -47,9 +47,9 @@ const MENU=[
 ];
 const GROUPS=[
  ['overview','Resumen','overview',['overview','traffic','sales','marketing']],
- ['orders','Pedidos','orders',['orders','movements','chat','reviews']],
+ ['orders','Pedidos','orders',['orders','movements','chat']],
  ['games','Catálogo','games',['games','offers','rewards']],
- ['customers','Personas','customers',['customers','resellers','staff']],
+ ['customers','Personas','customers',['customers','resellers','staff','reviews']],
  ['payments','Configuración','payments',['payments','centralone','partnerapi']]
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
@@ -184,7 +184,7 @@ function startWorkAlerts(){
 window.addEventListener('rs-work-alerts-ready',()=>startWorkAlerts());
 async function drawStaffAccess(){
  $('admin-view').innerHTML='<section class="rs-staff-console"><header class="rs-staff-intro"><span class="rs-staff-kicker">GESTIÓN DEL EQUIPO</span><h2>Trabajadores</h2><p>Controla los accesos, el capital que asignas y las ganancias generadas por cada persona.</p></header>'+
- '<section class="rs-staff-section rs-staff-finance"><div class="rs-staff-section-head"><div><h3>Capital y ganancias</h3><small>Consulta el dinero asignado, lo utilizado y lo que queda disponible.</small></div><span class="rs-staff-section-icon">＄</span></div><div id="staffFinance" class="list"><p>Consultando cuentas…</p></div></section>'+
+ '<section class="rs-staff-section rs-staff-finance"><div class="rs-staff-section-head"><div><h3>Capital y ganancias</h3><small>Consulta el dinero asignado, lo utilizado y lo que queda disponible. Cuando se agote, podrás asignar nuevo capital manualmente.</small></div><span class="rs-staff-section-icon">＄</span></div><div id="staffFinance" class="list"><p>Consultando cuentas…</p></div></section>'+
  '<details class="rs-staff-section" open><summary><span><b>Equipo autorizado</b><small>Accesos activos y dispositivos vinculados</small></span><i>⌄</i></summary><div id="staffTeam" class="list"></div></details>'+
  '<details class="rs-staff-section"><summary><span><b>Agregar trabajador</b><small>Busca una cuenta registrada y concede acceso</small></span><i>⌄</i></summary><form id="staffSearchForm" class="rs-staff-search-form"><label>Nombre o teléfono<input id="staffSearch" placeholder="Escribe para buscar…"></label><button class="btn primary">Buscar cuenta</button></form><div id="staffCandidates" class="list"></div></details>'+
  '<details class="rs-staff-section"><summary><span><b>Datos de cobro</b><small>Configura los métodos autorizados para cada trabajador</small></span><i>⌄</i></summary><div id="staffPaymentEditor"></div></details>'+
