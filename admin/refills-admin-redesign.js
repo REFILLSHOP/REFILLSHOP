@@ -40,12 +40,19 @@
  window.addEventListener('resize', syncFrame, { passive: true });
  window.addEventListener('hashchange', syncDock);
  document.addEventListener('click', event => {
-  const shortcut = event.target.closest('.mobile-dock [data-page]');
-  if (shortcut) {
+  const destination = event.target.closest('button[data-page]');
+  if (!destination) return;
+  if (destination.closest('.mobile-dock')) {
    document.body.classList.remove('menu-is-open');
-   if (drawer) drawer.hidden = true;
+   if (drawer) {
+    drawer.hidden = true;
+    drawer.setAttribute('aria-hidden', 'true');
+   }
    if (backdrop) backdrop.hidden = true;
   }
+  // The admin engine navigates with history.replaceState(), which does not emit hashchange.
+  // Run after its delegated click handler so the active dock item reflects the selected module.
+  requestAnimationFrame(syncDock);
  });
  if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', syncFrame, { once: true });
