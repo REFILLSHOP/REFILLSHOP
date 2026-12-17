@@ -767,3 +767,21 @@ html,body{width:100%;max-width:100%;overflow-x:clip}
 .rs-howto>.rs-dls-guide{margin-top:10px;animation:rsHowtoReveal .18s ease-out}
 @keyframes rsHowtoReveal{from{opacity:.65;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:420px){.rs-howto-toggle{min-height:60px;padding:10px 12px;gap:10px}.rs-howto-toggle strong{font-size:14px}}
+
+
+/* Filtros del catálogo: conservar el tamaño compacto original, sin heredar altura de botones principales. */
+.catalog-top .chip-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.catalog-top .chip-row>.chip{
+ min-height:32px!important;
+ height:auto;
+ padding:6px 12px!important;
+ border-radius:9px!important;
+ font-size:12px!important;
+ line-height:1.2!important;
+ font-weight:650;
+ flex:0 0 auto;
+}
+@media(max-width:600px){
+ .catalog-top .chip-row{gap:7px}
+ .catalog-top .chip-row>.chip{min-height:31px!important;padding:6px 10px!important;font-size:11px!important}
+}
