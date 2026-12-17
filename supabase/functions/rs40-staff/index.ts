@@ -316,7 +316,7 @@ Deno.serve(async req=>{
     p_note:note
    });
    if(!result?.ok){
-    const messages:Record<string,string>={owner_only:'Solo el dueño puede realizar este cambio.',worker_invalid:'Trabajador no válido o inactivo.',note_required:'Escribe el motivo del movimiento.',commission_range:'La comisión debe estar entre 2 % y 3 %.',amount_invalid:'El importe debe ser mayor que cero.',capital_exceeds_available:'No puedes retirar más capital del disponible.',commission_exceeds_due:'El importe supera la comisión pendiente.',action_invalid:'Operación no válida.',worker_payout_pending:'Liquida la ganancia pendiente antes de asignar nuevo crédito.',credit_not_exhausted:'Todavía queda crédito por vender.',worker_payout_exceeds_due:'El pago supera la ganancia disponible.'};
+    const messages:Record<string,string>={owner_only:'Solo el dueño puede realizar este cambio.',worker_invalid:'Trabajador no válido o inactivo.',note_required:'Escribe el motivo del movimiento.',commission_range:'La comisión debe estar entre 2 % y 3 %.',amount_invalid:'El importe debe ser mayor que cero.',capital_exceeds_available:'No puedes retirar más capital del disponible.',capital_exceeds_unspent_credit:'Solo puedes retirar el capital que todavía no se ha utilizado.',commission_exceeds_due:'El importe supera la comisión pendiente.',action_invalid:'Operación no válida.',worker_payout_pending:'Liquida la ganancia pendiente antes de asignar nuevo crédito.',credit_not_exhausted:'Todavía queda crédito por vender.',worker_payout_exceeds_due:'El pago supera la ganancia disponible.'};
     return reply({error:messages[result?.error]||'No se pudo guardar el movimiento.'},409,cors);
    }
    return reply({ok:true},200,cors);
