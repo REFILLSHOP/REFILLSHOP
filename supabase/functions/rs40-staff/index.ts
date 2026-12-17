@@ -81,7 +81,7 @@ Deno.serve(async req=>{
    if(report?.error)return reply({error:'No se pudo consultar tu resumen financiero.'},409,cors);
    const internal=(report.workers||[])[0]||null;
    const summary=internal?{
-    creditSoldUsdt:internal.creditSoldUsdt,creditRemainingUsdt:internal.creditRemainingUsdt,
+    capitalAddedUsdt:internal.capitalAddedUsdt,creditSoldUsdt:internal.creditSoldUsdt,creditRemainingUsdt:internal.creditRemainingUsdt,
     creditExhausted:internal.creditExhausted,salesUsdt:internal.salesUsdt,
     workerEarningsDueUsdt:internal.workerEarningsDueUsdt,workerProfitUsdt:internal.workerProfitUsdt
    }:null;
