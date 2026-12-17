@@ -449,3 +449,27 @@
  #console #admin-view .rs-admin-orders-summary{grid-template-columns:minmax(0,1fr)}
  #console #admin-view .rs-admin-orders-summary>span{display:flex;align-items:center;justify-content:space-between}
 }
+
+
+/* REFILLS SHOP ADMIN · geometría, separación y feedback táctil */
+#console :where(button,a,[role="button"],input,select,textarea){-webkit-tap-highlight-color:transparent}
+#console :where(button,a[role="button"],[role="button"]):focus:not(:focus-visible){outline:none!important;box-shadow:none!important}
+#console :where(button,a[role="button"],[role="button"],input,select,textarea):focus-visible{outline:2px solid #65b9ff!important;outline-offset:2px}
+#console :where(button,.btn,[role="button"]){box-sizing:border-box;touch-action:manipulation}
+#console #admin-view .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;height:auto;line-height:1.2;padding:9px 13px;white-space:normal;flex:0 0 auto;max-width:100%}
+#console #admin-view button:not(.btn){line-height:1.25;max-width:100%}
+#console #admin-view input:not([type=checkbox]):not([type=radio]),#console #admin-view select{min-height:42px;box-sizing:border-box}
+#console #admin-view textarea{box-sizing:border-box;line-height:1.45;resize:vertical}
+#console #admin-view :where(.heading-actions,.topbar-actions,.form-actions,.action-row,.button-row,.toolbar,.filter-actions){display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#console #admin-view :where(.heading-actions,.topbar-actions,.form-actions,.action-row,.button-row,.toolbar,.filter-actions)>:is(button,.btn,a){flex:0 0 auto;max-width:100%}
+#console #admin-view :where(.surface,.section,.card,.panel,.rs-staff-section,.rs-games-list){min-width:0}
+#console #admin-view :where(input,select,textarea){min-width:0;max-width:100%}
+#console #admin-view .rs-order-filter-tabs{gap:8px}
+#console #admin-view .rs-order-filter-tabs button{min-height:38px;flex:0 0 auto}
+@media(max-width:760px){
+ #console #admin-view .btn{min-height:40px;padding:9px 11px}
+ #console #admin-view :where(.heading-actions,.topbar-actions,.form-actions,.action-row,.button-row,.toolbar,.filter-actions){gap:8px}
+}
+@media(max-width:380px){
+ #console #admin-view .btn{padding-inline:9px;font-size:11px}
+}
