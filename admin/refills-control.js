@@ -460,8 +460,8 @@ async function adminVoiceToggle(){
 function drawChat(){
  const previous=$('chat-admin-reply'),draft=previous?.value||'',focused=document.activeElement===previous;
  const {threads=[],conversation,templates=[]}=S.cache.chat||{},active=conversation?.thread;
- const filter=S.chatFilter||'new';
- const visible=threads.filter(t=>filter==='all'||filter==='new'&&Number(t.unread)>0||filter==='pending'&&t.status==='open'&&!Number(t.unread)||filter==='closed'&&t.status==='closed');
+ const filter=S.chatFilter||'pending';
+ const visible=threads.filter(t=>filter==='all'||filter==='new'&&Number(t.unread)>0||filter==='pending'&&t.status==='open'||filter==='closed'&&t.status==='closed');
  const media=m=>m.media_url?(m.media_type==='image'?'<a href="'+esc(m.media_url)+'" target="_blank" rel="noopener noreferrer"><img class="rs-admin-chat-image" src="'+esc(m.media_url)+'" alt="Imagen adjunta"></a>':'<audio controls preload="none" src="'+esc(m.media_url)+'" aria-label="Nota de voz"></audio>'):'';
  $('admin-view').innerHTML='<section class="rs-live-support '+(active?'has-active-chat':'')+'">'+
   '<div class="rs-support-inbox"><div class="rs-support-heading"><div><span class="rs-support-kicker">ATENCIÓN AL CLIENTE</span><h2>Soporte en directo</h2><small>'+threads.filter(t=>t.status==='open').length+' conversaciones abiertas</small></div><span class="rs-support-online"><i></i> En línea</span></div>'+
