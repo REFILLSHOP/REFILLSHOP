@@ -1,0 +1,9 @@
+/* Búsqueda rápida de secciones del ADM. */
+.menu-search{position:sticky;top:0;z-index:2;padding:10px 0 12px;background:linear-gradient(180deg,#07172cf7,#07172ce8);border-bottom:1px solid rgba(105,170,235,.16)}
+.menu-search label{display:block;margin:0 0 6px;color:#9db9d8;font-size:11px;font-weight:800;letter-spacing:.09em}
+.menu-search input{display:block;width:100%;min-height:46px;padding:11px 13px;border:1px solid rgba(104,171,237,.3);border-radius:13px;background:#061326;color:#f1f7ff;font:inherit;outline:none}
+.menu-search input:focus{border-color:#54baff;box-shadow:0 0 0 3px rgba(57,153,244,.18)}
+.menu-search input::placeholder{color:#7f9cbd}
+#menu-search-empty{padding:16px 10px;color:#9db9d8;font-size:13px;text-align:center}
+.menu-group[hidden],.menu-subitem[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.menu-search input{transition:none!important}}
