@@ -279,3 +279,16 @@
  #admin-view .rs-support-inbox,
  #admin-view .rs-support-conversation{box-shadow:0 8px 22px #0005!important}
 }
+
+
+/* Persistent route back to REFILLS SHOP / ACCESOS */
+#back-access-hub.access-hub-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:0 12px;border:1px solid #2d70b7;border-radius:11px;background:linear-gradient(145deg,#12355a,#0b1c31);color:#cce8ff;text-decoration:none;font-size:11px;font-weight:850;white-space:nowrap;box-shadow:inset 0 1px #ffffff12}
+#back-access-hub.access-hub-link:hover{border-color:#54b7ff;background:linear-gradient(145deg,#174a7b,#102947);color:#fff}
+#back-access-hub.access-hub-link:first-child{margin-right:2px}
+@media(max-width:560px){
+ .general-header .topbar-actions{gap:6px!important}
+ #back-access-hub.access-hub-link{min-height:36px;padding:0 9px;font-size:10px}
+ #back-access-hub.access-hub-link>span{display:inline}
+ .general-header .online-pill{display:none}
+}
+@media(max-width:360px){#back-access-hub.access-hub-link{padding:0 7px;font-size:9px}}
