@@ -742,3 +742,12 @@ textarea{line-height:1.45;resize:vertical}
 @media(max-width:380px){
  .btn{padding-inline:10px;font-size:12px}
 }
+
+
+/* FIX DE DESBORDAMIENTO Y CENTRADO DE ICONOS · tienda */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
+#app,.shell,.content{min-width:0;max-width:100%}
+.icon-btn,button.icon-btn,[role="button"].icon-btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1}
+:where(button,.btn,[role="button"],a).svg,:where(button,.btn,[role="button"],a)>.svg{display:block;flex:0 0 auto;align-self:center;vertical-align:middle}
+.icon-btn svg,.icon-btn .svg{width:20px;height:20px;margin:auto}
