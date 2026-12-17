@@ -1,6 +1,7 @@
 /* REFILLS SHOP · menú compacto con posición calculada y submenús. */
 (()=>{'use strict';
 const start=()=>{
+ if(document.getElementById('menu-open'))return;
  const header=document.querySelector('.general-header');
  const nav=document.querySelector('.general-navigation');
  const sub=document.getElementById('rs-admin-subnav');

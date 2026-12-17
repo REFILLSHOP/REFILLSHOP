@@ -79,8 +79,14 @@ Deno.serve(async req=>{
    const m=await member(user.id);if(!m?.active)return reply({error:'Acceso de trabajador requerido.'},403,cors);
    const report=await db<any>('/rest/v1/rpc/rs40_worker_finance_report','POST',{p_owner:m.owner_user_id,p_worker:user.id});
    if(report?.error)return reply({error:'No se pudo consultar tu resumen financiero.'},409,cors);
-   const ledger=await db<any[]>('/rest/v1/rs40_worker_finance_ledger?select=id,order_id,entry_type,amount_usdt,note,created_at&owner_user_id=eq.'+m.owner_user_id+'&worker_user_id=eq.'+user.id+'&order=created_at.desc,id.desc&limit=30');
-   return reply({summary:(report.workers||[])[0]||null,ledger},200,cors);
+   const internal=(report.workers||[])[0]||null;
+   const summary=internal?{
+    capitalAddedUsdt:internal.capitalAddedUsdt,creditSoldUsdt:internal.creditSoldUsdt,creditRemainingUsdt:internal.creditRemainingUsdt,
+    creditExhausted:internal.creditExhausted,salesUsdt:internal.salesUsdt,
+    workerEarningsDueUsdt:internal.workerEarningsDueUsdt
+   }:null;
+   const ledger=await db<any[]>('/rest/v1/rs40_worker_finance_ledger?select=id,order_id,entry_type,amount_usdt,note,created_at&owner_user_id=eq.'+m.owner_user_id+'&worker_user_id=eq.'+user.id+'&entry_type=not.in.(owner_commission,commission_reversal,commission_paid)&order=created_at.desc,id.desc&limit=30');
+   return reply({summary,ledger},200,cors);
   }
   if(action==='/staff/me'&&req.method==='GET'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
@@ -310,7 +316,7 @@ Deno.serve(async req=>{
     p_note:note
    });
    if(!result?.ok){
-    const messages:Record<string,string>={owner_only:'Solo el dueño puede realizar este cambio.',worker_invalid:'Trabajador no válido o inactivo.',note_required:'Escribe el motivo del movimiento.',commission_range:'La comisión debe estar entre 2 % y 3 %.',amount_invalid:'El importe debe ser mayor que cero.',capital_exceeds_available:'No puedes retirar más capital del disponible.',commission_exceeds_due:'El importe supera la comisión pendiente.',action_invalid:'Operación no válida.'};
+    const messages:Record<string,string>={owner_only:'Solo el dueño puede realizar este cambio.',worker_invalid:'Trabajador no válido o inactivo.',note_required:'Escribe el motivo del movimiento.',commission_range:'La comisión debe estar entre 2 % y 3 %.',amount_invalid:'El importe debe ser mayor que cero.',capital_exceeds_available:'No puedes retirar más capital del disponible.',commission_exceeds_due:'El importe supera la comisión pendiente.',action_invalid:'Operación no válida.',worker_payout_pending:'Liquida la ganancia pendiente antes de asignar nuevo crédito.',credit_not_exhausted:'Todavía queda crédito por vender.',worker_payout_exceeds_due:'El pago supera la ganancia disponible.'};
     return reply({error:messages[result?.error]||'No se pudo guardar el movimiento.'},409,cors);
    }
    return reply({ok:true},200,cors);
