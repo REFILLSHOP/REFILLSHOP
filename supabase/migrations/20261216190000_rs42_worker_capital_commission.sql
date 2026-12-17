@@ -55,7 +55,7 @@ returns jsonb
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $route$
 declare chosen record; lease_id uuid; delayed boolean:=false;
 begin
   if p_method not in ('mobile','wallet','card') then
@@ -88,7 +88,7 @@ begin
        where d.user_id=m.user_id and d.active
          and d.online_until>now() and d.last_seen_at>now()-interval '90 seconds'
      )
-   order by (
+   order by (m.user_id=m.owner_user_id),(
      select count(*) from public.rs40_payment_assignments a
      where a.worker_user_id=m.user_id and a.created_at>now()-interval '1 day'
    ),m.user_id
@@ -128,7 +128,7 @@ begin
       'receiverPhone',chosen.receiver_phone,'receiverAccount',chosen.receiver_account,
       'confirmationPhone',chosen.confirmation_phone,'delayedOwner',delayed),'expires_at',now()+interval '30 minutes');
 end
-$;
+$route$;
 
 create or replace function public.rs40_worker_finance_report(p_owner uuid, p_worker uuid default null)
 returns jsonb
