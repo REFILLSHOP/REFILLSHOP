@@ -171,7 +171,7 @@ function startWorkAlerts(){
  window.RSWorkAlerts.start({userId:S.user.id,...(WORKER_MODE?{scope:'worker'}:{}),token:async()=>(await S.client.auth.getSession()).data.session?.access_token,onNotify:t=>flash(t),onChange:()=>renderMenu()});
 }
 window.addEventListener('rs-work-alerts-ready',()=>startWorkAlerts());
-async async function drawStaffAccess(){
+async function drawStaffAccess(){
  $('admin-view').innerHTML='<section class="rs-staff-console"><header class="rs-staff-intro"><span class="rs-staff-kicker">GESTIÓN DEL EQUIPO</span><h2>Trabajadores</h2><p>Controla los accesos, el capital que asignas y las ganancias generadas por cada persona.</p></header>'+
  '<section class="rs-staff-section rs-staff-finance"><div class="rs-staff-section-head"><div><h3>Capital y ganancias</h3><small>Consulta el dinero asignado, lo utilizado y lo que queda disponible.</small></div><span class="rs-staff-section-icon">＄</span></div><div id="staffFinance" class="list"><p>Consultando cuentas…</p></div></section>'+
  '<details class="rs-staff-section" open><summary><span><b>Equipo autorizado</b><small>Accesos activos y dispositivos vinculados</small></span><i>⌄</i></summary><div id="staffTeam" class="list"></div></details>'+
