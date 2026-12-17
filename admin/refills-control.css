@@ -435,3 +435,59 @@ body::before,.ambient{display:none!important}
 #admin-view .metric b{font-size:clamp(22px,3vw,30px)}
 #admin-view .footer-caption{font-size:12px;line-height:1.45}
 @media(max-width:740px){#admin-view .metric{min-height:105px}#admin-view .quick-card b{font-size:14px}#admin-view .record h3{font-size:15px}}
+
+
+/* Cuenta de trabajo del empleado: crédito visible al entrar, en formato destacado. */
+#admin-view #rs-worker-finance{
+ display:block!important;position:relative!important;overflow:hidden!important;
+ margin:0 0 18px!important;padding:0!important;border:1px solid #3674a8!important;
+ border-radius:20px!important;background:linear-gradient(145deg,#102f50 0%,#0b1c31 62%,#091727 100%)!important;
+ box-shadow:0 12px 34px #0005,inset 0 1px #ffffff12!important;
+}
+#admin-view #rs-worker-finance>.panel-head{
+ margin:0!important;padding:20px 20px 12px!important;border:0!important;
+}
+#admin-view #rs-worker-finance>.panel-head h2{font-size:21px!important;font-weight:900!important;color:#f1f8ff!important;margin:0!important}
+#admin-view #rs-worker-finance>.panel-head small{font-size:12px!important;color:#b6d1ea!important}
+#admin-view #rs-worker-finance>.rs-credit-status{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ flex-wrap:wrap!important;gap:8px!important;margin:0 18px 14px!important;padding:12px 14px!important;
+ border:1px solid #39709b!important;border-radius:12px!important;background:#0b2741!important;
+}
+#admin-view #rs-worker-finance .rs-credit-status strong{font-size:13px!important;color:#eaf6ff!important}
+#admin-view #rs-worker-finance .rs-credit-status span{font-size:11px!important;color:#b1cce4!important}
+#admin-view #rs-worker-finance .rs-credit-status.exhausted{background:#123c37!important;border-color:#368777!important}
+#admin-view #rs-worker-finance .rs-finance-metrics{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
+ padding:0 18px 18px!important;
+}
+#admin-view #rs-worker-finance .rs-finance-metrics article{
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ gap:7px!important;min-height:105px!important;padding:15px!important;
+ border:1px solid #315579!important;border-radius:14px!important;
+ background:linear-gradient(145deg,#173958,#102942)!important;
+}
+#admin-view #rs-worker-finance .rs-finance-metrics article:first-child{
+ background:linear-gradient(145deg,#164a70,#123657)!important;border-color:#4a94c5!important;
+}
+#admin-view #rs-worker-finance .rs-finance-metrics article:nth-child(2){
+ background:linear-gradient(145deg,#12483f,#10352f)!important;border-color:#368b75!important;
+}
+#admin-view #rs-worker-finance .rs-finance-metrics article small{
+ color:#b5d2eb!important;font-size:10px!important;font-weight:850!important;letter-spacing:.07em!important;
+}
+#admin-view #rs-worker-finance .rs-finance-metrics article strong{
+ color:#fff!important;font-size:clamp(22px,5vw,30px)!important;font-weight:950!important;
+ font-variant-numeric:tabular-nums!important;line-height:1.1!important;
+}
+#admin-view #rs-worker-finance>h3{margin:0 18px 10px!important;color:#d9ebfb!important;font-size:14px!important}
+#admin-view #rs-worker-finance>.list{padding:0 18px 18px!important}
+#admin-view #rs-worker-finance>.list .record{background:#0c2238!important;border-color:#284765!important}
+@media(max-width:420px){
+ #admin-view #rs-worker-finance>.panel-head{padding:16px 14px 10px!important}
+ #admin-view #rs-worker-finance>.rs-credit-status{margin-inline:12px!important}
+ #admin-view #rs-worker-finance .rs-finance-metrics{gap:7px!important;padding:0 12px 14px!important}
+ #admin-view #rs-worker-finance .rs-finance-metrics article{min-height:94px!important;padding:11px!important}
+ #admin-view #rs-worker-finance .rs-finance-metrics article strong{font-size:21px!important}
+ #admin-view #rs-worker-finance>.list{padding-inline:12px!important}
+}
