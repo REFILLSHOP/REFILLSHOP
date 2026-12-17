@@ -161,7 +161,7 @@ begin
     select l.worker_user_id,
       coalesce(sum(l.amount_usdt) filter(where l.entry_type='capital_add'),0) as capital_added,
       coalesce(sum(l.amount_usdt) filter(where l.entry_type='capital_remove'),0) as capital_removed,
-      coalesce(sum(l.amount_usdt) filter(where l.entry_type in ('sale','sale_reversal') and l.entry_type='sale'),0)
+      coalesce(sum(l.amount_usdt) filter(where l.entry_type='sale'),0)
         - coalesce(sum(l.amount_usdt) filter(where l.entry_type='sale_reversal'),0) as sales,
       coalesce(sum(l.amount_usdt) filter(where l.entry_type='supplier_cost'),0)
         - coalesce(sum(l.amount_usdt) filter(where l.entry_type='supplier_cost_reversal'),0) as costs,
