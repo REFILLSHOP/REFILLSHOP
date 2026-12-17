@@ -1,0 +1,54 @@
+/* REFILLS SHOP · ADM sencillo: navegación clara, una acción por pantalla. */
+#console{--rs-panel:#0b1c30;--rs-stroke:rgba(116,174,232,.18)}
+#console .general-header{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;min-height:60px;padding:8px 12px;background:#071426;border-bottom:1px solid var(--rs-stroke);backdrop-filter:none}
+#console .general-header>div{text-align:left}
+#console .general-header>div strong{font-size:13px}
+#console .general-header>div small{font-size:9px}
+#console #enable-work-alerts,#console #refresh-all{display:none!important}
+#console .main-content{max-width:980px;padding:18px 14px 100px}
+#console .view-heading{margin-bottom:14px!important;padding-bottom:10px}
+#console #view-eyebrow,#console #view-description{display:none!important}
+#console #view-title{font-size:24px!important}
+#console .heading-actions{gap:6px}
+#console #admin-view{gap:11px}
+#console #admin-view>.surface,#console #admin-view>.section{padding:14px!important;border-radius:15px!important}
+#console #admin-view h2{font-size:16px}
+#console .rs-overview-intro{padding:14px!important;margin:0!important;border-radius:16px}
+#console .rs-overview-intro h2{font-size:19px!important}
+#console .rs-overview-intro p{display:none}
+#console .rs-overview-block{margin:0!important}
+#console .rs-overview-title{margin:0 0 9px!important}
+#console .rs-overview-title span{display:none}
+#console .owner-shortcuts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important}
+#console .owner-shortcut{min-height:70px!important;padding:12px!important;border-radius:13px!important}
+#console .owner-shortcut small{font-size:10px}
+#console .rs-overview-more{margin-top:8px}
+#console .rs-overview-more>summary{min-height:48px;padding:13px;border:1px solid var(--rs-stroke);border-radius:12px;background:#0b1c30;font-weight:800}
+#console .rs-overview-more[open]>summary{margin-bottom:10px}
+#console .rs-overview-more-grid{display:grid;gap:10px}
+#console .rs-simple-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:0 0 15px}
+#console .rs-simple-nav button{display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;min-height:58px;padding:7px 3px;border:1px solid var(--rs-stroke);border-radius:12px;background:#0a1b2f;color:#cfe6ff;font:700 10px/1.2 system-ui}
+#console .rs-simple-nav button[aria-current=page]{border-color:#369df2;background:#10345a;color:#fff}
+#console .rs-simple-nav svg{width:18px;height:18px}
+#console .menu-drawer{width:min(88vw,360px);padding:14px;background:#071426}
+#console .menu-search{padding:6px 0 10px}
+#console .menu-group-toggle{min-height:48px}
+#console .menu-subitem{min-height:44px}
+#console .general-footer{margin-top:18px}
+@media(min-width:741px){#console .main-content{padding:24px 24px 50px}#console .rs-simple-nav{max-width:720px}#console .rs-overview-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){
+ #console .main-content{padding:12px 10px calc(100px + env(safe-area-inset-bottom))!important}
+ #console .view-heading{align-items:center!important;flex-direction:row!important}
+ #console #view-title{font-size:22px!important}
+ #console .heading-actions .btn{min-height:40px}
+ #console .rs-simple-nav{position:fixed;z-index:110;left:8px;right:8px;bottom:calc(7px + env(safe-area-inset-bottom));padding:7px;background:rgba(5,16,30,.97);border:1px solid var(--rs-stroke);border-radius:16px;box-shadow:0 8px 28px #0008;backdrop-filter:blur(10px)}
+ #console .rs-simple-nav button{min-height:49px;font-size:9px}
+ #console .rs-simple-nav svg{width:17px;height:17px}
+ #console .rs-overview-block .work-lanes{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}
+ #console .work-lane{padding:9px 7px!important;min-width:0}
+ #console .work-lane b{font-size:20px!important}
+ #console .work-lane small{font-size:9px!important}
+ #console .owner-columns{grid-template-columns:1fr!important}
+}
+@media(max-width:360px){#console .rs-simple-nav{gap:3px;padding:5px}#console .rs-simple-nav button{font-size:8px}}
+@media(prefers-reduced-motion:reduce){#console *,#console *:before,#console *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
