@@ -292,3 +292,21 @@
  .general-header .online-pill{display:none}
 }
 @media(max-width:360px){#back-access-hub.access-hub-link{padding:0 7px;font-size:9px}}
+
+
+/* Final responsive polish for the fixed access shortcut */
+@media(max-width:620px){
+ .general-header.admin-topbar{gap:8px!important}
+ .general-header.admin-topbar .brand-lockup{min-width:0;flex:1 1 auto}
+ .general-header.admin-topbar .brand-lockup strong{font-size:clamp(14px,4vw,19px)}
+ .general-header.admin-topbar .brand-lockup small{font-size:8px;letter-spacing:.06em}
+ .general-header.admin-topbar .topbar-actions{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;min-width:0}
+ #back-access-hub.access-hub-link{min-width:0;gap:4px}
+}
+@media(max-width:380px){
+ .general-header.admin-topbar .brand-lockup small{display:none}
+ #back-access-hub.access-hub-link{padding:0 7px;font-size:9px}
+ #back-access-hub.access-hub-link>span{display:inline}
+ .general-header.admin-topbar #enable-work-alerts span{display:none}
+}
+#back-access-hub.access-hub-link:focus-visible{outline:3px solid #65b9ff;outline-offset:3px}
