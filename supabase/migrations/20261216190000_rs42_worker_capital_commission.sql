@@ -79,10 +79,10 @@ begin
          when l.entry_type='supplier_cost_reversal' then l.amount_usdt
          when l.entry_type='owner_commission' then -l.amount_usdt
          when l.entry_type='commission_reversal' then l.amount_usdt
-         else 0 end),0)
+         else 0 end)
        from public.rs40_worker_finance_ledger l
        where l.worker_user_id=m.user_id and l.owner_user_id=m.owner_user_id
-     )>0)
+     ),0)>0)
      and exists (
        select 1 from public.rs40_payment_devices d
        where d.user_id=m.user_id and d.active
