@@ -685,3 +685,60 @@ body.rs-mobile-fast .product,body.rs-mobile-fast .notice,body.rs-mobile-fast .pa
 .rs-wallet-methods .rs-wallet-stage-head{padding:2px 3px}.rs-wallet-methods .payment-choice-list{display:grid;gap:8px}
 .rs-wallet-methods .rs-wallet-method{min-height:61px;border-radius:12px;background:linear-gradient(145deg,#102747,#09192f)}
 .rs-wallet-methods .rs-wallet-method small{color:#a1d2f8;font-weight:700}
+
+
+/* REFILLS SHOP · ajuste global de geometría y controles táctiles */
+:where(button,[role="button"],a,.icon-btn,.btn,input,select,textarea){
+ -webkit-tap-highlight-color:transparent;
+}
+:where(button,[role="button"],.icon-btn,.btn){
+ touch-action:manipulation;
+}
+:where(button,[role="button"],.icon-btn,.btn):focus:not(:focus-visible){
+ outline:none!important;
+ box-shadow:none;
+}
+:where(button,[role="button"],.icon-btn,.btn):focus-visible,
+:where(input,select,textarea):focus-visible{
+ outline:2px solid #65b9ff!important;
+ outline-offset:2px;
+}
+button,.btn,[role="button"]{box-sizing:border-box}
+.btn{
+ min-height:42px;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ padding:9px 15px;
+ line-height:1.2;
+ white-space:normal;
+}
+.icon-btn{
+ width:42px;height:42px;min-width:42px;min-height:42px;
+ display:inline-grid;place-items:center;flex:0 0 auto;
+ border-radius:12px;
+}
+button .svg,.btn .svg,.icon-btn .svg{flex:0 0 auto;pointer-events:none}
+input,select,textarea{box-sizing:border-box;max-width:100%;min-width:0}
+input:not([type=checkbox]):not([type=radio]),select{min-height:43px}
+textarea{line-height:1.45;resize:vertical}
+:where(.top-actions,.heading-actions,.form-actions,.action-row,.button-row,.toolbar,.filter-actions){
+ display:flex;align-items:center;flex-wrap:wrap;gap:9px;
+}
+:where(.top-actions,.heading-actions,.form-actions,.action-row,.button-row,.toolbar,.filter-actions)>button,
+:where(.top-actions,.heading-actions,.form-actions,.action-row,.button-row,.toolbar,.filter-actions)>.btn{
+ flex:0 0 auto;max-width:100%;
+}
+:where(.card,.panel,.modal,.section,.form-grid) :where(.field,.form-group,label){min-width:0}
+:where(.card,.panel,.modal,.section) :where(.btn,.icon-btn){max-width:100%}
+:where(.search-box,.search-field,.search-wrap){min-width:0;max-width:100%}
+:where(.search-box,.search-field,.search-wrap) input{width:100%;min-width:0}
+@media(max-width:600px){
+ .btn{min-height:42px;padding:9px 12px;border-radius:11px}
+ .icon-btn{width:40px;height:40px;min-width:40px;min-height:40px}
+ :where(.top-actions,.heading-actions,.form-actions,.action-row,.button-row,.toolbar,.filter-actions){gap:8px}
+}
+@media(max-width:380px){
+ .btn{padding-inline:10px;font-size:12px}
+}
