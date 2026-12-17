@@ -366,6 +366,25 @@ body>main>.top>a[href="/REFILLSHOP/"]:before{content:"↗";font-size:14px}
  body>main>.top .rs-admin-shop-logo strong{font-size:16px!important}
  body>main>.top .rs-admin-shop-logo small{font-size:6px!important}
 }
+</style>
+<style id="rs-access-final-fixes">
+html,body{max-width:100%;overflow-x:hidden}
+body>main{width:min(100%,1120px);max-width:1120px}
+body>main>.top{min-width:0}
+body>main>.top .brand{flex:1 1 auto;min-width:0}
+body>main>.top>a[href="/REFILLSHOP/"]{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0}
+body>main>.top>a[href="/REFILLSHOP/"]:focus-visible{outline:3px solid #8acbff;outline-offset:3px}
+#app{min-width:0;max-width:100%}
+#app .backHome{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:0 0 18px;border:1px solid #2677c6;border-radius:12px;background:linear-gradient(135deg,#12365b,#0b1b30);color:#d8edff;font-weight:850;text-decoration:none}
+#app .backHome:hover{border-color:#56b5ff;background:#123b65}
+#app .backHome:focus-visible{outline:3px solid #69baff;outline-offset:3px}
+@media(max-width:520px){
+ body{padding-left:12px;padding-right:12px}
+ body>main>.top{gap:8px}
+ body>main>.top>a[href="/REFILLSHOP/"]{min-width:90px;min-height:42px;padding:8px 10px}
+ .three-access{width:100%;grid-template-columns:minmax(0,1fr)}
+ .access-game{min-width:0}
+}
 </style></head><body><div id="vx-ambient" aria-hidden="true"><div class="vx-layer vx-aurora"></div><div class="vx-layer vx-aurora b"></div><div class="vx-layer vx-aurora c"></div><div class="vx-layer vx-grid"></div><div class="vx-layer vx-traces"></div><div class="vx-layer vx-grain"></div><div class="vx-layer vx-vignette"></div><div class="vx-layer vx-scan"></div></div><main><header class="top"><div class="brand"><span class="rs-admin-shop-logo"><img src="/REFILLSHOP/assets/refills-icon.png" alt="" width="43" height="43"><span><strong>REFILLS <b>SHOP</b></strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></span></div><a class="btn" href="/REFILLSHOP/">Tienda</a></header><div id="app"><div class="card">Comprobando acceso…</div></div><div class="foot">REFILLS SHOP · Centro de administración</div></main><script>
 (()=>{'use strict';const SB='https://kcgjlnymhmxylrjchcvl.supabase.co',KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc',$=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=s=>s?new Date(s).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'Nunca';let session,user,me,owner,view='hub';
 function read(){for(const store of [localStorage,sessionStorage])for(const key of ['refills_shop_supabase_session_v1','sb-kcgjlnymhmxylrjchcvl-auth-token'])try{const x=JSON.parse(store.getItem(key)||'null'),s=x?.currentSession||x?.session||x;if(s?.access_token&&s.refresh_token)return{store,key,s}}catch{}return null}
@@ -403,8 +422,8 @@ document.querySelectorAll('[data-access]').forEach(el=>el.onclick=async()=>{
  if(el.dataset.access==='team'){if(!owner&&!me.active)join();else location.href='/REFILLSHOP/admin/index.html?panel=trabajador'}
 });
 }
-function backButton(){return '<button class="full backHome">← '+(new URLSearchParams(location.search).get('screen')&&new URLSearchParams(location.search).get('screen')!=='summary'?'Volver a mi panel':'Volver al centro de control')+'</button>'}
-function bindBack(){document.querySelectorAll('.backHome').forEach(b=>b.onclick=()=>location.href=new URLSearchParams(location.search).get('screen')&&new URLSearchParams(location.search).get('screen')!=='summary'?screenUrl('summary'):'/REFILLSHOP/admin/roles.html')}
+function backButton(){return '<a class="btn full backHome" href="/REFILLSHOP/admin/roles.html">← Volver a REFILLS SHOP / ACCESOS</a>'}
+function bindBack(){document.querySelectorAll('.backHome').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();location.href='/REFILLSHOP/admin/roles.html'}))}
 
 function paymentPanel(){
  if(!owner&&!me.active)return;view='pay';document.body.classList.remove('worker-open');
