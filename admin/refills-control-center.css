@@ -114,3 +114,13 @@
  .rs-support-heading{display:grid}.rs-support-online{width:max-content}
  .rs-admin-order-list .rs-hor-row{grid-template-columns:minmax(0,1fr) auto!important}
 }
+
+
+.mobile-dock button{position:relative!important;overflow:visible!important}
+.mobile-dock .work-badge{position:absolute!important;top:5px!important;right:calc(50% - 24px)!important;z-index:4!important;min-width:18px!important;height:18px!important;font-size:9px!important;padding:0 4px!important}
+.menu-group-toggle>.work-badge,.menu-subitem>.work-badge{margin-left:auto!important;position:relative!important;right:auto!important;top:auto!important}
+.rs-order-filter-tabs button:focus-visible,.rs-chat-thread:focus-visible,.rs-market-template:focus-visible{outline:2px solid #1769e8;outline-offset:2px}
+.rs-support-thread-list .rs-chat-thread[hidden]{display:none!important}
+.rs-staff-section[open]>summary{margin-bottom:13px}
+.rs-staff-section>summary:focus-visible{outline:2px solid #1769e8;outline-offset:4px;border-radius:8px}
+@media(max-width:520px){.rs-dashboard-line{grid-template-columns:minmax(0,1fr)!important}.rs-dashboard-order-state{justify-items:start;display:flex;align-items:center;flex-wrap:wrap}.rs-dashboard-line{gap:8px!important}}
