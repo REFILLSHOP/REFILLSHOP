@@ -99,7 +99,7 @@ begin
     'capitalRemovedUsdt',round(coalesce(s.capital_removed,0),6),
     'salesUsdt',round(coalesce(s.sales,0),6),
     'costsUsdt',round(coalesce(s.costs,0),6),
-    'capitalBalanceUsdt',round(coalesce(s.capital_added,0)-coalesce(s.capital_removed,0)-coalesce(s.costs,0),6),
+    'capitalBalanceUsdt',round(coalesce(s.capital_added,0)-coalesce(s.capital_removed,0)+coalesce(s.sales,0)-coalesce(s.costs,0)-coalesce(s.commission,0),6),
     'ownerCommissionUsdt',round(coalesce(s.commission,0),6),
     'commissionPaidUsdt',round(coalesce(s.commission_paid,0),6),
     'commissionDueUsdt',round(coalesce(s.commission,0)-coalesce(s.commission_paid,0),6),
@@ -153,8 +153,12 @@ begin
   elsif p_action='capital_remove' then
     select coalesce(sum(amount_usdt) filter(where entry_type='capital_add'),0)
       - coalesce(sum(amount_usdt) filter(where entry_type='capital_remove'),0)
+      + coalesce(sum(amount_usdt) filter(where entry_type='sale'),0)
+      - coalesce(sum(amount_usdt) filter(where entry_type='sale_reversal'),0)
       - coalesce(sum(amount_usdt) filter(where entry_type='supplier_cost'),0)
       + coalesce(sum(amount_usdt) filter(where entry_type='supplier_cost_reversal'),0)
+      - coalesce(sum(amount_usdt) filter(where entry_type='owner_commission'),0)
+      + coalesce(sum(amount_usdt) filter(where entry_type='commission_reversal'),0)
       into available
     from public.rs40_worker_finance_ledger
     where owner_user_id=p_owner and worker_user_id=p_worker;
