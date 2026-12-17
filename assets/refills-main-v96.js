@@ -1029,7 +1029,7 @@ function playerExtraFields(offer){
  if(!extra.length)return '';
  return '<div class="rs-target-container"><strong>Datos del juego y región</strong><small>Completa estos campos ahora; no volveremos a pedirlos al pagar.</small>'
  +extra.map(f=>{
-  const key=String(f.key),label=String(f.label||key),value=String(stored[key]||'');
+  const key=String(f.key),label=itemBy(s.detailId)?.id==='roblox-usuario'&&key==='additional_information'?'¿Tienes activada la verificación en dos pasos (2FA)?':String(f.label||key),value=String(stored[key]||'');
   if(f.type==='select'&&Array.isArray(f.options)){
    return '<label class="rs-target-label">'+esc(label)+'<select class="field rs-target-field" data-target-key="'+esc(key)+'"><option value="">Seleccionar…</option>'+f.options.map(v=>'<option value="'+esc(v.value)+'" '+(String(v.value)===value?'selected':'')+'>'+esc(v.label||v.value)+'</option>').join('')+'</select></label>';
   }
