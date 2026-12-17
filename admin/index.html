@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f7fc">
+<meta name="theme-color" content="#f3f6fb">
 <meta name="robots" content="noindex,nofollow">
-<title>Administración · REFILLS SHOP</title>
+<title>REFILLS SHOP · Control Center</title>
 <link rel="icon" href="/REFILLSHOP/assets/refills-icon.png">
-<link rel="stylesheet" href="/REFILLSHOP/admin/refills-control.css?v=20261217-admin-base">
+<link rel="preconnect" href="https://kcgjlnymhmxylrjchcvl.supabase.co">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-control.css?v=20261217-base">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-v3.css?v=20261217-shell">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-control-center.css?v=20261217-1">
 <link rel="stylesheet" href="/REFILLSHOP/assets/refills-dialog.css?v=61">
-<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-v3.css?v=20261217-1">
 <script src="/REFILLSHOP/assets/refills-dialog.js?v=62"></script>
 <script defer src="/REFILLSHOP/assets/refills-work-alerts-v1.js?v=4"></script>
 </head>
@@ -18,7 +20,7 @@
  <div class="auth-card surface">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">
    <img src="/REFILLSHOP/assets/refills-icon.png" width="46" height="46" alt="">
-   <div><strong style="font-size:17px;letter-spacing:.03em">REFILLS SHOP</strong><div style="font-size:10px;color:#71819a;font-weight:800;letter-spacing:.13em">ADMINISTRACIÓN</div></div>
+   <div><strong style="font-size:17px;letter-spacing:.03em">REFILLS SHOP</strong><div style="font-size:10px;color:#71819a;font-weight:850;letter-spacing:.15em">CONTROL CENTER</div></div>
   </div>
   <h2>Acceso administrativo</h2>
   <p id="auth-help">Comprobando tu cuenta…</p>
@@ -27,7 +29,7 @@
    <label>Teléfono<input name="phone" type="tel" autocomplete="username" required></label>
    <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
    <label class="check"><input type="checkbox" name="rememberSession" checked> Recordar sesión</label>
-   <button class="btn primary full" type="submit">Entrar</button>
+   <button class="btn primary full" type="submit">Entrar al administrador</button>
   </form>
   <button class="btn secondary full" id="retry-auth" type="button">Comprobar sesión</button>
   <a class="btn secondary full" href="/REFILLSHOP/admin/roles.html">Volver a los paneles</a>
@@ -35,32 +37,75 @@
 </section>
 <div id="console" class="console general-app" hidden>
  <header class="general-header">
-  <a class="btn secondary small" href="/REFILLSHOP/admin/roles.html">← Paneles</a>
-  <div><strong>REFILLS SHOP</strong><small>ADMINISTRACIÓN GENERAL</small></div>
-  <button id="menu-open" class="btn primary small" type="button" aria-expanded="false" aria-controls="menu-drawer">☰ Menú</button>
-  <button id="enable-work-alerts" class="btn secondary small" type="button" aria-label="Activar notificaciones">Avisos</button>
-  <button id="refresh-all" class="icon-button" type="button" aria-label="Actualizar" title="Actualizar">↻</button>
+  <div class="brand-lockup">
+   <strong>REFILLS SHOP</strong>
+   <small>CONTROL CENTER <span aria-hidden="true">/</span> ADMINISTRACIÓN</small>
+  </div>
+  <button id="menu-open" class="btn primary small" type="button" aria-expanded="false" aria-controls="menu-drawer">☰ <span>Menú</span></button>
+  <button id="enable-work-alerts" class="btn secondary small" type="button" aria-label="Activar notificaciones">Activar avisos</button>
+  <button id="refresh-all" class="icon-button" type="button" aria-label="Actualizar todo" title="Actualizar todo">↻</button>
  </header>
  <div id="menu-backdrop" class="menu-backdrop" hidden></div>
  <aside id="menu-drawer" class="menu-drawer" role="dialog" aria-modal="true" aria-labelledby="menu-drawer-title" aria-label="Navegación" aria-hidden="true" hidden>
-  <div class="menu-drawer-head"><strong id="menu-drawer-title">MENÚ PRINCIPAL</strong><button id="menu-close" type="button" aria-label="Cerrar menú">✕</button></div>
-  <div class="menu-search"><label for="menu-search">BUSCAR SECCIÓN</label><input id="menu-search" type="search" placeholder="Pedidos, clientes, pagos…" autocomplete="off" spellcheck="false"></div>
+  <div class="menu-drawer-head">
+   <strong id="menu-drawer-title">CENTRO DE OPERACIONES</strong>
+   <button id="menu-close" type="button" aria-label="Cerrar menú">✕</button>
+  </div>
+  <div class="menu-search">
+   <label for="menu-search">IR A UNA SECCIÓN</label>
+   <input id="menu-search" type="search" placeholder="Buscar pedidos, clientes, pagos…" autocomplete="off" spellcheck="false">
+  </div>
   <div id="menu-search-empty" role="status" hidden>No hay secciones que coincidan.</div>
   <div id="menu-groups" class="menu-groups"></div>
+  <div class="nav-foot"><span class="nav-status-dot"></span><span>Panel privado · Conexión protegida</span></div>
  </aside>
- <main class="main-content">
-  <div class="view-heading"><div><small id="crumb-name">Inicio</small><div id="view-eyebrow" class="eyebrow">GESTIÓN DE LA TIENDA</div><h1 id="view-title">Resumen</h1><p id="view-description"></p></div><div class="heading-actions"><button id="refresh-view" class="btn secondary small" type="button">Actualizar</button></div></div>
+ <main id="main" class="main-content">
+  <div class="view-heading">
+   <div>
+    <small id="crumb-name">Control Center</small>
+    <div id="view-eyebrow" class="eyebrow">GESTIÓN DE LA TIENDA</div>
+    <h1 id="view-title">Resumen</h1>
+    <p id="view-description"></p>
+   </div>
+   <div class="heading-actions"><button id="refresh-view" class="btn secondary small" type="button">Actualizar vista</button></div>
+  </div>
   <nav id="rs-admin-subnav" hidden></nav>
   <div id="rs-store-availability" hidden></div>
   <div id="admin-view" aria-live="polite"></div>
-  <footer class="general-footer"><span id="whoami">Dueño</span><button id="sign-out" class="btn secondary small" type="button">Cerrar sesión</button></footer>
+  <footer class="general-footer">
+   <span id="whoami">Cuenta administrativa</span>
+   <button id="sign-out" class="btn secondary small" type="button">Cerrar sesión</button>
+  </footer>
  </main>
 </div>
 <div id="notify" class="toast" role="status" hidden></div>
 <div id="modal-root" class="modal-root" hidden></div>
 <script defer src="/REFILLSHOP/admin/refills-mode.js?v=1"></script>
-<script defer src="/REFILLSHOP/admin/refills-control.js?v=20261217-admin-v3"></script>
+<script defer src="/REFILLSHOP/admin/refills-control.js?v=20261217-control-center"></script>
 <script defer src="/REFILLSHOP/admin/refills-menu-search.js?v=2"></script>
-<script defer src="/REFILLSHOP/admin/refills-worker.js?v=20261217-admin-v3"></script>
-<script>(()=>{const root=document.getElementById('console'),drawer=document.getElementById('menu-drawer');if(!root||!drawer)return;const sync=()=>{if(root.hidden)return;const desktop=window.matchMedia('(min-width:901px)').matches;if(desktop){drawer.hidden=false;drawer.setAttribute('aria-hidden','false');drawer.setAttribute('aria-modal','false')}else{const open=document.body.classList.contains('menu-is-open')&&!drawer.hidden;drawer.hidden=!open;drawer.setAttribute('aria-hidden',String(!open));drawer.setAttribute('aria-modal','true')}};new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden']});new MutationObserver(sync).observe(drawer,{attributes:true,attributeFilter:['hidden']});new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',sync,{passive:true});sync();})();</script>\n</body>
+<script defer src="/REFILLSHOP/admin/refills-worker.js?v=20261217-control-center"></script>
+<script>
+(()=>{'use strict';
+const root=document.getElementById('console'),drawer=document.getElementById('menu-drawer'),backdrop=document.getElementById('menu-backdrop'),open=document.getElementById('menu-open'),close=document.getElementById('menu-close');
+if(!root||!drawer)return;
+const mobile=()=>window.matchMedia('(max-width:900px)').matches;
+const setOpen=value=>{
+ if(!mobile())return;
+ drawer.hidden=!value;backdrop.hidden=!value;
+ document.body.classList.toggle('menu-is-open',value);
+ open?.setAttribute('aria-expanded',String(value));
+ drawer.setAttribute('aria-hidden',String(!value));
+ drawer.setAttribute('aria-modal',String(value));
+};
+open?.addEventListener('click',()=>setOpen(drawer.hidden));
+close?.addEventListener('click',()=>setOpen(false));
+backdrop?.addEventListener('click',()=>setOpen(false));
+drawer.addEventListener('click',e=>{if(e.target.closest('[data-page]'))setOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
+const sync=()=>{if(root.hidden)return;if(mobile()){if(!document.body.classList.contains('menu-is-open')){drawer.hidden=true;backdrop.hidden=true}}else{drawer.hidden=false;backdrop.hidden=true;drawer.setAttribute('aria-hidden','false');drawer.setAttribute('aria-modal','false')}};
+new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden']});
+window.addEventListener('resize',sync,{passive:true});sync();
+})();
+</script>
+</body>
 </html>
