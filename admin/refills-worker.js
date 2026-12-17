@@ -41,6 +41,14 @@ function configure(){
  ui.GROUPS.splice(0,ui.GROUPS.length,['overview','Resumen','overview',['overview','activity']],['orders','Pedidos','orders',['orders','movements','chat','tickets']],['games','Catálogo','games',['games']],['customers','Personas','customers',['customers']],['payments','Configuración','payments',['payments','devices','tools']]);
  S.chatFilter='all';
 }
+function renderWorkerFinance(data){
+ const root=$('admin-view');if(!root||!data?.summary)return;
+ root.querySelector('#rs-worker-finance')?.remove();
+ const s=data.summary,ledger=(data.ledger||[]).slice(0,8),labels={capital_add:'Capital recibido',capital_remove:'Capital retirado',sale:'Venta completada',supplier_cost:'Costo de recarga',owner_commission:'Comisión del dueño',commission_paid:'Comisión entregada',sale_reversal:'Venta anulada',supplier_cost_reversal:'Costo revertido',commission_reversal:'Comisión revertida'};
+ const section=document.createElement('section');section.id='rs-worker-finance';section.className='surface section rs-worker-finance';
+ section.innerHTML='<div class="panel-head"><div><h2>Mi cuenta de trabajo</h2><small>Resumen en USDT · Se actualiza con las ventas confirmadas</small></div></div><div class="rs-finance-metrics"><article><small>SALDO DE TRABAJO DISPONIBLE</small><strong>'+Number(s.capitalBalanceUsdt||0).toFixed(2)+' USDT</strong></article><article><small>VENTAS COBRADAS</small><strong>'+Number(s.salesUsdt||0).toFixed(2)+' USDT</strong></article><article><small>COSTOS DE RECARGAS</small><strong>'+Number(s.costsUsdt||0).toFixed(2)+' USDT</strong></article><article><small>COMISIÓN DEL DUEÑO</small><strong>'+Number(s.ownerCommissionUsdt||0).toFixed(2)+' USDT</strong></article><article><small>MI GANANCIA NETA</small><strong>'+Number(s.workerProfitUsdt||0).toFixed(2)+' USDT</strong></article></div><p>Tu porcentaje actual: <b>'+Number(s.commissionPct||2).toFixed(2)+' %</b>. El capital asignado no es una ganancia y solo el dueño puede modificarlo.</p><h3>Movimientos recientes</h3><div class="list">'+(ledger.map(x=>'<article class="record"><div><strong>'+esc(labels[x.entry_type]||x.entry_type)+'</strong><small>'+esc(x.note||'')+' · '+date(x.created_at)+'</small></div><b>'+Number(x.amount_usdt||0).toFixed(2)+' USDT</b></article>').join('')||'<p>Todavía no hay movimientos registrados.</p>')+'</div>';
+ root.appendChild(section);
+}
 function showConsole(){configure();$('auth-shell').hidden=true;$('console').hidden=false;$('whoami').textContent=(me.name||'Trabajador')+' · Equipo';
  window.RSWorkAlerts?.start({userId:S.user.id,scope:'worker',token:async()=>(await S.client.auth.getSession()).data.session?.access_token,onNotify:ui.flash,onChange:ui.renderMenu});ui.navigate(ui.pageFromHash(),true);
 }
@@ -68,7 +76,7 @@ async function load(page=S.page){const version=++loadVersion,current=()=>version
    const q=new URLSearchParams({q:S.search||'',status:S.orderFilter||'all',offset:String(S.historyOffset||0),limit:'20',from:S.historyFrom||'',to:S.historyTo||'',game:S.historyGame||'',method:S.historyMethod||''});
    const x=await fetchStaff('/staff/console/orders?'+q);if(!current())return;S.cache.orders=x;S.cache.orderPaymentMatches=[];ui.drawOrders();sanitize();
   }else if(page==='overview'){
-   const [summary,orders]=await Promise.all([fetchStaff('/staff/summary'),cap('orders')?fetchStaff('/staff/console/orders?limit=5'):Promise.resolve({orders:[]})]);if(!current())return;S.cache.orders=orders;ui.drawOverview();
+   const [summary,orders,finance]=await Promise.all([fetchStaff('/staff/summary'),cap('orders')?fetchStaff('/staff/console/orders?limit=5'):Promise.resolve({orders:[]}),fetchStaff('/staff/finance').catch(()=>null)]);if(!current())return;S.cache.orders=orders;ui.drawOverview();renderWorkerFinance(finance);
    $('rs-provider-balance-box')?.remove();$('rs-admin-order-alert-box')?.remove();$('team-work-notes')?.closest('section')?.remove();
    const lanes=document.querySelectorAll('.work-lane b');[summary.awaitingPayment,summary.paidAwaiting,summary.processing].forEach((x,i)=>{if(lanes[i])lanes[i].textContent=Number(x||0)});
    const figures=document.querySelector('.owner-columns>section:nth-child(2)');if(figures)figures.innerHTML='<h2>La tienda en cifras</h2>'+[['Pedidos · 30 días',summary.total],['Clientes · 30 días',summary.customers],['Completados',summary.completed]].map(([l,v])=>'<div class="owner-revenue"><span>'+l+'</span><strong>'+Number(v||0)+'</strong></div>').join('')+'<button class="btn secondary full" data-page="activity">Consultar actividad</button>';
