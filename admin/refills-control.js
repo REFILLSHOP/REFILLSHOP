@@ -179,7 +179,7 @@ async function refreshStaffFinance(workerId=staffFinanceWorkerId){
  try{
   const data=await request('/admin/staff/finance',{service:'staff'});
   if(S.page!=='staff'||!$('staffFinance'))return;
-  const workers=(data.workers||[]).filter(x=>!x.isOwner);
+  const workers=(data.workers||[]).filter(x=>!x.isOwner&&x.active);
   if(!workers.length){box.innerHTML='<p>Concede acceso a un trabajador para empezar a registrar su capital y sus ventas.</p>';return}
   const chosen=workerId?workers.find(x=>x.userId===workerId):workers[0];
   staffFinanceWorkerId=chosen?.userId||'';
