@@ -21,11 +21,11 @@ function returnButton(){
 function watch(){
  const view=$('admin-view');if(!view)return;
  if(observer)observer.disconnect();
- observer=new MutationObserver(()=>{if(location.hash===''||location.hash==='#overview'){if(!hubVisible)showHub()}else{hubVisible=false;returnButton()}});
+ observer=new MutationObserver(()=>{if(location.hash===''){if(!hubVisible)showHub()}else{hubVisible=false;returnButton()}});
  observer.observe(view,{childList:true,subtree:false});
- if(location.hash===''||location.hash==='#overview')showHub();else returnButton();
+ if(location.hash==='')showHub();else returnButton();
 }
 document.addEventListener('DOMContentLoaded',watch);
-window.addEventListener('hashchange',()=>{if(location.hash===''||location.hash==='#overview'){hubVisible=false;setTimeout(showHub,80)}else{hubVisible=false;setTimeout(returnButton,80)}});
+window.addEventListener('hashchange',()=>{if(location.hash===''){hubVisible=false;setTimeout(showHub,80)}else{hubVisible=false;setTimeout(returnButton,80)}});
 const root=$('console');if(root){new MutationObserver(()=>{if(!root.hidden)setTimeout(watch,120)}).observe(root,{attributes:true,attributeFilter:['hidden']})}
 })();
