@@ -1134,10 +1134,25 @@ async function rsDlsSend(button){
  button.disabled=true;
  try{await edgeRequest('rs10-api','/dls/requests',{method:'POST',body:{offerId,method,googleLink,contactPhone}});s.modal=null;await loadCustomerOrders();navigate('pedidos');toast('Solicitud recibida. Espera la revisión del enlace antes de transferir.');}catch(e){toast(e.message||'No se pudo enviar la solicitud.');}finally{button.disabled=false;}
 }
+function rsRobloxUserRulesMarkup(){
+ return `<section class="card panel rs-dls-guide rs-roblox-user-rules">
+ <div class="rs-dls-guide-head"><span class="stage">1</span><div><h2>Antes de comprar Robux</h2><p class="helper">Prepara tu cuenta para recibir la recarga directa por nombre de usuario.</p></div></div>
+ <ol class="rs-dls-steps">
+ <li><b>Escribe tu usuario correctamente</b><span>Usa el nombre de usuario de Roblox sin @. Ejemplo: Builderman, no @Builderman. Comprueba cada letra antes de continuar.</span></li>
+ <li><b>Elige la modalidad correcta</b><span>Selecciona 18+ o U18 según corresponda a tu cuenta. Roblox puede solicitar verificación de edad o autorización parental según la edad y la región.</span></li>
+ <li><b>Activa la verificación en dos pasos (2FA)</b><span>Hazlo antes de comprar desde Roblox: Configuración → Seguridad → Verificación en dos pasos. Puedes utilizar el correo electrónico o una aplicación de autenticación.</span></li>
+ <li><b>Comprueba los límites de recepción</b><span>Las cuentas elegibles con 2FA pueden recibir hasta 5.000 Robux cada 24 horas y 10.000 cada 30 días. Los límites y requisitos dependen de las condiciones de Roblox.</span></li>
+ <li><b>Acepta la transferencia en Roblox</b><span>Cuando Roblox muestre la solicitud, revisa y acepta la transferencia. La entrega puede ser parcial si tu cuenta alcanza un límite de recepción.</span></li>
+ </ol>
+ <div class="rs-dls-note"><b>Importante:</b> No escribas tu contraseña ni compartas códigos de seguridad. Asegúrate de que el usuario sea correcto y que tu cuenta pueda recibir Robux antes de realizar el pedido.</div>
+ <a class="rs-dls-official" href="https://www.roblox.com/support" target="_blank" rel="noopener noreferrer">Ayuda oficial de Roblox ↗</a>
+ <p class="rs-confirm-warning">Las ofertas y el formulario de recarga aparecerán cuando estén configurados. Esta sección es informativa; todavía no permite realizar compras.</p>
+ </section>`;
+}
 function detail(){
  const g=itemBy(s.detailId);if(!g)return home();
  if(g.id==='dreamleaguesoccer'&&!g.offers?.length)return rsDlsRequestMarkup(g);
- if(!g.offers?.length){const rules=g.id==='roblox-usuario'&&g.desc?`<section class="card panel rs-roblox-user-rules"><h2>Antes de comprar</h2><p class="helper">${esc(g.desc).replace(/\n/g,'<br>')}</p><div class="helper">Las ofertas y el formulario de recarga se habilitarán cuando se configure la integración.</div></section>`:'';return `<button class="detail-back" data-action="nav" data-page="${g.category==='gift'?'gift':'recargas'}">${I('back','tiny')} Volver al catálogo</button><div class="detail-head"><div class="detail-icon"><img src="${photo(g)}" alt="${esc(g.name)}"></div><div><h1>${esc(g.name)}</h1><p>Recarga directa por nombre de usuario</p></div></div>${rules||'<div class="card empty"><h3>Próximamente</h3><p>Este juego ya está en el catálogo. Sus ofertas aparecerán aquí cuando estén publicadas y verificadas.</p></div>'}`;}
+ if(!g.offers?.length){const rules=g.id==='roblox-usuario'?rsRobloxUserRulesMarkup():'';return `<button class="detail-back" data-action="nav" data-page="${g.category==='gift'?'gift':'recargas'}">${I('back','tiny')} Volver al catálogo</button><div class="detail-head"><div class="detail-icon"><img src="${photo(g)}" alt="${esc(g.name)}"></div><div><h1>${esc(g.name)}</h1><p>Recarga directa por nombre de usuario</p></div></div>${rules||'<div class="card empty"><h3>Próximamente</h3><p>Este juego ya está en el catálogo. Sus ofertas aparecerán aquí cuando estén publicadas y verificadas.</p></div>'}`;}
  const o=g.offers[s.selected]||g.offers[0],p=currentPrice(o);
  const selectedPrice=p?displayPrice(o):'Costo pendiente';
  const filteredOffers=sortedOffersForDisplay(g);
