@@ -38,6 +38,14 @@ button,a,input,select,textarea{transition:background-color .18s ease,border-colo
 #console .general-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:24px;padding:15px 0 4px;border-top:1px solid rgba(116,174,232,.14)}
 #menu-drawer{background-image:radial-gradient(ellipse at 10% 0%,rgba(49,132,211,.2),transparent 55%),linear-gradient(160deg,#102b50,#071326 75%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 1px,transparent 1px 8px)}
 #menu-drawer .menu-group{box-shadow:inset 0 1px rgba(255,255,255,.025)}
+/* Los contadores son parte del botón de sección, nunca del botón X. */
+#menu-drawer .menu-group-toggle,#menu-drawer .menu-subitem{position:relative}
+#menu-drawer .menu-group-toggle .work-badge,#menu-drawer .menu-subitem .work-badge{position:static!important;inset:auto!important;transform:none!important;align-self:center;justify-self:end;margin:0 2px 0 0;grid-column:auto;min-width:20px;height:20px;padding:0 5px;border:1px solid #ff8496;background:#d92848;color:#fff;border-radius:99px;font-size:10px;line-height:1}
+#menu-drawer .menu-group-toggle>i{grid-column:4;grid-row:1}
+#menu-drawer .menu-group-toggle .work-badge{grid-column:3;grid-row:1}
+#menu-drawer .menu-subitem .work-badge{grid-column:3;grid-row:1}
+body.rs-motion-off *,body.rs-motion-off *:before,body.rs-motion-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important;filter:none!important;backdrop-filter:none!important}
+body.rs-motion-off #vx-ambient,body.rs-motion-off .vx-layer{display:none!important}
 #menu-drawer .menu-group-toggle:focus-visible,#menu-drawer .menu-subitem:focus-visible{outline-offset:-3px}
 #console .metric,#console .rs-finance-metrics article{min-width:0}
 @media(max-width:760px){#console .main-content{padding:14px 12px 22px}#console .view-heading{align-items:center;margin-bottom:12px!important;padding-bottom:12px}#console .view-heading #view-title{font-size:25px!important}#console #admin-view .form-grid{grid-template-columns:minmax(0,1fr)}#console #admin-view .form-grid>.wide{grid-column:auto}#console .general-header{gap:7px;min-height:62px}#console .general-header>div strong{font-size:12px}#console #motion-toggle{font-size:0;padding:8px;min-width:40px}#console #motion-toggle:after{content:"✦";font-size:15px}#console .general-footer{margin-top:16px}}
