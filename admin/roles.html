@@ -385,6 +385,36 @@ body>main>.top>a[href="/REFILLSHOP/"]:focus-visible{outline:3px solid #8acbff;ou
  .three-access{width:100%;grid-template-columns:minmax(0,1fr)}
  .access-game{min-width:0}
 }
+</style>
+<style id="rs-access-mobile-width-fix">
+/* One width system for the access hub: no oversized main container */
+html,body{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+body{padding-inline:12px!important}
+body>main{display:block;width:100%!important;max-width:680px!important;min-width:0!important;margin-inline:auto!important;padding-inline:0!important;box-sizing:border-box!important}
+body>main>.top{width:100%;max-width:100%;min-width:0;gap:8px;padding-inline:0}
+body>main>.top .brand{flex:1 1 auto;min-width:0;overflow:hidden}
+body>main>.top .rs-admin-shop-logo{display:flex;align-items:center;min-width:0;gap:8px}
+body>main>.top .rs-admin-shop-logo>img{flex:0 0 36px;width:36px;height:36px}
+body>main>.top .rs-admin-shop-logo>span{display:grid;min-width:0}
+body>main>.top .rs-admin-shop-logo strong{white-space:nowrap;font-size:clamp(14px,4vw,17px)}
+body>main>.top .rs-admin-shop-logo small{display:none}
+body>main>.top>a[href="/REFILLSHOP/"]{flex:0 0 auto;min-width:76px;min-height:40px;padding:8px 11px;margin-left:auto}
+#app{display:block;width:100%;max-width:100%;min-width:0;margin:0;padding-inline:0;box-sizing:border-box}
+#app .rs-hub-intro,#app .hub-heading,#app .three-access,#app .rs-hub-foot{width:100%;max-width:100%;min-width:0;margin-inline:0;box-sizing:border-box}
+#app .three-access{grid-template-columns:minmax(0,1fr)!important}
+#app .access-game{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#app .access-copy,#app .rs-access-copy{min-width:0;overflow-wrap:anywhere}
+#app .backHome{display:inline-flex!important;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;margin:0 0 16px;border-radius:12px;font-size:21px;line-height:1}
+#app .backHome:focus-visible{outline:3px solid #69baff;outline-offset:3px}
+@media(max-width:380px){
+ body{padding-inline:10px!important}
+ body>main>.top{gap:6px}
+ body>main>.top .rs-admin-shop-logo>img{flex-basis:32px;width:32px;height:32px}
+ body>main>.top .rs-admin-shop-logo strong{font-size:14px}
+ body>main>.top>a[href="/REFILLSHOP/"]{min-width:70px;min-height:38px;padding:7px 9px;font-size:10px}
+ #app .access-game{grid-template-columns:44px minmax(0,1fr)!important;gap:9px!important;padding:9px!important}
+ #app .access-art{width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important}
+}
 </style></head><body><div id="vx-ambient" aria-hidden="true"><div class="vx-layer vx-aurora"></div><div class="vx-layer vx-aurora b"></div><div class="vx-layer vx-aurora c"></div><div class="vx-layer vx-grid"></div><div class="vx-layer vx-traces"></div><div class="vx-layer vx-grain"></div><div class="vx-layer vx-vignette"></div><div class="vx-layer vx-scan"></div></div><main><header class="top"><div class="brand"><span class="rs-admin-shop-logo"><img src="/REFILLSHOP/assets/refills-icon.png" alt="" width="43" height="43"><span><strong>REFILLS <b>SHOP</b></strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></span></div><a class="btn" href="/REFILLSHOP/">Tienda</a></header><div id="app"><div class="card">Comprobando acceso…</div></div><div class="foot">REFILLS SHOP · Centro de administración</div></main><script>
 (()=>{'use strict';const SB='https://kcgjlnymhmxylrjchcvl.supabase.co',KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc',$=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=s=>s?new Date(s).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'Nunca';let session,user,me,owner,view='hub';
 function read(){for(const store of [localStorage,sessionStorage])for(const key of ['refills_shop_supabase_session_v1','sb-kcgjlnymhmxylrjchcvl-auth-token'])try{const x=JSON.parse(store.getItem(key)||'null'),s=x?.currentSession||x?.session||x;if(s?.access_token&&s.refresh_token)return{store,key,s}}catch{}return null}
@@ -422,7 +452,7 @@ document.querySelectorAll('[data-access]').forEach(el=>el.onclick=async()=>{
  if(el.dataset.access==='team'){if(!owner&&!me.active)join();else location.href='/REFILLSHOP/admin/index.html?panel=trabajador'}
 });
 }
-function backButton(){return '<a class="btn full backHome" href="/REFILLSHOP/admin/roles.html">← Volver a REFILLS SHOP / ACCESOS</a>'}
+function backButton(){return '<a class="btn backHome" href="/REFILLSHOP/admin/roles.html" aria-label="Volver a REFILLS SHOP / ACCESOS" title="Volver a REFILLS SHOP / ACCESOS">⌂</a>'}
 function bindBack(){document.querySelectorAll('.backHome').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();location.href='/REFILLSHOP/admin/roles.html'}))}
 
 function paymentPanel(){
