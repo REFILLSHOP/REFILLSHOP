@@ -25,7 +25,7 @@ const existsLocal = (raw, from) => {
   if (clean.startsWith('/REFILLSHOP/')) target = path.join(root, clean.slice('/REFILLSHOP/'.length));
   else if (clean.startsWith('/')) return true;
   else target = path.resolve(path.dirname(from), clean);
-  return target === root || target.startsWith(root + path.sep) ? (fs.existsSync(target) || fs.existsSync(path.join(root, '404.html'))) : false;
+  return target === root || target.startsWith(root + path.sep) ? (fs.existsSync(target) || (!path.extname(target) && fs.existsSync(path.join(root, '404.html')))) : false;
 };
 
 for (const file of files.filter(f => /\.js$/.test(f) && !f.includes(path.sep+'android'+path.sep))) {
