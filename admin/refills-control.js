@@ -133,10 +133,14 @@ function startSupportAlerts(){
 }
 function adminWorkBadge(names){const n=names.split(',').reduce((s,k)=>s+(window.RSWorkAlerts?.badge(k)||0),0);return n?'<b class="work-badge" aria-label="'+n+' pendientes">'+(n>99?'99+':n)+'</b>':''}
 function renderMenu(){
- const group=groupFor(S.page),categories={overview:'notes',orders:'orders,dls,support,tickets,messages',customers:'deposits',payments:'devices,methods'};
- $('admin-menu').innerHTML=GROUPS.map(g=>'<button type="button" class="side-item '+(group[0]===g[0]?'active':'')+'" data-page="'+g[0]+'">'+ico(g[2])+'<span>'+g[1]+'</span>'+adminWorkBadge(categories[g[0]]||'')+'</button>').join('');
+ const active=groupFor(S.page),badges={overview:'notes',orders:'orders,dls,support,tickets,messages',customers:'deposits',payments:'devices,methods'};
  const cats={overview:'notes',orders:'orders,dls',chat:'support',tickets:'tickets',movements:'messages',resellers:'deposits'};
- const tabs=$('rs-admin-subnav');if(tabs){tabs.hidden=group[3].length<2;tabs.innerHTML=group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return '<button class="rs-admin-tab '+(S.page===id?'active':'')+'" data-page="'+id+'" type="button">'+ico(m[2])+'<span>'+esc(m[1])+'</span>'+adminWorkBadge(cats[id]||'')+'</button>'}).join('')}
+ const root=$('menu-groups');if(!root)return;
+ root.innerHTML=GROUPS.map(g=>{
+  const expanded=g[0]===active[0];
+  const links=g[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="menu-subitem '+(S.page===id?'active':'')+'" data-page="'+id+'">'+ico(m[2])+'<span>'+esc(m[1])+'</span>'+adminWorkBadge(cats[id]||'')+'</button>':''}).join('');
+  return '<section class="menu-group '+(expanded?'is-open':'')+'"><button type="button" class="menu-group-toggle" data-menu-group="'+g[0]+'" aria-expanded="'+expanded+'">'+ico(g[2])+'<span>'+esc(g[1])+'</span>'+adminWorkBadge(badges[g[0]]||'')+'<i aria-hidden="true">⌄</i></button><div class="menu-subitems" '+(expanded?'':'hidden')+'>'+links+'</div></section>';
+ }).join('');
 }
 function startWorkAlerts(){
  if(!S.user||!window.RSWorkAlerts)return;
@@ -1018,10 +1022,22 @@ async function runAction(action,el){
  if(action==='reseller-order'){const o=(S.cache.reseller?.orders||[]).find(x=>x.id===id);if(!o)return;return openModal('Pedido mayorista','<div class="record"><div><h3>'+esc(o.game)+' · '+esc(o.offer)+'</h3><small>'+esc(o.code)+' · '+esc(o.customerName)+' · '+usd(o.totalUsdt)+' USDT</small></div>'+status(o.status)+'</div><p class="spacer">Para enviar un pedido al proveedor debes confirmar primero que el pago está disponible y que Central One puede atenderlo.</p><div class="form-actions"><button class="btn secondary" data-action="reseller-order-process" data-id="'+esc(id)+'">Procesar</button><button class="btn primary" data-action="reseller-order-fulfill" data-id="'+esc(id)+'">Enviar a Central One</button></div>')};
  if(action==='reseller-order-process'||action==='reseller-order-fulfill')return withBusy(async()=>{const isFulfill=action.endsWith('fulfill');if(!await modalConfirm(isFulfill?'¿Enviar pedido a Central One? Puede gastar saldo real.':'¿Marcar pedido en procesamiento?'))return;await request('/admin/order/'+(isFulfill?'fulfill':'status'),{service:'reseller',method:'POST',body:isFulfill?{id}:{id,status:'processing'}});closeModal();flash('Pedido actualizado');await load()});
 }
+function setMenuOpen(open){
+ const drawer=$('menu-drawer'),backdrop=$('menu-backdrop'),trigger=$('menu-open');if(!drawer||!backdrop)return;
+ drawer.hidden=!open;backdrop.hidden=!open;drawer.setAttribute('aria-hidden',String(!open));trigger?.setAttribute('aria-expanded',String(open));document.body.classList.toggle('menu-is-open',open);
+}
+$('menu-open')?.addEventListener('click',()=>setMenuOpen(true));
+$('menu-close')?.addEventListener('click',()=>setMenuOpen(false));
+$('menu-backdrop')?.addEventListener('click',()=>setMenuOpen(false));
+$('menu-groups')?.addEventListener('click',event=>{
+ const toggle=event.target.closest('[data-menu-group]');if(!toggle)return;
+ const group=toggle.closest('.menu-group'),items=group?.querySelector('.menu-subitems');if(!items)return;
+ const open=items.hidden;items.hidden=!open;toggle.setAttribute('aria-expanded',String(open));group.classList.toggle('is-open',open);
+});
 document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-page],button[data-action]');
  if(!el||el.disabled)return;
- if(el.dataset.page){if(el.dataset.page==='offers'){if(S.page==='games'&&el.dataset.game){S.offerGame=el.dataset.game;S.offerTab='list'}else if(S.page==='centralone'){S.offerTab='create';S.offerMode='centralone'}}navigate(el.dataset.page);return}
+ if(el.dataset.page){if($('menu-drawer')&&!$('menu-drawer').hidden)setMenuOpen(false);if(el.dataset.page==='offers'){if(S.page==='games'&&el.dataset.game){S.offerGame=el.dataset.game;S.offerTab='list'}else if(S.page==='centralone'){S.offerTab='create';S.offerMode='centralone'}}navigate(el.dataset.page);return}
  if(el.dataset.action)runAction(el.dataset.action,el).catch(guarded);
 });
 document.addEventListener('submit',async e=>{
