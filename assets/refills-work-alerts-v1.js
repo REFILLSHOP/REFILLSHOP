@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const BASE='https://kcgjlnymhmxylrjchcvl.supabase.co/functions/v1/rs40-staff',KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc';
-const storageGet=k=>{try{return storageGet(k)}catch{return null}};const storageSet=(k,v)=>{try{storageSet(k,v)}catch{}};
+const storageGet=k=>{try{return localStorage.getItem(k)}catch{return null}};const storageSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let config=null,timer=null,busy=false,state={pending:{},unread:{},events:[],maxId:0},lastId=null;
 const badge=(name)=>Math.max(Number(state.pending?.[name]||0),Number(state.unread?.[name]||0));
 async function call(path,body){const token=await config.token();if(!token)throw Error('Sin sesión');const r=await fetch(BASE+path,{method:body?'POST':'GET',headers:{apikey:KEY,authorization:'Bearer '+token,'content-type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});if(!r.ok)throw Error('No se pudieron cargar avisos');return r.json()}
