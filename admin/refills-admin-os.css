@@ -281,3 +281,38 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .owner-shortcut strong{font-size:9px}
  .owner-shortcut small{font-size:8px}
 }
+
+/* Visibility integrity: the app engine relies on the native hidden attribute. */
+#auth-shell[hidden],
+#console[hidden],
+#console .admin-sidebar[hidden],
+#console #menu-backdrop[hidden],
+#console .mobile-dock[hidden],
+#notify[hidden],
+#modal-root[hidden],
+#rs-admin-subnav[hidden],
+#rs-store-availability[hidden],
+#auth-shell form[hidden],
+#auth-shell #admin-login[hidden],
+#menu-search-empty[hidden],
+#menu-groups [hidden],
+#admin-view [hidden]{
+ display:none!important;
+}
+#console .admin-sidebar:not([hidden]){display:flex!important}
+#console .menu-backdrop:not([hidden]){
+ display:block!important;
+ position:fixed!important;
+ inset:0!important;
+ z-index:100!important;
+ background:#020712b8!important;
+ backdrop-filter:blur(3px);
+}
+@media(min-width:821px){
+ #console .admin-sidebar{position:sticky!important;display:flex!important}
+ #console .menu-backdrop{display:none!important}
+}
+@media(max-width:820px){
+ #console .admin-sidebar:not([hidden]){display:flex!important}
+ #console .menu-backdrop:not([hidden]){display:block!important}
+}
