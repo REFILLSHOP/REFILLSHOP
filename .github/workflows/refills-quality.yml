@@ -1,0 +1,26 @@
+name: REFILLS SHOP quality gates
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: refills-quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    name: Static integrity and regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript, HTML references, CSS and PWA manifest
+        run: node tests/refills-integrity.cjs
+      - name: Run checkout, access, worker and payment regression tests
+        run: node --test tests/*.cjs
