@@ -83,7 +83,7 @@ Deno.serve(async req=>{
    const summary=internal?{
     capitalAddedUsdt:internal.capitalAddedUsdt,creditSoldUsdt:internal.creditSoldUsdt,creditRemainingUsdt:internal.creditRemainingUsdt,
     creditExhausted:internal.creditExhausted,salesUsdt:internal.salesUsdt,
-    workerEarningsDueUsdt:internal.workerEarningsDueUsdt,workerProfitUsdt:internal.workerProfitUsdt
+    workerEarningsDueUsdt:internal.workerEarningsDueUsdt
    }:null;
    const ledger=await db<any[]>('/rest/v1/rs40_worker_finance_ledger?select=id,order_id,entry_type,amount_usdt,note,created_at&owner_user_id=eq.'+m.owner_user_id+'&worker_user_id=eq.'+user.id+'&entry_type=not.in.(owner_commission,commission_reversal,commission_paid)&order=created_at.desc,id.desc&limit=30');
    return reply({summary,ledger},200,cors);
