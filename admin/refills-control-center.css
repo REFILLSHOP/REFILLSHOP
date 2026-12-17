@@ -547,3 +547,13 @@
  #console .heading-actions{grid-template-columns:minmax(0,1fr) 40px}
  #console .heading-actions>.btn{padding-inline:8px;font-size:11px}
 }
+
+
+/* ADMIN · no permitir arrastre lateral y centrar todos los iconos */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
+#console,#console .main-col,#console .main-content,#console #admin-view{min-width:0;max-width:100%}
+#console .icon-btn,#console button.icon-btn,#console [role="button"].icon-btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1}
+#console :where(button,.btn,[role="button"],a)>.svg{display:block;flex:0 0 auto;align-self:center;vertical-align:middle}
+#console .icon-btn svg,#console .icon-btn .svg{width:20px;height:20px;margin:auto}
+#console :where(button,.btn,[role="button"]){vertical-align:middle}
