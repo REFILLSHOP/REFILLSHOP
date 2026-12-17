@@ -62,5 +62,5 @@
 <script defer src="/REFILLSHOP/admin/refills-control.js?v=20261217-admin-v3"></script>
 <script defer src="/REFILLSHOP/admin/refills-menu-search.js?v=2"></script>
 <script defer src="/REFILLSHOP/admin/refills-worker.js?v=20261217-admin-v3"></script>
-</body>
+<script>(()=>{const root=document.getElementById('console'),drawer=document.getElementById('menu-drawer');if(!root||!drawer)return;const sync=()=>{if(root.hidden)return;const desktop=window.matchMedia('(min-width:901px)').matches;drawer.setAttribute('aria-hidden',String(!desktop&&drawer.hidden));drawer.setAttribute('aria-modal',String(!desktop));};new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['hidden']});window.addEventListener('resize',sync,{passive:true});sync();})();</script>\n</body>
 </html>
