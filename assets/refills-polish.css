@@ -1,0 +1,16 @@
+/* REFILLS SHOP · Ajustes de legibilidad, ritmo y consistencia visual. */
+:root{color-scheme:dark;--rs-blue:#2997ff;--rs-cyan:#64d9ff;--rs-text:#eef6ff;--rs-muted:#a5bad2}
+html{scroll-behavior:smooth;text-size-adjust:100%}
+body{color:var(--rs-text);background-color:#050b16}
+button,a,input,select,textarea{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+:focus-visible{outline:2px solid #78ceff!important;outline-offset:3px}
+button:disabled{cursor:not-allowed}
+img{max-width:100%;height:auto}
+.top-header{background:rgba(5,15,29,.92);border-bottom:1px solid rgba(116,174,232,.16);backdrop-filter:blur(12px)}
+.top-inner{min-width:0}
+h1,h2,h3{line-height:1.2;text-wrap:balance}
+p{line-height:1.55}
+.card,.surface,.game-card,.offer-card,.product-card,.rs-card{border-color:rgba(116,174,232,.2)}
+button,.btn,.icon-btn{min-height:40px}
+@media(max-width:640px){.top-inner{gap:8px}.top-actions{gap:6px}.top-actions>*{flex:none}.container,.page-container,main{min-width:0}.rs-motion-toggle{min-width:36px}}
+body.rs-motion-off *{scroll-behavior:auto!important}
