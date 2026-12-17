@@ -36,7 +36,8 @@ for (const file of files.filter(f => /\.js$/.test(f) && !f.includes(path.sep+'an
 for (const file of files.filter(f => /\.html$/.test(f))) {
   const html = fs.readFileSync(file, 'utf8');
   checkedHtml++;
-  const ids = [...html.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
+  const staticHtml = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const ids = [...staticHtml.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]);
   const dupes = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
   if (dupes.length) failures.push('Duplicate HTML IDs '+rel(file)+': '+dupes.join(', '));
   for (const match of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) {
