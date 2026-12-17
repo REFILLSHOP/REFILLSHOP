@@ -1,0 +1,48 @@
+/* REFILLS SHOP · mobile-first finance and touch refinements for ADM */
+.rs-finance-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.rs-finance-metrics>article{display:grid;align-content:start;gap:6px;min-width:0;padding:12px;border:1px solid #29445f;border-radius:12px;background:#0a1929}
+.rs-finance-metrics>article small{font-size:9px;line-height:1.3;letter-spacing:.045em;color:#9db5ce}
+.rs-finance-metrics>article strong{font-size:17px;line-height:1.2;color:#eaf5ff;overflow-wrap:anywhere}
+.rs-finance-detail{display:grid;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid #29445f}
+.rs-finance-form{padding:12px;border:1px solid #29445f;border-radius:12px;background:#0b1a2b}
+.rs-finance-form [hidden]{display:none!important}
+.rs-finance-worker{grid-template-columns:minmax(0,1fr) auto}
+.rs-worker-finance{margin-top:12px}
+#rs-worker-finance .record{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:740px){
+ html,body{max-width:100%;overflow-x:hidden}
+ .general-app{padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
+ .general-header{padding-top:calc(8px + env(safe-area-inset-top))!important;min-height:58px}
+ .general-app .main-content{padding:14px 10px calc(32px + env(safe-area-inset-bottom))!important}
+ .general-app .view-heading{align-items:flex-start;flex-direction:column;gap:9px;margin-bottom:12px}
+ .general-app .view-heading h1{font-size:22px!important}
+ .general-app .heading-actions{width:100%}
+ .general-app .heading-actions .btn{min-height:43px;flex:1 1 auto}
+ #admin-view{gap:10px}
+ #admin-view .surface.section{padding:12px!important;border-radius:12px!important}
+ #admin-view .btn{min-height:44px;padding:10px 12px;font-size:12px!important}
+ #admin-view input,#admin-view select,#admin-view textarea{min-height:45px;font-size:16px!important}
+ #admin-view textarea{min-height:100px}
+ #admin-view .form-actions{display:grid;grid-template-columns:1fr}
+ #admin-view .form-actions .btn{width:100%;min-height:45px}
+ #admin-view .record{grid-template-columns:minmax(0,1fr);gap:9px;padding:11px}
+ #admin-view .record .row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ #admin-view .record .row-actions .btn{width:100%;min-width:0}
+ .rs-finance-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .rs-finance-metrics>article{padding:10px}
+ .rs-finance-metrics>article strong{font-size:15px}
+ .rs-finance-worker{grid-template-columns:minmax(0,1fr);gap:8px}
+ .rs-finance-worker .btn{width:100%}
+ .rs-finance-form{grid-template-columns:minmax(0,1fr)!important;padding:10px}
+ .rs-finance-form .wide{grid-column:auto!important}
+ #rs-worker-finance .record{grid-template-columns:minmax(0,1fr);gap:6px}
+ #rs-worker-finance .record>b{text-align:left}
+}
+@media(max-width:380px){
+ .general-app .main-content{padding-left:8px!important;padding-right:8px!important}
+ .rs-finance-metrics{grid-template-columns:1fr}
+ #admin-view .record .row-actions{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ .general-app *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
