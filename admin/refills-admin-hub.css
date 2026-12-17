@@ -67,3 +67,50 @@ body{background-image:radial-gradient(ellipse at 50% -25%,#123d70 0,transparent 
 @media(max-width:620px){.general-header{height:59px!important;padding:0 11px!important}.brand-lockup strong{font-size:12px!important}.brand-lockup small{font-size:8px!important}#enable-work-alerts{display:none!important}#refresh-all{width:37px!important;height:37px!important}.main-content{padding:15px 11px 23px!important}.rs-hub-top{flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:16px}.rs-hub-intro{font-size:12px}.rs-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.rs-hub-card{min-height:151px;padding:13px;border-radius:15px}.rs-hub-icon{width:42px;height:42px;border-radius:12px}.rs-hub-icon svg{width:21px;height:21px}.rs-hub-card strong{font-size:12px;margin-top:9px}.rs-hub-card small{font-size:9px}.rs-hub-arrow{right:11px;bottom:11px}.view-heading{display:block!important}.heading-actions{margin-top:10px}#admin-view .form-grid{grid-template-columns:minmax(0,1fr)!important}#admin-view .form-grid .wide{grid-column:1!important}#admin-view .row-actions{display:flex;flex-wrap:wrap;gap:7px}#admin-view .row-actions .btn{flex:1 1 auto}#admin-view .record{padding:12px!important}#admin-view .section{padding:14px!important}}
 @media(max-width:360px){.rs-hub-grid{gap:8px}.rs-hub-card{min-height:140px;padding:11px}.rs-hub-card small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.rs-hub-card,.rs-hub-card:before,.rs-hub-card:after,.rs-hub-arrow{transition:none!important}}
+
+/* Mobile refinement: compact controls, consistent spacing and touch targets */
+@media(max-width:620px){
+  .general-header{gap:7px!important}
+  .brand-lockup strong{font-size:11px!important;letter-spacing:.08em!important}
+  .brand-lockup small{font-size:7px!important;letter-spacing:.13em!important}
+  #refresh-all{width:34px!important;height:34px!important;min-height:34px!important;border-radius:10px!important}
+  .main-content{padding:13px 10px 22px!important}
+  .view-heading h1{font-size:22px!important}
+  .view-heading p{font-size:11px!important;line-height:1.45}
+  #admin-view .btn,.heading-actions .btn,.rs-hub-back{min-height:36px!important;padding:7px 10px!important;border-radius:9px!important;font-size:11px!important;line-height:1.2!important}
+  #admin-view .btn.small,.heading-actions .btn.small{min-height:32px!important;padding:6px 9px!important;font-size:10px!important}
+  #admin-view .toolbar{gap:7px!important;margin-bottom:11px!important}
+  #admin-view .toolbar input,#admin-view .toolbar select{flex:1 1 125px!important;min-height:37px!important;padding:8px 10px!important;font-size:12px!important}
+  #admin-view input:not([type=checkbox]):not([type=radio]),#admin-view select,#admin-view textarea{min-height:38px!important;padding:8px 10px!important;font-size:12px!important}
+  #admin-view .row-actions{justify-content:flex-start!important;gap:6px!important}
+  #admin-view .row-actions .btn{flex:0 1 auto!important;min-height:33px!important;padding:6px 9px!important;font-size:10px!important}
+  #admin-view .record{gap:9px!important;padding:10px!important;border-radius:12px!important}
+  #admin-view .section{padding:12px!important;border-radius:14px!important}
+  #admin-view h2{font-size:15px!important}
+  #admin-view h3{font-size:12px!important}
+  #admin-view p{font-size:11px!important;line-height:1.5}
+  #admin-view .pill,#admin-view .tag{font-size:8px!important;padding:4px 7px!important}
+  #admin-view .form-actions{gap:7px!important}
+  #admin-view .form-actions .btn{flex:0 1 auto!important}
+  .rs-hub{padding-top:5px!important}
+  .rs-hub h2{font-size:24px!important}
+  .rs-hub-count{padding:7px 10px!important;font-size:9px!important}
+  .rs-hub-grid{gap:8px!important}
+  .rs-hub-card{min-height:132px!important;aspect-ratio:auto!important;padding:11px!important;border-radius:13px!important}
+  .rs-hub-icon{width:37px!important;height:37px!important;border-radius:10px!important}
+  .rs-hub-icon svg{width:19px!important;height:19px!important}
+  .rs-hub-card strong{font-size:11px!important;margin-top:7px!important}
+  .rs-hub-card small{font-size:8px!important;line-height:1.35!important}
+  .rs-hub-arrow{right:9px!important;bottom:8px!important;font-size:14px!important}
+  .rs-hub-card .work-badge{top:8px!important;right:8px!important;min-width:17px!important;height:17px!important;font-size:8px!important}
+  .rs-hub-back{margin-bottom:10px!important}
+}
+@media(max-width:380px){
+  .rs-hub-card{min-height:122px!important;padding:9px!important}
+  .rs-hub-card small{max-width:95%;font-size:7.5px!important}
+  .general-header{padding-inline:9px!important}
+}
+@media(hover:none){
+  .rs-hub-card:hover{transform:none!important;box-shadow:none!important}
+  #admin-view .btn:hover{transform:none!important}
+}

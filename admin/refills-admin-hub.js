@@ -4,7 +4,7 @@ const cards=[
 let observer=null,hubVisible=false;
 const $=id=>document.getElementById(id);
 function iconFor(id){const source=document.querySelector('#menu-groups [data-page="'+id+'"] svg');return source?source.outerHTML:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/></svg>'}
-function isHome(){return !location.hash||location.hash==='#overview'}
+function isHome(){return !location.hash}
 function showHub(){
  const view=$('admin-view'),root=$('console');if(!view||!root||root.hidden||!isHome())return;
  if(view.querySelector('.rs-hub')){hubVisible=true;return}
