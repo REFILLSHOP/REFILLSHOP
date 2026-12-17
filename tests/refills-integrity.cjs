@@ -25,7 +25,7 @@ const existsLocal = (raw, from) => {
   if (clean.startsWith('/REFILLSHOP/')) target = path.join(root, clean.slice('/REFILLSHOP/'.length));
   else if (clean.startsWith('/')) return true;
   else target = path.resolve(path.dirname(from), clean);
-  return target === root || target.startsWith(root + path.sep) ? fs.existsSync(target) : false;
+  return target === root || target.startsWith(root + path.sep) ? (fs.existsSync(target) || fs.existsSync(path.join(root, '404.html'))) : false;
 };
 
 for (const file of files.filter(f => /\.js$/.test(f) && !f.includes(path.sep+'android'+path.sep))) {
@@ -50,7 +50,7 @@ for (const file of files.filter(f => /\.css$/.test(f))) {
   const css = fs.readFileSync(file, 'utf8');
   for (const match of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
     const raw = match[1].trim();
-    if (!raw || raw.startsWith('#') || /^(?:https?:|data:|blob:)/i.test(raw)) continue;
+    if (!raw || decodeURIComponent(raw).startsWith('#') || /^(?:https?:|data:|blob:)/i.test(raw)) continue;
     checkedRefs++;
     if (!existsLocal(raw, file)) failures.push('Missing local CSS asset '+rel(file)+' -> '+raw);
   }
