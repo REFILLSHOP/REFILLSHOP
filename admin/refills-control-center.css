@@ -124,3 +124,158 @@
 .rs-staff-section[open]>summary{margin-bottom:13px}
 .rs-staff-section>summary:focus-visible{outline:2px solid #1769e8;outline-offset:4px;border-radius:8px}
 @media(max-width:520px){.rs-dashboard-line{grid-template-columns:minmax(0,1fr)!important}.rs-dashboard-order-state{justify-items:start;display:flex;align-items:center;flex-wrap:wrap}.rs-dashboard-line{gap:8px!important}}
+
+
+/* REFILLS SHOP — unified navy / black brand skin for every workflow */
+:root{
+ --rs-blue:#2588ff;--rs-navy:#071426;--rs-line:#203751;--rs-text:#eaf3ff;--rs-muted:#8da4c0;
+ --rs-surface:#0b1728;--rs-surface-2:#0f2035;--rs-surface-3:#132945;
+}
+#admin-view{color:#eaf3ff}
+#admin-view .rs-dashboard-line,
+#admin-view .rs-admin-orders-summary>span,
+#admin-view .rs-marketing-new,
+#admin-view .rs-marketing-controls,
+#admin-view .rs-games-list,
+#admin-view .rs-game-card,
+#admin-view .rs-staff-section,
+#admin-view .rs-staff-finance-metric,
+#admin-view .rs-staff-finance-form,
+#admin-view .rs-staff-empty,
+#admin-view .rs-staff-section .record,
+#admin-view .rs-support-inbox,
+#admin-view .rs-support-conversation{
+ color:#eaf3ff!important;background:#0b1728!important;border-color:#203751!important;
+ box-shadow:0 12px 28px rgba(0,0,0,.18)!important;
+}
+#admin-view .rs-dashboard-line{background:linear-gradient(110deg,#0d1d31,#0a1728)!important;border-color:#1e3854!important}
+#admin-view .rs-dashboard-order-main strong,
+#admin-view .rs-admin-orders-summary strong,
+#admin-view .rs-staff-finance-metric strong,
+#admin-view .rs-staff-section>summary b,
+#admin-view .rs-staff-section-head h3,
+#admin-view .rs-staff-detail-heading h3,
+#admin-view .rs-staff-ledger-row b,
+#admin-view .rs-game-card-info strong,
+#admin-view .rs-games-list-head h3{color:#edf5ff!important}
+#admin-view .rs-dashboard-order-main small,
+#admin-view .rs-admin-orders-summary>span,
+#admin-view .rs-admin-orders-summary>span,
+#admin-view .rs-staff-section>summary small,
+#admin-view .rs-staff-section-head small,
+#admin-view .rs-staff-finance-metric small,
+#admin-view .rs-staff-finance-metric span,
+#admin-view .rs-staff-ledger-row small,
+#admin-view .rs-game-card-info small,
+#admin-view .rs-games-list-head small,
+#admin-view .rs-games-heading p,
+#admin-view .rs-staff-intro p{color:#8da4c0!important}
+#admin-view .rs-order-filter-tabs button,
+#admin-view .rs-chat-thread,
+#admin-view .rs-market-template,
+#admin-view .rs-staff-worker-select{
+ color:#c6d9ef!important;background:#0e1d30!important;border-color:#203751!important;
+}
+#admin-view .rs-order-filter-tabs button.active,
+#admin-view .rs-chat-thread.active,
+#admin-view .rs-chat-thread:hover,
+#admin-view .rs-market-template.active,
+#admin-view .rs-staff-worker-select.active{
+ color:#dff0ff!important;background:#102e50!important;border-color:#267edb!important;
+}
+#admin-view .rs-order-filter-tabs button b{background:#1a3553;color:#c5dcf5}
+#admin-view .rs-order-filter-tabs button.active b{background:#1876ed;color:#fff}
+#admin-view .rs-support-search,
+#admin-view .rs-support-composer,
+#admin-view .rs-support-chat-head,
+#admin-view .rs-staff-finance-form,
+#admin-view .rs-game-form .rs-game-check{background:#0d1c2f!important;border-color:#203751!important}
+#admin-view .rs-support-search input,
+#admin-view .rs-support-composer textarea,
+#admin-view .rs-game-form input,
+#admin-view .rs-game-form select,
+#admin-view .rs-games-list-head input,
+#admin-view .rs-staff-finance-form input,
+#admin-view .rs-staff-finance-form select,
+#admin-view .rs-staff-search-form input,
+#admin-view .rs-staff-search-form select{
+ color:#edf5ff!important;background:#071426!important;border:1px solid #294563!important;
+}
+#admin-view .rs-support-search input::placeholder,
+#admin-view .rs-support-composer textarea::placeholder,
+#admin-view input::placeholder,
+#admin-view textarea::placeholder{color:#7089a6!important}
+#admin-view .rs-support-chat-head>div strong,
+#admin-view .rs-support-message-label,
+#admin-view .rs-staff-finance-form label,
+#admin-view .rs-staff-search-form label,
+#admin-view .rs-game-form label{color:#c5d8ee!important}
+#admin-view .rs-chat-messages{background:#071426!important}
+#admin-view .rs-chat-bubble{background:#102139!important;border-color:#29425e!important}
+#admin-view .rs-chat-bubble.mine{background:#10345b!important;border-color:#2365a5!important}
+#admin-view .rs-chat-bubble p{color:#e4efff!important}
+#admin-view .rs-chat-bubble small,
+#admin-view .rs-support-chat-head>div small{color:#91a8c3!important}
+#admin-view .rs-chat-closed-note{background:#392b13!important;color:#ffdc8c!important}
+#admin-view .rs-support-thread-list .empty,
+#admin-view .rs-staff-empty{background:#101f33!important;color:#91a8c3!important}
+#admin-view .rs-support-inbox,
+#admin-view .rs-support-conversation{border-color:#203751!important}
+#admin-view .rs-support-chat-head,
+#admin-view .rs-support-composer{border-color:#203751!important}
+#admin-view .rs-marketing-controls{background:#0d1c2f!important}
+#admin-view .rs-market-template:hover{border-color:#347fce!important}
+#admin-view .rs-marketing-fact{border-color:#203751!important}
+#admin-view .rs-marketing-fact span,
+#admin-view .rs-marketing-note,
+#admin-view .rs-marketing-preview-label{color:#8da4c0!important}
+#admin-view .rs-games-list{background:#0b1728!important}
+#admin-view .rs-game-card{background:linear-gradient(145deg,#10223a,#0b1728)!important}
+#admin-view .rs-games-create{background:#0b1728!important;border-color:#203751!important}
+#admin-view .rs-games-create-title h3{color:#edf5ff!important}
+#admin-view .rs-game-form .rs-game-check{color:#c6d9ef!important}
+#admin-view .rs-staff-intro h2,
+#admin-view .rs-games-heading h2{color:#f0f6ff!important}
+#admin-view .rs-staff-worker-select b{color:#e8f2ff!important}
+#admin-view .rs-staff-worker-select small{color:#8da4c0!important}
+#admin-view .rs-staff-avatar{background:#15365c;color:#8ac7ff}
+#admin-view .rs-staff-finance-metric{background:#101f33!important}
+#admin-view .rs-staff-finance-metric.metric-due{background:#102c4c!important;border-color:#245887!important}
+#admin-view .rs-staff-finance-metric.metric-profit{background:#103128!important;border-color:#276247!important}
+#admin-view .rs-staff-commission-line,
+#admin-view .rs-staff-ledger-row{border-color:#203751!important;color:#91a8c3!important}
+#admin-view .rs-staff-commission-line b{color:#8fc7ff!important}
+#admin-view .rs-staff-ledger-row>strong{color:#d8eaff!important}
+#admin-view .rs-staff-credit-state.is-ready{background:#103a2d;color:#6fe0ad}
+#admin-view .rs-staff-credit-state.is-empty{background:#3a2b14;color:#ffd17b}
+#admin-view .rs-game-state.active{background:#103a2d;color:#6fe0ad}
+#admin-view .rs-game-state.archived{background:#3a2b14;color:#ffd17b}
+#admin-view .rs-staff-section .record{background:#0f2035!important;border-color:#203751!important}
+#admin-view .rs-staff-section .record p{color:#91a8c3!important}
+#admin-view .rs-admin-orders-summary>span{background:#0e1d30!important}
+#admin-view .rs-dashboard-payment.is-paid{background:#103a2d;color:#6fe0ad}
+#admin-view .rs-dashboard-payment.is-unpaid{background:#3a2b14;color:#ffd17b}
+#admin-view .pill.good{background:#103a2d!important;color:#6fe0ad!important;border-color:#1e684d!important}
+#admin-view .pill.paid{background:#102f50!important;color:#8fc7ff!important;border-color:#245b8d!important}
+#admin-view .pill.info{background:#102f50!important;color:#8fc7ff!important;border-color:#245b8d!important}
+#admin-view .pill.warn{background:#3a2b14!important;color:#ffd17b!important;border-color:#6d5120!important}
+#admin-view .pill.bad{background:#3c1b27!important;color:#ff9aa8!important;border-color:#733044!important}
+#admin-view .pill.refund{background:#2b2043!important;color:#c9b1ff!important;border-color:#514078!important}
+#admin-view .work-badge{background:#ed4058!important;color:#fff!important}
+#admin-view .rs-support-online{background:#103a2d;color:#6fe0ad}
+#admin-view .rs-chat-avatar{background:#17395e;color:#a5d4ff}
+#admin-view .rs-admin-badge{background:#ed4058!important}
+#admin-view .rs-staff-finance-form input:focus,
+#admin-view .rs-staff-finance-form select:focus,
+#admin-view .rs-game-form input:focus,
+#admin-view .rs-game-form select:focus,
+#admin-view .rs-support-composer textarea:focus{border-color:#328df2!important;box-shadow:0 0 0 3px #328df222!important}
+@media(max-width:620px){
+ #admin-view .rs-dashboard-line,
+ #admin-view .rs-admin-orders-summary>span,
+ #admin-view .rs-staff-section,
+ #admin-view .rs-games-list,
+ #admin-view .rs-marketing-new,
+ #admin-view .rs-support-inbox,
+ #admin-view .rs-support-conversation{box-shadow:0 8px 22px #0005!important}
+}
