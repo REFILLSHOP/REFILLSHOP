@@ -74,14 +74,16 @@ test('first purchase review invitation is voluntary and tied to a paid completed
  assert.match(source,/data-action="dismiss-first-review"/);
  assert.match(source,/case 'dismiss-first-review'/);
 });
-test('international access and registration use the existing phone authentication fields',()=>{
+test('customer account registration stays disabled while login remains available',()=>{
  const c=vm.createContext({s:{authMode:'register',authCountry:'+52',authBusy:false,authError:'',rememberSession:true},RS_COUNTRIES:[['+53','Cuba +53'],['+52','México +52']],esc:x=>String(x),I:()=>'',document:{querySelector:()=>({src:'logo.png'})}});
  vm.runInContext(fn('authPage','resellerPreviewPage'),c);
  const register=c.authPage();
- assert.match(register,/name="fullName"/);assert.match(register,/name="countryCode"/);assert.match(register,/name="phone"/);assert.match(register,/name="password"/);assert.match(register,/id="rs-register-avatar"/);
- assert.match(register,/<option value="\+52" selected>/);assert.doesNotMatch(register,/name="email"|VISTA PREVIA/);
+ assert.doesNotMatch(register,/name="fullName"|rs-register-avatar/,'El registro público permanece desactivado; los clientes compran como invitados.');
+ assert.match(register,/name="countryCode"/);assert.match(register,/name="phone"/);assert.match(register,/name="password"/);
+ assert.match(register,/<option value="\\+52" selected>/);assert.doesNotMatch(register,/name="email"|VISTA PREVIA/);
  c.s.authMode='login';const login=c.authPage();assert.doesNotMatch(login,/name="fullName"/);assert.match(login,/name="rememberSession"/);assert.match(login,/auth-toggle-password/);
 });
+
 test('registration uploads an optional avatar after signing in',async()=>{
  const events=[],s={authMode:'register',rememberSession:true,afterAuthPage:'inicio',pendingAvatarFile:{type:'image/png'},pendingAvatarPreview:'blob:foto'};
  const c=vm.createContext({s,phoneFromAuthForm:()=>'+5351234567',save:()=>{},edgeRequest:async()=>{events.push('register')},signInWithPhone:async()=>{events.push('login');s.user={id:'new-user'}},uploadProfileAvatar:async()=>{events.push('avatar');return 'https://example.test/avatar.png'},loadRecentTopups:async()=>{},rsApplyReferral:async()=>'',render:()=>{},toast:()=>{},document:{querySelector:()=>null},URL:{revokeObjectURL:()=>{}},Error});
@@ -89,7 +91,7 @@ test('registration uploads an optional avatar after signing in',async()=>{
  await c.handleAuthSubmit({querySelector:()=>null,elements:{fullName:{value:'Cliente Prueba'},password:{value:'prueba12345'},countryCode:{value:'+53'},website:{value:''}}});
  assert.deepEqual(events,['register','login','avatar']);assert.equal(s.profile.avatarUrl,'https://example.test/avatar.png');assert.equal(s.pendingAvatarFile,null);
 });
-test('direct login link opens access for a guest after session restoration',()=>{
- const checks=source.match(/\['inicio','recargas','gift','login'\]\.includes\(requestedPage\)/g)||[];
- assert.equal(checks.length,3);
+test('direct login link maps guests to a safe post-login page',()=>{
+ assert.match(source,/\\['inicio','recargas','gift','login'\\]\\.includes\\(requestedPage\\)/);
+ assert.match(source,/s\\.afterAuthPage=requestedPage==='login'\\?'inicio':requestedPage/);
 });
