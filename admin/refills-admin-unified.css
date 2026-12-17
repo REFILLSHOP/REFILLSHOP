@@ -272,3 +272,228 @@ body{background-image:none!important}
 @media(prefers-reduced-motion:reduce){
   #admin-view *,.rs-hub-card{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+
+/* Inner module panels: full-width horizontal strips, stacked vertically.
+   Keep independent functional controls, forms and order-row interactions intact. */
+#admin-view{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:8px!important;
+}
+#admin-view>.grid,
+#admin-view>.split,
+#admin-view .grid,
+#admin-view .split{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#admin-view>.grid>*,
+#admin-view>.split>*,
+#admin-view .grid>*,
+#admin-view .split>*{
+  grid-column:1/-1!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+#admin-view>.surface,
+#admin-view>section,
+#admin-view>.split>section,
+#admin-view>.grid>section,
+#admin-view .surface.section{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:12px!important;
+}
+#admin-view .panel-head{
+  width:100%!important;
+  min-height:30px!important;
+  align-items:center!important;
+  margin-bottom:8px!important;
+}
+#admin-view .panel-head>div{
+  flex:1 1 auto!important;
+  min-width:0!important;
+}
+#admin-view .panel-head h2{margin:0!important}
+#admin-view .panel-head small{max-width:100%!important}
+#admin-view .metric{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto auto!important;
+  grid-template-rows:auto auto!important;
+  align-items:center!important;
+  column-gap:10px!important;
+  row-gap:2px!important;
+  width:100%!important;
+  min-height:54px!important;
+  padding:8px 11px!important;
+}
+#admin-view .metric .metric-header{display:contents!important}
+#admin-view .metric .metric-title{grid-column:1!important;grid-row:1!important}
+#admin-view .metric .metric-icon{grid-column:2!important;grid-row:1/3!important}
+#admin-view .metric>b{grid-column:3!important;grid-row:1!important;margin:0!important;text-align:right!important}
+#admin-view .metric>small{grid-column:1/-1!important;grid-row:2!important}
+#admin-view .quick-card{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  min-height:48px!important;
+}
+#admin-view .quick-card>*{min-width:0!important}
+#admin-view .record{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  width:100%!important;
+  max-width:100%!important;
+}
+#admin-view .record>div:first-child{min-width:0!important}
+#admin-view .record-main{display:flex!important;flex-direction:row!important;align-items:center!important}
+#admin-view .record .row-actions{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  width:auto!important;
+  max-width:min(48%,360px)!important;
+  margin-left:auto!important;
+}
+#admin-view .record .row-actions>.btn{
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+#admin-view .form-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  width:100%!important;
+  gap:8px!important;
+}
+#admin-view .form-grid .wide{grid-column:1/-1!important}
+#admin-view .toolbar{
+  width:100%!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+}
+#admin-view .toolbar>*{min-width:0!important}
+#admin-view .rs-admin-orders-summary{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  width:100%!important;
+  gap:6px!important;
+}
+#admin-view .rs-admin-orders-summary>span{
+  min-width:0!important;
+  padding:7px!important;
+}
+#admin-view .rs-admin-glance-grid{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:6px!important;
+}
+#admin-view .rs-admin-glance-grid>.metric{width:100%!important}
+#admin-view .rs-overview-block,
+#admin-view .rs-overview-intro,
+#admin-view .rs-overview-title,
+#admin-view .rs-admin-order-simple,
+#admin-view .rs-chat-admin,
+#admin-view .rs-regional-margin-panel,
+#admin-view .rs-admin-glance{
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+}
+#admin-view .rs-overview-block,
+#admin-view .rs-admin-order-simple,
+#admin-view .rs-regional-margin-panel{
+  margin:0!important;
+}
+#admin-view img{
+  max-width:100%!important;
+  object-fit:contain;
+}
+#admin-view .thumb,
+#admin-view .record .thumb{
+  width:32px!important;
+  height:32px!important;
+  min-width:32px!important;
+  max-width:32px!important;
+  object-fit:cover!important;
+}
+#admin-view .rs-admin-review-photo{
+  width:54px!important;height:54px!important;
+  object-fit:cover!important;
+}
+#admin-view .rs-admin-chat-image{
+  width:64px!important;height:64px!important;
+  max-width:64px!important;max-height:64px!important;
+  object-fit:cover!important;
+}
+@media(max-width:760px){
+  #admin-view{gap:7px!important}
+  #admin-view>.grid,
+  #admin-view>.split,
+  #admin-view .grid,
+  #admin-view .split{gap:7px!important}
+  #admin-view>.surface,
+  #admin-view>section,
+  #admin-view>.split>section,
+  #admin-view>.grid>section,
+  #admin-view .surface.section{padding:10px!important}
+  #admin-view .metric{
+    min-height:50px!important;
+    grid-template-columns:minmax(0,1fr) auto auto!important;
+    padding:7px 9px!important;
+  }
+  #admin-view .metric>b{font-size:17px!important}
+  #admin-view .metric .metric-icon{width:23px!important;height:23px!important}
+  #admin-view .record{
+    grid-template-columns:minmax(0,1fr) auto!important;
+    gap:6px!important;padding:8px!important;
+  }
+  #admin-view .record .row-actions{max-width:46%!important}
+  #admin-view .record .row-actions>.btn{min-height:28px!important}
+  #admin-view .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #admin-view .form-grid .wide{grid-column:1/-1!important}
+  #admin-view .rs-admin-glance-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:430px){
+  #admin-view>.grid.two,
+  #admin-view>.grid.three,
+  #admin-view>.grid.four,
+  #admin-view .grid.two,
+  #admin-view .grid.three,
+  #admin-view .grid.four,
+  #admin-view .split{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #admin-view .record .row-actions{
+    max-width:48%!important;
+    gap:4px!important;
+  }
+  #admin-view .record .row-actions>.btn{
+    padding:4px 6px!important;font-size:8px!important;
+  }
+  #admin-view .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #admin-view .form-grid .wide{grid-column:1/-1!important}
+  #admin-view .rs-admin-orders-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:350px){
+  #admin-view .record{grid-template-columns:minmax(0,1fr)!important}
+  #admin-view .record .row-actions{max-width:100%!important;margin-left:0!important;justify-content:flex-start!important}
+}
