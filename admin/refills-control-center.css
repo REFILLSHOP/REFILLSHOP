@@ -310,3 +310,142 @@
  .general-header.admin-topbar #enable-work-alerts span{display:none}
 }
 #back-access-hub.access-hub-link:focus-visible{outline:3px solid #65b9ff;outline-offset:3px}
+
+
+/* =========================================================
+   REFILLS SHOP · SISTEMA VISUAL UNIFICADO
+   Inspirado en "Últimos pedidos": azul profundo, negro,
+   tarjetas ordenadas, estados legibles y controles uniformes.
+   ========================================================= */
+:root{
+ --rs-blue:#398cff;--rs-blue-strong:#1674f5;--rs-navy:#07172d;
+ --rs-line:rgba(113,166,235,.19);--rs-text:#e7f1ff;--rs-muted:#91a8c7;
+ --rs-panel:#0b1b33;--rs-panel-soft:#0e2341;--rs-panel-deep:#071326;
+ --rs-shadow:0 14px 34px rgba(0,0,0,.22);
+}
+#console{color:var(--rs-text)}
+#console .main-content,#console .main-col{min-width:0}
+#console .main-content{background:transparent}
+#console .view-heading{align-items:flex-end;gap:14px}
+#console .view-heading h1,#console #admin-view h1,
+#console #admin-view h2,#console #admin-view h3,
+#console #admin-view h4{color:#edf5ff}
+#console .view-heading p,#console #admin-view p,
+#console #admin-view small{color:var(--rs-muted)}
+#console #admin-view .surface,
+#console #admin-view .section,
+#console #admin-view .card,
+#console #admin-view .panel,
+#console #admin-view .rs-support-inbox,
+#console #admin-view .rs-support-conversation,
+#console #admin-view .rs-marketing-new,
+#console #admin-view .rs-games-list,
+#console #admin-view .rs-staff-section,
+#console #admin-view .rs-overview-block,
+#console #admin-view .rs-recent-card,
+#console #admin-view .rs-stats-card{
+ min-width:0;color:var(--rs-text)!important;
+ background:linear-gradient(155deg,rgba(15,37,68,.98),rgba(7,20,39,.98))!important;
+ border:1px solid var(--rs-line)!important;border-radius:17px!important;
+ box-shadow:var(--rs-shadow)!important;
+}
+#console #admin-view .rs-overview-intro,
+#console #admin-view .rs-games-create,
+#console #admin-view .rs-staff-intro{
+ color:var(--rs-text)!important;
+}
+#console #admin-view .rs-dashboard-line{
+ background:linear-gradient(110deg,#10294a,#0a1b32)!important;
+ border:1px solid rgba(111,165,235,.2)!important;
+ border-left:4px solid #4b91f2!important;border-radius:13px!important;
+ box-shadow:0 7px 18px rgba(0,0,0,.16);
+}
+#console #admin-view .rs-dashboard-order-main strong,
+#console #admin-view .rs-hor-money strong,
+#console #admin-view .rs-admin-orders-summary strong{color:#edf5ff!important}
+#console #admin-view .rs-dashboard-order-main small,
+#console #admin-view .rs-hor-code,
+#console #admin-view .rs-admin-order-simple small{color:#91acd0!important}
+#console #admin-view .rs-dashboard-payment.is-paid{background:#123c35!important;color:#7de0b0!important}
+#console #admin-view .rs-dashboard-payment.is-unpaid{background:#49331a!important;color:#ffd18a!important}
+#console #admin-view .rs-admin-orders-summary>span{
+ background:#0b203b!important;border-color:var(--rs-line)!important;color:#a8bdd9!important
+}
+#console #admin-view .rs-order-filter-tabs button{
+ background:#0b203b!important;border-color:var(--rs-line)!important;color:#b7cbe5!important
+}
+#console #admin-view .rs-order-filter-tabs button.active{
+ background:#123d70!important;border-color:#398cff!important;color:#fff!important
+}
+#console #admin-view .rs-order-filter-tabs button b{background:#17365c!important;color:#d8eaff!important}
+#console #admin-view .rs-support-chat-head,
+#console #admin-view .rs-support-composer,
+#console #admin-view .rs-support-inbox{background:#0b1b33!important}
+#console #admin-view .rs-support-messages,
+#console #admin-view .rs-chat-messages{background:#071629!important}
+#console #admin-view .rs-chat-thread{background:#0c203b!important;color:#e3efff!important}
+#console #admin-view .rs-chat-thread:hover,
+#console #admin-view .rs-chat-thread.active{background:#12365f!important;border-color:#286bb4!important}
+#console #admin-view .rs-chat-bubble{background:#102744!important;border-color:#24486f!important;color:#e8f2ff!important}
+#console #admin-view .rs-chat-bubble p{color:#e8f2ff!important}
+#console #admin-view .rs-chat-bubble.mine{background:#123d70!important;border-color:#286bb4!important}
+#console #admin-view .rs-marketing-controls,
+#console #admin-view .rs-game-card,
+#console #admin-view .rs-game-form .rs-game-check,
+#console #admin-view .rs-marketing-copy-label textarea{
+ background:#0a1b32!important;border-color:var(--rs-line)!important;color:#dceaff!important
+}
+#console #admin-view input:not([type=checkbox]):not([type=radio]),
+#console #admin-view select,#console #admin-view textarea{
+ min-width:0;max-width:100%;background:#07172b!important;
+ border:1px solid rgba(117,166,226,.27)!important;border-radius:10px!important;
+ color:#edf5ff!important;box-shadow:none!important
+}
+#console #admin-view input::placeholder,
+#console #admin-view textarea::placeholder{color:#7189aa!important}
+#console #admin-view label{color:#b9cce5!important}
+#console #admin-view .btn,
+#console .view-heading .btn{min-height:40px;border-radius:11px;font-weight:850}
+#console #admin-view .btn.primary,
+#console .view-heading .btn.primary{
+ background:linear-gradient(135deg,#54baff,#2679f4)!important;color:#04152c!important;
+ border:1px solid #64bdff!important;box-shadow:0 7px 18px rgba(31,119,239,.25)!important
+}
+#console #admin-view .btn.secondary,
+#console .view-heading .btn.secondary{
+ background:#102c50!important;border:1px solid rgba(91,157,240,.34)!important;color:#dcecff!important
+}
+#console #admin-view .btn.ghost{background:#0a1b32!important;border:1px solid var(--rs-line)!important;color:#c7dcf7!important}
+#console #admin-view .notice,
+#console #admin-view .empty,
+#console #admin-view .rs-support-empty{
+ background:#0c203b!important;border-color:var(--rs-line)!important;color:#c8dbf4!important
+}
+#console #admin-view table{width:100%;border-collapse:separate;border-spacing:0}
+#console #admin-view th{background:#102b4d!important;color:#b9d5f5!important}
+#console #admin-view td{color:#dceaff!important;border-color:var(--rs-line)!important}
+#console #admin-view hr{border-color:var(--rs-line)!important}
+#console .general-footer{color:#7289a9}
+@media(max-width:760px){
+ #console .view-heading{align-items:flex-start}
+ #console #admin-view .surface,#console #admin-view .section,
+ #console #admin-view .card,#console #admin-view .panel,
+ #console #admin-view .rs-marketing-new,#console #admin-view .rs-games-list,
+ #console #admin-view .rs-staff-section{border-radius:14px!important}
+ #console #admin-view .rs-live-support{grid-template-columns:minmax(0,1fr);min-height:0}
+ #console #admin-view .rs-support-inbox{max-height:none}
+ #console #admin-view .rs-support-thread-list{max-height:260px}
+ #console #admin-view .rs-support-conversation{min-height:520px}
+ #console #admin-view .rs-marketing-layout{grid-template-columns:minmax(0,1fr)}
+ #console #admin-view .rs-games-cards{grid-template-columns:minmax(0,1fr)}
+ #console #admin-view .rs-game-form{grid-template-columns:minmax(0,1fr)}
+ #console #admin-view .rs-admin-orders-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #console #admin-view .rs-admin-orders-summary>span{padding:9px 7px}
+ #console #admin-view .rs-admin-orders-summary strong{font-size:17px}
+ #console #admin-view .rs-dashboard-line{grid-template-columns:minmax(0,1fr);gap:9px}
+ #console #admin-view .rs-dashboard-order-state{justify-items:start;display:flex;flex-wrap:wrap}
+}
+@media(max-width:380px){
+ #console #admin-view .rs-admin-orders-summary{grid-template-columns:minmax(0,1fr)}
+ #console #admin-view .rs-admin-orders-summary>span{display:flex;align-items:center;justify-content:space-between}
+}
