@@ -26,9 +26,33 @@ check:'<path d="m4 12 5 5 11-11"/>',
 alert:'<path d="M12 2 2 21h20z"/><path d="M12 9v5M12 17h.01"/>'
 };
 const ico=(name)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.shield)+'</svg>';
-const MENU=[['countries','Países y monedas','payments','Cobros disponibles y métodos candidatos'],['chat','Soporte en directo','customers','Conversaciones con clientes'],['marketing','Marketing y publicidad','offers','Publicaciones con datos comprobados'],['overview','Inicio','overview','Qué necesita atención y cómo va la tienda'],['games','Juegos','games','Tu catálogo'],['offers','Ofertas','offers','Precios y productos'],['orders','Pedidos','orders','Compras y entregas'],['customers','Clientes','customers','Cuentas y seguridad'],['staff','Trabajadores','customers','Permisos de acceso al equipo'],['resellers','Revendedores','resellers','Planes y depósitos'],['payments','Pagos y tasas','payments','Configuración comercial'],['centralone','Central One','centralone','Integración proveedor'],['rewards','Promociones','offers','Cupones, descuentos y primera compra'],['partnerapi','API de socios','centralone','Claves y documentación de integración'],['tickets','Soporte','customers','Solicitudes de clientes'],['reviews','Reseñas','customers','Opiniones verificadas'],['sales','Análisis','payments','Ventas y margen estimado'],['movements','Movimientos','payments','Pedidos y avisos de cobro por fecha'],['traffic','Visitas','overview','Personas y páginas vistas desde la publicación']];
-const GROUPS=[['overview','Resumen','overview',['overview','traffic','sales','marketing']],['orders','Pedidos','orders',['orders','movements','chat','tickets','reviews']],['games','Catálogo','games',['games','offers','rewards']],['customers','Personas','customers',['customers','resellers','staff']],['payments','Configuración','payments',['payments','countries','centralone','partnerapi']]];
- const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
+const MENU=[
+ ['chat','Soporte en directo','customers','Conversaciones con clientes'],
+ ['marketing','Marketing y publicidad','offers','Publicaciones para la tienda'],
+ ['overview','Inicio','overview','Qué necesita atención y cómo va la tienda'],
+ ['games','Juegos','games','Crear y administrar juegos'],
+ ['offers','Ofertas','offers','Precios y productos'],
+ ['orders','Pedidos','orders','Compras y entregas'],
+ ['customers','Clientes','customers','Cuentas y seguridad'],
+ ['staff','Trabajadores','customers','Accesos, capital y ganancias del equipo'],
+ ['resellers','Revendedores','resellers','Planes y depósitos'],
+ ['payments','Pagos y tasas','payments','Configuración comercial'],
+ ['centralone','Central One','centralone','Integración proveedor'],
+ ['rewards','Promociones','offers','Cupones y descuentos'],
+ ['partnerapi','API de socios','centralone','Claves y documentación'],
+ ['reviews','Reseñas','customers','Opiniones verificadas'],
+ ['sales','Análisis','payments','Ventas y margen estimado'],
+ ['movements','Movimientos','payments','Pedidos y avisos de cobro'],
+ ['traffic','Visitas','overview','Personas y páginas vistas']
+];
+const GROUPS=[
+ ['overview','Resumen','overview',['overview','traffic','sales','marketing']],
+ ['orders','Pedidos','orders',['orders','movements','chat','reviews']],
+ ['games','Catálogo','games',['games','offers','rewards']],
+ ['customers','Personas','customers',['customers','resellers','staff']],
+ ['payments','Configuración','payments',['payments','centralone','partnerapi']]
+];
+const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,ordersHistory:true,orderViewFilter:'all',cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
 function flash(message,error=false){
  const el=$('notify');el.textContent=String(message||'');el.classList.toggle('error',error);el.hidden=false;
@@ -763,6 +787,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-action]')?
 function drawOrders(){
  const orders=[...(S.cache.orders?.orders||[])].sort((a,b)=>({'pending':0,'processing':1,'partially_completed':1,'uploading':2,'completed':3,'failed':4,'rejected':4,'refunded':5}[a.status]??6)-({'pending':0,'processing':1,'partially_completed':1,'uploading':2,'completed':3,'failed':4,'rejected':4,'refunded':5}[b.status]??6)||new Date(b.created)-new Date(a.created));
  const pending=orders.filter(o=>o.status==='pending');
+ const paid=orders.filter(o=>o.paymentStatus==='paid'&&o.status!=='completed');
  const processing=orders.filter(o=>['processing','partially_completed'].includes(o.status));
  const complete=orders.filter(o=>o.status==='completed');
  const failed=orders.filter(o=>['failed','rejected','refunded'].includes(o.status));
