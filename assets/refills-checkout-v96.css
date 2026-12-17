@@ -77,3 +77,21 @@ body::before{background:radial-gradient(ellipse at 82% 10%,rgba(24,64,136,.20),t
 .rs-roblox-user-rules .rs-dls-note{margin-top:12px}
 .rs-roblox-user-rules .rs-dls-official{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:6px 10px;border:1px solid rgba(100,178,245,.25);border-radius:9px;background:#0b2542;text-decoration:none}
 .rs-roblox-user-rules .rs-confirm-warning{margin:8px 0 0;padding:10px 11px;border:1px solid rgba(219,166,75,.25);border-radius:10px;background:rgba(91,62,19,.2)}
+
+
+/* Guía de recarga desplegable para DLS y Roblox */
+.rs-howto{display:block;width:100%;min-width:0;margin:12px 0 16px;border:1px solid rgba(76,153,226,.34);border-radius:14px;background:linear-gradient(145deg,#102743,#091a30);overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.14)}
+.rs-howto-toggle{display:flex;align-items:center;gap:11px;min-height:62px;padding:12px 14px;cursor:pointer;list-style:none;color:#eaf5ff;-webkit-tap-highlight-color:transparent;user-select:none}
+.rs-howto-toggle::-webkit-details-marker{display:none}
+.rs-howto-toggle::marker{content:""}
+.rs-howto-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#1c9ce9,#2564d9);color:#fff;font-size:19px;font-weight:850}
+.rs-howto-toggle>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}
+.rs-howto-toggle strong{font-size:14px;line-height:1.25}
+.rs-howto-toggle small{color:#a9c4df;font-size:11px;line-height:1.35}
+.rs-howto-chevron{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border:1px solid rgba(124,181,235,.24);border-radius:9px;color:#8ed4ff;font-size:20px;transition:transform .18s ease}
+.rs-howto[open]>.rs-howto-toggle{border-bottom:1px solid rgba(105,165,222,.18);background:rgba(21,54,88,.55)}
+.rs-howto[open]>.rs-howto-toggle .rs-howto-chevron{transform:rotate(180deg)}
+.rs-howto>.rs-dls-guide{margin:0;border:0;border-radius:0;box-shadow:none}
+.rs-howto>.rs-dls-guide.rs-roblox-user-rules{border:0;border-radius:0;box-shadow:none}
+@media(max-width:700px){.rs-howto{margin:10px 0 14px}.rs-howto-toggle{min-height:58px;padding:11px 12px}.rs-howto-toggle strong{font-size:13px}.rs-howto-toggle small{font-size:10px}.rs-howto>.rs-dls-guide{padding:13px}}
+@media(prefers-reduced-motion:reduce){.rs-howto-chevron{transition:none}}
