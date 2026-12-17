@@ -1,8 +1,9 @@
-/* Control común de movimiento para la tienda pública */
-.rs-motion-toggle{position:relative;display:inline-flex!important;align-items:center;justify-content:center;gap:5px;min-width:40px;min-height:40px;padding:0 9px!important;border:1px solid rgba(105,175,242,.28)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(18,47,82,.9),rgba(7,20,39,.96))!important;color:#bfe3ff!important}
-.rs-motion-toggle[aria-pressed="false"]{color:#9eafc3!important;filter:saturate(.45)}
+/* Preferencias de movimiento y ahorro de recursos para toda la tienda. */
+.rs-motion-toggle{position:relative;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-width:42px;min-height:42px;padding:0 10px!important;border:1px solid rgba(105,175,242,.3)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(18,47,82,.94),rgba(7,20,39,.98))!important;color:#c7e8ff!important}
+.rs-motion-toggle[aria-pressed="false"]{color:#9eafc3!important;filter:saturate(.4)}
 .rs-motion-toggle .svg{width:18px;height:18px}
-.rs-motion-toggle span{font-size:9px;font-weight:800;white-space:nowrap}
+.rs-motion-toggle span{font-size:10px;font-weight:800;white-space:nowrap}
 body.rs-motion-off *,body.rs-motion-off *:before,body.rs-motion-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-@media(max-width:520px){.rs-motion-toggle{min-width:34px;min-height:34px;width:34px;padding:0!important}.rs-motion-toggle span{display:none}}
+body.rs-motion-off #vx-ambient,body.rs-motion-off .vx-layer,body.rs-motion-off .app-loader-glow{animation:none!important;filter:none!important;backdrop-filter:none!important}
+@media(max-width:520px){.rs-motion-toggle{min-width:36px;min-height:36px;width:36px;padding:0!important}.rs-motion-toggle span{display:none}}
 @media(prefers-reduced-motion:reduce){body:not(.rs-motion-on) *,body:not(.rs-motion-on) *:before,body:not(.rs-motion-on) *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -1,0 +1,55 @@
+/* REFILLS SHOP · Sistema visual unificado para los paneles. */
+:root{--rs-ink:#071426;--rs-panel:#0c1d32;--rs-panel-hi:#102843;--rs-stroke:rgba(116,174,232,.2);--rs-accent:#43a7ff;--rs-text:#edf6ff;--rs-muted:#9eb6d1}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(28,104,184,.17),transparent 42%),radial-gradient(ellipse at 92% 12%,rgba(27,87,154,.13),transparent 36%),linear-gradient(145deg,#050b16,#071326 55%,#050c18)!important;color:var(--rs-text)}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(116,174,232,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(116,174,232,.055) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 88%)}
+button,a,input,select,textarea{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+:focus-visible{outline:2px solid #70c8ff!important;outline-offset:3px}
+#console{min-height:100dvh}
+#console .main-content{width:100%;max-width:1240px;margin:0 auto;padding:clamp(14px,2.2vw,28px);min-width:0}
+#console .view-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px!important;padding:0 0 15px;border-bottom:1px solid rgba(116,174,232,.16)}
+#console .view-heading>div:first-child{min-width:0}
+#console #view-eyebrow,#console #view-description:empty{display:none!important}
+#console #crumb-name{display:block;margin:0 0 4px;color:#83bde9;font-size:11px;font-weight:800;letter-spacing:.08em}
+#console #view-title{margin:0!important;font-size:clamp(25px,3vw,34px)!important;line-height:1.12;letter-spacing:-.04em}
+#console .heading-actions{display:flex;align-items:center;gap:8px;flex:none}
+#console #refresh-view{min-height:42px;padding:9px 14px}
+#console #admin-view{display:grid;align-content:start;gap:14px;min-width:0}
+#console #admin-view>.surface,#console #admin-view>.section{margin:0!important;min-width:0}
+#console #admin-view .surface,#console #admin-view .record,#console #admin-view .quick-card,#console #admin-view .modal-window{background-color:#0b1b2e!important;background-image:linear-gradient(145deg,rgba(19,48,77,.48),rgba(7,20,36,.96)),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0 1px,transparent 1px 7px)!important;border:1px solid var(--rs-stroke)!important;box-shadow:0 12px 28px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.025)!important}
+#console #admin-view>.surface,#console #admin-view>.section{padding:clamp(14px,1.8vw,22px)}
+#console #admin-view .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#console #admin-view .panel-head h2,#console #admin-view h2{margin-bottom:8px;line-height:1.25}
+#console #admin-view p{line-height:1.55}
+#console #admin-view .grid,#console #admin-view .form-grid{align-items:stretch;min-width:0}
+#console #admin-view .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#console #admin-view .form-grid>.wide{grid-column:1/-1}
+#console #admin-view label{min-width:0;line-height:1.4}
+#console #admin-view input:not([type=checkbox]):not([type=radio]),#console #admin-view select,#console #admin-view textarea{width:100%;min-width:0;min-height:43px;padding:10px 12px;border:1px solid rgba(122,171,221,.27);border-radius:11px;background:#071629;color:#eff7ff}
+#console #admin-view textarea{min-height:100px;resize:vertical}
+#console #admin-view .row-actions,#console #admin-view .form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#console #admin-view .btn{min-height:40px;border-radius:11px;font-weight:750}
+#console .general-header{position:sticky;top:0;z-index:120;min-height:68px;padding:10px clamp(12px,2vw,22px);background:rgba(5,16,31,.92);border-bottom:1px solid rgba(116,174,232,.18);backdrop-filter:blur(14px)}
+#console .general-header>div{text-align:center;min-width:0}
+#console .general-header>div strong{font-size:14px;letter-spacing:.06em}
+#console .general-header>div small{display:block;font-size:9px;letter-spacing:.12em;color:#7fa7cd}
+#console #menu-open,#console #motion-toggle{min-height:42px;border-radius:13px}
+#console #motion-toggle{padding:8px 10px;border:1px solid rgba(116,174,232,.25);background:#0d2540;color:#c8e6ff;font-size:11px;font-weight:800}
+#console .general-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:24px;padding:15px 0 4px;border-top:1px solid rgba(116,174,232,.14)}
+#menu-drawer{background-image:radial-gradient(ellipse at 10% 0%,rgba(49,132,211,.2),transparent 55%),linear-gradient(160deg,#102b50,#071326 75%),repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 1px,transparent 1px 8px)}
+#menu-drawer .menu-group{box-shadow:inset 0 1px rgba(255,255,255,.025)}
+/* Los contadores son parte del botón de sección, nunca del botón X. */
+#menu-drawer .menu-group-toggle,#menu-drawer .menu-subitem{position:relative}
+#menu-drawer .menu-group-toggle .work-badge,#menu-drawer .menu-subitem .work-badge{position:static!important;inset:auto!important;transform:none!important;align-self:center;justify-self:end;margin:0 2px 0 0;grid-column:auto;min-width:20px;height:20px;padding:0 5px;border:1px solid #ff8496;background:#d92848;color:#fff;border-radius:99px;font-size:10px;line-height:1}
+#menu-drawer .menu-group-toggle>i{grid-column:4;grid-row:1}
+#menu-drawer .menu-group-toggle .work-badge{grid-column:3;grid-row:1}
+#menu-drawer .menu-subitem .work-badge{grid-column:3;grid-row:1}
+body.rs-motion-off *,body.rs-motion-off *:before,body.rs-motion-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important;filter:none!important;backdrop-filter:none!important}
+body.rs-motion-off #vx-ambient,body.rs-motion-off .vx-layer{display:none!important}
+#menu-drawer .menu-group-toggle:focus-visible,#menu-drawer .menu-subitem:focus-visible{outline-offset:-3px}
+#console .metric,#console .rs-finance-metrics article{min-width:0}
+@media(max-width:760px){#console .main-content{padding:14px 12px 22px}#console .view-heading{align-items:center;margin-bottom:12px!important;padding-bottom:12px}#console .view-heading #view-title{font-size:25px!important}#console #admin-view .form-grid{grid-template-columns:minmax(0,1fr)}#console #admin-view .form-grid>.wide{grid-column:auto}#console .general-header{gap:7px;min-height:62px}#console .general-header>div strong{font-size:12px}#console #motion-toggle{font-size:0;padding:8px;min-width:40px}#console #motion-toggle:after{content:"✦";font-size:15px}#console .general-footer{margin-top:16px}}
+@media(max-width:380px){#console .general-header{gap:5px;padding-inline:8px}#console .general-header>a{font-size:0!important;min-width:38px;padding:8px!important}#console .general-header>a:after{content:"‹";font-size:22px}#console #menu-open{font-size:11px;padding-inline:9px}#console .view-heading #view-title{font-size:22px!important}}
+body.rs-motion-off:before{display:none!important}
+body.rs-motion-off #console .general-header{backdrop-filter:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
