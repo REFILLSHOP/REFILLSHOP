@@ -67,3 +67,13 @@ body::before{background:radial-gradient(ellipse at 82% 10%,rgba(24,64,136,.20),t
 .rs-checkout-simple .rs-checkout-submit{min-height:52px;font-size:16px}
 .rs-checkout-simple .rs-checkout-footnote{font-size:13px;line-height:1.45}
 @media(max-width:620px){.rs-checkout-simple .rs-checkout-total{display:grid;gap:8px}.rs-checkout-simple .rs-pay-dest-value{display:flex;align-items:center;gap:8px;min-width:0}.rs-checkout-simple .rs-pay-dest-value code{min-width:0;overflow-wrap:anywhere}}
+
+
+/* ROBLOX POR USUARIO · acabado visual coherente con la guía DLS */
+.rs-roblox-user-rules{width:100%;max-width:100%;min-width:0;padding:clamp(14px,3vw,20px);border:1px solid rgba(71,145,220,.32);border-radius:17px;background:linear-gradient(155deg,#0d2543,#08182c 72%);box-shadow:0 12px 30px rgba(0,0,0,.16)}
+.rs-roblox-user-rules .rs-dls-guide-head{padding-bottom:12px;border-bottom:1px solid rgba(102,164,222,.16)}
+.rs-roblox-user-rules .rs-dls-steps{margin:13px 0}
+.rs-roblox-user-rules .rs-dls-steps li{overflow-wrap:anywhere}
+.rs-roblox-user-rules .rs-dls-note{margin-top:12px}
+.rs-roblox-user-rules .rs-dls-official{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:6px 10px;border:1px solid rgba(100,178,245,.25);border-radius:9px;background:#0b2542;text-decoration:none}
+.rs-roblox-user-rules .rs-confirm-warning{margin:8px 0 0;padding:10px 11px;border:1px solid rgba(219,166,75,.25);border-radius:10px;background:rgba(91,62,19,.2)}
