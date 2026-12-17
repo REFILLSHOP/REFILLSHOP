@@ -1151,8 +1151,8 @@ function rsRobloxUserRulesMarkup(){
 }
 function detail(){
  const g=itemBy(s.detailId);if(!g)return home();
+ if(g.id==='roblox-usuario'){return `<button class="detail-back" data-action="nav" data-page="recargas">${I('back','tiny')} Volver al catálogo</button>${rsPurchaseProgress(2)}${rsRobloxUserRulesMarkup()}`;}
  if(g.id==='dreamleaguesoccer'&&!g.offers?.length)return rsDlsRequestMarkup(g);
- if(g.id==='roblox-usuario'&&!g.offers?.length){return `<button class="detail-back" data-action="nav" data-page="recargas">${I('back','tiny')} Volver al catálogo</button>${rsPurchaseProgress(2)}${rsRobloxUserRulesMarkup()}`;}
  if(!g.offers?.length){return `<button class="detail-back" data-action="nav" data-page="${g.category==='gift'?'gift':'recargas'}">${I('back','tiny')} Volver al catálogo</button><div class="detail-head"><div class="detail-icon"><img src="${photo(g)}" alt="${esc(g.name)}"></div><div><h1>${esc(g.name)}</h1><p>Recarga directa por nombre de usuario</p></div></div><div class="card empty"><h3>Próximamente</h3><p>Este juego ya está en el catálogo. Sus ofertas aparecerán aquí cuando estén publicadas y verificadas.</p></div>`;}
  const o=g.offers[s.selected]||g.offers[0],p=currentPrice(o);
  const selectedPrice=p?displayPrice(o):'Costo pendiente';
