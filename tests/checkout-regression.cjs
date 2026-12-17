@@ -81,7 +81,7 @@ test('customer account registration stays disabled while login remains available
  const register=c.authPage();
  assert.doesNotMatch(register,/name="fullName"|rs-register-avatar/,'El registro público permanece desactivado; los clientes compran como invitados.');
  assert.match(register,/name="countryCode"/);assert.match(register,/name="phone"/);assert.match(register,/name="password"/);
- assert.match(register,/<option value="\\+52" selected>/);assert.doesNotMatch(register,/name="email"|VISTA PREVIA/);
+ assert.ok(register.includes('<option value="+52" selected>'));assert.doesNotMatch(register,/name="email"|VISTA PREVIA/);
  c.s.authMode='login';const login=c.authPage();assert.doesNotMatch(login,/name="fullName"/);assert.match(login,/name="rememberSession"/);assert.match(login,/auth-toggle-password/);
 });
 
