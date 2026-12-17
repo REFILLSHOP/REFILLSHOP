@@ -156,6 +156,16 @@ function startSupportAlerts(){
  },30000);
 }
 function adminWorkBadge(names){const n=names.split(',').reduce((s,k)=>s+(window.RSWorkAlerts?.badge(k)||0),0);return n?'<b class="work-badge" aria-label="'+n+' pendientes">'+(n>99?'99+':n)+'</b>':''}
+function updateMobileDockBadges(){
+ const mapping={overview:'notes',orders:'orders,dls',chat:'support',payments:'devices,methods'};
+ document.querySelectorAll('.mobile-dock [data-page]').forEach(button=>{
+  button.querySelector('.work-badge')?.remove();
+  const keys=mapping[button.dataset.page];if(!keys)return;
+  const count=keys.split(',').reduce((total,key)=>total+(window.RSWorkAlerts?.badge(key)||0),0);
+  if(!count)return;
+  const badge=document.createElement('b');badge.className='work-badge';badge.textContent=count>99?'99+':String(count);badge.setAttribute('aria-label',count+' pendientes');button.append(badge);
+ });
+}
 function renderMenu(){
  const active=groupFor(S.page),badges={overview:'notes',orders:'orders,dls,support,messages',customers:'deposits',payments:'devices,methods'};
  const cats={overview:'notes',orders:'orders,dls',chat:'support',movements:'messages',resellers:'deposits'};
@@ -165,6 +175,7 @@ function renderMenu(){
   const links=g[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="menu-subitem '+(S.page===id?'active':'')+'" data-page="'+id+'">'+ico(m[2])+'<span>'+esc(m[1])+'</span>'+adminWorkBadge(cats[id]||'')+'</button>':''}).join('');
   return '<section class="menu-group '+(expanded?'is-open':'')+'"><button type="button" class="menu-group-toggle" data-menu-group="'+g[0]+'" aria-expanded="'+expanded+'">'+ico(g[2])+'<span>'+esc(g[1])+'</span>'+adminWorkBadge(badges[g[0]]||'')+'<i aria-hidden="true">⌄</i></button><div class="menu-subitems" '+(expanded?'':'hidden')+'>'+links+'</div></section>';
  }).join('');
+ updateMobileDockBadges();
 }
 function startWorkAlerts(){
  if(!S.user||!window.RSWorkAlerts)return;
