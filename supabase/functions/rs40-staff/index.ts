@@ -74,6 +74,14 @@ Deno.serve(async req=>{
    if(!lease?.ok)return reply({error:lease?.reason==='no_worker_online'?'No hay destinatario disponible para este método. Contacta con soporte.':'No se pudo asignar un destinatario.'},409,cors);
    return reply({ok:true,leaseToken:token,method:lease.payment_method,recipient:lease.recipient,delayedOwner:!!lease.recipient?.delayedOwner,message:lease.recipient?.delayedOwner?'Ahora no hay un administrador conectado. Tu recarga se enviará al dueño y puede tardar más de lo habitual. Por favor, espera la confirmación del pago.':'',expiresAt:lease.expires_at},200,cors);
   }
+  if(action==='/staff/finance'&&req.method==='GET'){
+   if(!user)return reply({error:'Inicia sesión.'},401,cors);
+   const m=await member(user.id);if(!m?.active)return reply({error:'Acceso de trabajador requerido.'},403,cors);
+   const report=await db<any>('/rest/v1/rpc/rs40_worker_finance_report','POST',{p_owner:m.owner_user_id,p_worker:user.id});
+   if(report?.error)return reply({error:'No se pudo consultar tu resumen financiero.'},409,cors);
+   const ledger=await db<any[]>('/rest/v1/rs40_worker_finance_ledger?select=id,order_id,entry_type,amount_usdt,note,created_at&owner_user_id=eq.'+m.owner_user_id+'&worker_user_id=eq.'+user.id+'&order=created_at.desc,id.desc&limit=30');
+   return reply({summary:(report.workers||[])[0]||null,ledger},200,cors);
+  }
   if(action==='/staff/me'&&req.method==='GET'){
    if(!user)return reply({error:'Inicia sesión.'},401,cors);
    const m=await member(user.id);if(!m?.active)return reply({active:false},200,cors);
@@ -280,6 +288,33 @@ Deno.serve(async req=>{
   }
 
   if(action==='/admin/staff/invite')return reply({error:'Los accesos se conceden manualmente desde ADM GENERAL.'},410,cors);
+  if(action==='/admin/staff/finance'&&req.method==='GET'){
+   if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede consultar las cuentas del equipo.'},403,cors);
+   const workerId=u.searchParams.get('workerId')||null;
+   if(workerId&&!/^[0-9a-f-]{36}$/i.test(workerId))return reply({error:'Trabajador inválido.'},400,cors);
+   const report=await db<any>('/rest/v1/rpc/rs40_worker_finance_report','POST',{p_owner:user.id,p_worker:workerId});
+   if(report?.error)return reply({error:'No se pudo consultar el resumen financiero.'},409,cors);
+   const workers=report.workers||[],ids=workers.map((x:any)=>x.userId),profiles=await profileRows(ids),names=new Map(profiles.map((x:any)=>[x.user_id,x]));
+   const ledger=workerId?await db<any[]>('/rest/v1/rs40_worker_finance_ledger?select=id,order_id,entry_type,amount_usdt,note,created_at&owner_user_id=eq.'+user.id+'&worker_user_id=eq.'+workerId+'&order=created_at.desc,id.desc&limit=40'):[];
+   return reply({workers:workers.map((x:any)=>({...x,name:names.get(x.userId)?.full_name||'Trabajador',phone:names.get(x.userId)?.phone||''})),ledger},200,cors);
+  }
+  if(action==='/admin/staff/finance'&&req.method==='POST'){
+   if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede modificar las cuentas del equipo.'},403,cors);
+   const b=await req.json().catch(()=>null),workerId=String(b?.workerId||''),actionName=String(b?.action||''),note=String(b?.note||'').trim().slice(0,200);
+   if(!/^[0-9a-f-]{36}$/i.test(workerId)||!note)return reply({error:'Selecciona un trabajador y escribe el motivo.'},400,cors);
+   const amount=Number(b?.amount),commission=Number(b?.commissionPct);
+   const result=await db<any>('/rest/v1/rpc/rs40_worker_finance_adjust','POST',{
+    p_owner:user.id,p_worker:workerId,p_action:actionName,
+    p_amount:Number.isFinite(amount)?amount:null,
+    p_commission:Number.isFinite(commission)?commission:null,
+    p_note:note
+   });
+   if(!result?.ok){
+    const messages:Record<string,string>={owner_only:'Solo el dueño puede realizar este cambio.',worker_invalid:'Trabajador no válido o inactivo.',note_required:'Escribe el motivo del movimiento.',commission_range:'La comisión debe estar entre 2 % y 3 %.',amount_invalid:'El importe debe ser mayor que cero.',capital_exceeds_available:'No puedes retirar más capital del disponible.',commission_exceeds_due:'El importe supera la comisión pendiente.',action_invalid:'Operación no válida.'};
+    return reply({error:messages[result?.error]||'No se pudo guardar el movimiento.'},409,cors);
+   }
+   return reply({ok:true},200,cors);
+  }
   if(action==='/admin/staff'&&req.method==='GET'){
    if(!user||user.app_metadata?.role!=='refills_admin')return reply({error:'Solo el dueño puede gestionar trabajadores.'},403,cors);
    const members=await db<any[]>('/rest/v1/rs40_staff_members?select=user_id,owner_user_id,active,can_view_transfers,permissions,created_at,updated_at&owner_user_id=eq.'+user.id+'&order=created_at');
