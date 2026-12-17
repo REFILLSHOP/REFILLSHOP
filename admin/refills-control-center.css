@@ -557,3 +557,57 @@ html,body{width:100%;max-width:100%;overflow-x:clip}
 #console :where(button,.btn,[role="button"],a)>.svg{display:block;flex:0 0 auto;align-self:center;vertical-align:middle}
 #console .icon-btn svg,#console .icon-btn .svg{width:20px;height:20px;margin:auto}
 #console :where(button,.btn,[role="button"]){vertical-align:middle}
+
+
+/* ADMIN · composición equilibrada, centrada y sin controles aislados */
+#console #admin-view{justify-items:stretch;text-align:center}
+#console #admin-view :where(.panel-head,.section-head,.rs-staff-section-head,.rs-overview-title,.rs-team-banner){justify-content:center;text-align:center}
+#console #admin-view :where(.panel-head,.section-head,.rs-staff-section-head)>:first-child,
+#console #admin-view :where(.panel-head,.section-head,.rs-staff-section-head)>div:first-child{min-width:0}
+#console #admin-view :where(.toolbar,.filters,.filter-row,.form-actions,.action-row,.button-row,.heading-actions){justify-content:center;align-items:stretch;width:100%;margin-inline:auto}
+#console #admin-view :where(.toolbar,.filters,.filter-row,.form-actions,.action-row,.button-row)>:is(button,.btn,a),
+#console #admin-view :where(.form-actions,.action-row,.button-row)>.btn{flex:1 1 150px;min-width:110px;max-width:100%;}
+#console #admin-view :where(.toolbar,.filters,.filter-row)>input,
+#console #admin-view :where(.toolbar,.filters,.filter-row)>select,
+#console #admin-view :where(.toolbar,.filters,.filter-row)>.field{flex:1 1 190px;min-width:0}
+#console #admin-view :where(.form-grid,.rs-game-form){justify-items:stretch;align-items:end}
+#console #admin-view :where(.form-grid,.rs-game-form)>label{width:100%;text-align:left}
+#console #admin-view :where(.form-grid,.rs-game-form)>.btn,
+#console #admin-view :where(.form-grid,.rs-game-form)>button{width:100%;justify-self:stretch}
+#console #admin-view :where(.card,.panel,.section,.surface){min-width:0}
+#console #admin-view :where(.empty,.empty-state,.loading,.notice,.rs-support-empty){text-align:center}
+#console #admin-view :where(.quick-grid,.owner-shortcuts,.work-lanes){justify-items:stretch}
+#console #admin-view :where(.quick-card,.owner-shortcut,.work-lane){min-width:0}
+#console .view-heading{justify-items:center;text-align:center}
+#console .view-heading .heading-copy{width:100%;text-align:center}
+#console .view-heading .heading-actions{justify-content:center}
+#console .view-heading .heading-actions>.btn{min-width:130px}
+#console .topbar-actions{justify-content:center}
+#console .admin-topbar{justify-items:center}
+#console .brand-lockup{text-align:center}
+#console #admin-view .rs-admin-compact-search{margin-inline:auto}
+#console #admin-view .table-wrap,#console #admin-view .table-responsive{margin-inline:auto;text-align:left}
+@media(max-width:760px){
+ #console .admin-topbar{grid-template-columns:40px minmax(0,1fr) auto;justify-items:center}
+ #console .brand-lockup{justify-self:center;text-align:center}
+ #console .topbar-actions{justify-content:center}
+ #console .view-heading{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+ #console .view-heading .heading-copy{grid-column:1;text-align:center}
+ #console .view-heading .heading-actions{grid-column:1;display:flex;justify-content:center;width:100%}
+ #console .view-heading .heading-actions>.btn{flex:1 1 100%;width:100%;max-width:100%;min-height:43px}
+ #console #admin-view :where(.toolbar,.filters,.filter-row,.form-actions,.action-row,.button-row){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:stretch;align-items:stretch}
+ #console #admin-view :where(.toolbar,.filters,.filter-row,.form-actions,.action-row,.button-row)>:is(button,.btn,a){width:100%;min-width:0;max-width:none;min-height:43px}
+ #console #admin-view :where(.toolbar,.filters,.filter-row,.form-actions,.action-row,.button-row)>:only-child{grid-column:1/-1}
+ #console #admin-view :where(.form-grid,.rs-game-form){grid-template-columns:minmax(0,1fr);justify-items:stretch}
+ #console #admin-view :where(.form-grid,.rs-game-form)>label{width:100%}
+ #console #admin-view :where(.form-grid,.rs-game-form)>.btn,
+ #console #admin-view :where(.form-grid,.rs-game-form)>button{width:100%;min-height:44px}
+ #console #admin-view .panel-head{justify-content:center;text-align:center;flex-direction:column;align-items:center}
+ #console #admin-view .panel-head>*{max-width:100%}
+}
+@media(max-width:420px){
+ #console #admin-view :where(.toolbar,.filters,.filter-row,.form-actions,.action-row,.button-row){grid-template-columns:minmax(0,1fr)}
+ #console #admin-view :where(.toolbar,.filters,.filter-row,.form-actions,.action-row,.button-row)>:is(button,.btn,a){grid-column:1;width:100%}
+ #console #admin-view .btn{min-height:44px;font-size:12px}
+ #console .view-heading .heading-actions>.btn{width:100%}
+}
