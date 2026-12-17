@@ -55,7 +55,7 @@ returns jsonb
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $route$
 declare chosen record; lease_id uuid; delayed boolean:=false;
 begin
   if p_method not in ('mobile','wallet','card') then
@@ -79,10 +79,10 @@ begin
          when l.entry_type='supplier_cost_reversal' then l.amount_usdt
          when l.entry_type='owner_commission' then -l.amount_usdt
          when l.entry_type='commission_reversal' then l.amount_usdt
-         else 0 end),0)
+         else 0 end)
        from public.rs40_worker_finance_ledger l
        where l.worker_user_id=m.user_id and l.owner_user_id=m.owner_user_id
-     )>0)
+     ),0)>0)
      and exists (
        select 1 from public.rs40_payment_devices d
        where d.user_id=m.user_id and d.active
@@ -128,7 +128,7 @@ begin
       'receiverPhone',chosen.receiver_phone,'receiverAccount',chosen.receiver_account,
       'confirmationPhone',chosen.confirmation_phone,'delayedOwner',delayed),'expires_at',now()+interval '30 minutes');
 end
-$;
+$route$;
 
 create or replace function public.rs40_worker_finance_report(p_owner uuid, p_worker uuid default null)
 returns jsonb
@@ -161,7 +161,7 @@ begin
     select l.worker_user_id,
       coalesce(sum(l.amount_usdt) filter(where l.entry_type='capital_add'),0) as capital_added,
       coalesce(sum(l.amount_usdt) filter(where l.entry_type='capital_remove'),0) as capital_removed,
-      coalesce(sum(l.amount_usdt) filter(where l.entry_type in ('sale','sale_reversal') and l.entry_type='sale'),0)
+      coalesce(sum(l.amount_usdt) filter(where l.entry_type='sale'),0)
         - coalesce(sum(l.amount_usdt) filter(where l.entry_type='sale_reversal'),0) as sales,
       coalesce(sum(l.amount_usdt) filter(where l.entry_type='supplier_cost'),0)
         - coalesce(sum(l.amount_usdt) filter(where l.entry_type='supplier_cost_reversal'),0) as costs,
