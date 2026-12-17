@@ -1022,13 +1022,26 @@ async function runAction(action,el){
  if(action==='reseller-order'){const o=(S.cache.reseller?.orders||[]).find(x=>x.id===id);if(!o)return;return openModal('Pedido mayorista','<div class="record"><div><h3>'+esc(o.game)+' · '+esc(o.offer)+'</h3><small>'+esc(o.code)+' · '+esc(o.customerName)+' · '+usd(o.totalUsdt)+' USDT</small></div>'+status(o.status)+'</div><p class="spacer">Para enviar un pedido al proveedor debes confirmar primero que el pago está disponible y que Central One puede atenderlo.</p><div class="form-actions"><button class="btn secondary" data-action="reseller-order-process" data-id="'+esc(id)+'">Procesar</button><button class="btn primary" data-action="reseller-order-fulfill" data-id="'+esc(id)+'">Enviar a Central One</button></div>')};
  if(action==='reseller-order-process'||action==='reseller-order-fulfill')return withBusy(async()=>{const isFulfill=action.endsWith('fulfill');if(!await modalConfirm(isFulfill?'¿Enviar pedido a Central One? Puede gastar saldo real.':'¿Marcar pedido en procesamiento?'))return;await request('/admin/order/'+(isFulfill?'fulfill':'status'),{service:'reseller',method:'POST',body:isFulfill?{id}:{id,status:'processing'}});closeModal();flash('Pedido actualizado');await load()});
 }
+let menuReturnFocus=null;
 function setMenuOpen(open){
  const drawer=$('menu-drawer'),backdrop=$('menu-backdrop'),trigger=$('menu-open');if(!drawer||!backdrop)return;
+ if(open&&!drawer.hidden)return;
+ if(open)menuReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:trigger;
  drawer.hidden=!open;backdrop.hidden=!open;drawer.setAttribute('aria-hidden',String(!open));trigger?.setAttribute('aria-expanded',String(open));document.body.classList.toggle('menu-is-open',open);
+ if(open){$('menu-close')?.focus();}else{(menuReturnFocus&&menuReturnFocus.isConnected?menuReturnFocus:trigger)?.focus();menuReturnFocus=null;}
 }
 $('menu-open')?.addEventListener('click',()=>setMenuOpen(true));
 $('menu-close')?.addEventListener('click',()=>setMenuOpen(false));
 $('menu-backdrop')?.addEventListener('click',()=>setMenuOpen(false));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('menu-drawer')&&!$('menu-drawer').hidden){event.preventDefault();setMenuOpen(false)}});
+$('menu-drawer')?.addEventListener('keydown',event=>{
+ if(event.key!=='Tab')return;
+ const focusable=[...$('menu-drawer').querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter(el=>!el.hidden);
+ if(!focusable.length)return;
+ const first=focusable[0],last=focusable[focusable.length-1];
+ if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+ else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+});
 $('menu-groups')?.addEventListener('click',event=>{
  const toggle=event.target.closest('[data-menu-group]');if(!toggle)return;
  const group=toggle.closest('.menu-group'),items=group?.querySelector('.menu-subitems');if(!items)return;
