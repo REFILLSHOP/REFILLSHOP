@@ -84,7 +84,7 @@ async function verifyStoreUsdtTx(hash:string,order:any,address:string):Promise<{
 }
 async function storefront(){
  const [g,o,c] = await Promise.all([
-  service<any[]>('/rest/v1/rs5_games?select=id,name,category,image_url,featured,sort_order,margin_percent&active=eq.true&order=sort_order.asc'),
+  service<any[]>('/rest/v1/rs5_games?select=id,name,category,description,image_url,featured,sort_order,margin_percent&active=eq.true&order=sort_order.asc'),
   service<any[]>('/rest/v1/rs5_offers?select=id,game_id,name,display_name,provider_price_usdt,gain_sm,margin_percent,provider_product_key,provider_region,provider_in_stock,provider_target_schema,featured,sort_order,active,delivery_kind'),
   service<any[]>('/rest/v1/rs5_settings?select=cash_usd_cup_rate,buy_sm_per_usdt,cup_per_sm,card_fee_pct,mobile_phone,wallet_phone,card_number,confirm_phone,mobile_enabled,wallet_enabled,card_enabled,reseller_plan_price_usdt,reseller_plan_days,accept_orders,centralone_spending_enabled,max_supplier_order_usdt,crypto_bep20_enabled,reseller_wallet_auto_enabled,store_usdt_wallet_enabled,store_usdt_wallet_address,transfermovil_auto_enabled,mitransfer_auto_enabled,support_email,support_whatsapp,operator_name&id=eq.1')]);
  const cfg=c[0];if(!cfg)throw Error('Settings missing');
@@ -100,7 +100,7 @@ async function storefront(){
  });
  const walletAddress=String(cfg.store_usdt_wallet_address||''),walletReady=cfg.store_usdt_wallet_enabled===true&&/^0x[0-9a-f]{40}$/i.test(walletAddress);
  return {live:true,salesEnabled,availability,cryptoBep20Enabled:cfg.crypto_bep20_enabled===true,usdtWalletEnabled:salesEnabled&&walletReady,catalogUpdatedAt:new Date().toISOString(),
-  games:g.map(x=>({id:x.id,name:x.name,tag:x.category,imageUrl:x.image_url,featured:x.featured,sortOrder:x.sort_order,marginPercent:Number(x.margin_percent||0)})),
+  games:g.map(x=>({id:x.id,name:x.name,tag:x.category,description:x.description||'',imageUrl:x.image_url,featured:x.featured,sortOrder:x.sort_order,marginPercent:Number(x.margin_percent||0)})),
   offers,config:{cashUsdCupRate:cfg.cash_usd_cup_rate==null?null:Number(cfg.cash_usd_cup_rate),buySmPerUsdt:rate,cupPerSm:cup,cardFee:fee,mobilePhone:salesEnabled&&cfg.mobile_enabled!==false?cfg.mobile_phone:'',walletPhone:salesEnabled&&cfg.wallet_enabled!==false?(cfg.wallet_phone||''):'',cardNumber:salesEnabled&&cfg.card_enabled!==false?cfg.card_number:'',confirmPhone:salesEnabled?cfg.confirm_phone:'',mobileEnabled:cfg.mobile_enabled!==false,walletEnabled:cfg.wallet_enabled!==false,cardEnabled:cfg.card_enabled!==false,mitransferEnabled:salesEnabled&&cfg.wallet_enabled!==false,transfermovilEnabled:salesEnabled&&cfg.card_enabled!==false,mitransferAutoEnabled:cfg.mitransfer_auto_enabled===true,transfermovilAutoEnabled:cfg.transfermovil_auto_enabled===true,usdtWalletEnabled:salesEnabled&&walletReady,usdtWalletAddress:salesEnabled&&walletReady?walletAddress:'',usdtWalletNetwork:'BEP-20',planPrice:cfg.reseller_plan_price_usdt,planDays:cfg.reseller_plan_days,resellerWalletAutoEnabled:cfg.reseller_wallet_auto_enabled===true,supportEmail:cfg.support_email||'',supportWhatsapp:cfg.support_whatsapp||'',operatorName:cfg.operator_name||''}};
 }
 // Central One keys are vaulted at rest in Postgres and can only be read by the Edge service role.
