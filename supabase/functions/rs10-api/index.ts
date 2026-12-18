@@ -1160,6 +1160,27 @@ Deno.serve(async req=>{
     await service('/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(id),'PATCH',{status:mapped.order,provider_status:state,provider_last_checked_at:new Date().toISOString(),updated_at:new Date().toISOString()});
     return respond({ok:true,providerStatus:state,orderStatus:mapped.order},200,cors);
    }
+   if(action==='/admin/reconcile-provider-orders'&&req.method==='POST'){
+    const key=await centralOneOrderKey();
+    if(!key)return respond({ok:true,checked:0,updated:0,reason:'Central One no está conectado'},200,cors);
+    const candidates=await service<any[]>('/rest/v1/rs5_fulfillments?select=order_id,provider_order_id,status,provider_status&provider=eq.centralone&provider_order_id=not.is.null&status=in.(submitted,needs_review)&order=updated_at.asc&limit=25');
+    let checked=0,updated=0,skipped=0;
+    for(const fulfillment of candidates){
+     if(!coUuid(fulfillment.order_id)||!coUuid(fulfillment.provider_order_id)){skipped++;continue;}
+     try{
+      const data=await centralOneOrderRequest('/orders/'+encodeURIComponent(fulfillment.provider_order_id),key);
+      const providerOrder=data.order||data,state=String(providerOrder.status||'').toLowerCase();
+      if(!['created','confirmed','processing','completed','partially_completed','failed','cancelled'].includes(state)){skipped++;continue;}
+      const current=(await service<any[]>('/rest/v1/rs5_orders?select=id,status,payment_status&id=eq.'+encodeURIComponent(fulfillment.order_id)+'&limit=1'))[0];
+      if(!current||['refunded','rejected'].includes(String(current.status||''))){skipped++;continue;}
+      const mapped=centralOnePurchaseState(state),now=new Date().toISOString();
+      await service('/rest/v1/rs5_fulfillments?order_id=eq.'+encodeURIComponent(fulfillment.order_id),'PATCH',{status:mapped.fulfillment,provider_status:state,updated_at:now});
+      await service('/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(fulfillment.order_id),'PATCH',{status:mapped.order,provider_status:state,provider_last_checked_at:now,updated_at:now});
+      checked++;if(mapped.order!==current.status||state!==fulfillment.provider_status)updated++;
+     }catch{skipped++}
+    }
+    return respond({ok:true,checked,updated,skipped},200,cors);
+   }
    if(action==='/admin/fulfill-order'&&req.method==='POST'){
     const raw=await req.text();if(raw.length>700)return respond({error:'Solicitud demasiado larga'},413,cors);
     const b=JSON.parse(raw||'{}'),code=String(b.code||'').trim();
