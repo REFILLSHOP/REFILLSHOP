@@ -395,6 +395,10 @@ async function adminPollOrders(visibleStatus=false){
  if(!S.user||S.orderAlertBusy)return;
  S.orderAlertBusy=true;
  try{
+  if(Date.now()-Number(S.providerReconcileAt||0)>=60000){
+   S.providerReconcileAt=Date.now();
+   try{await request('/admin/reconcile-provider-orders',{method:'POST',body:{}})}catch(error){console.warn('Conciliación automática:',error?.message||error)}
+  }
   const data=await request('/admin/order-alerts');
   const orders=Array.isArray(data.orders)?data.orders:[];
   const previous=adminReadSeen();
