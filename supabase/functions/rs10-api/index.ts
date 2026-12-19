@@ -864,6 +864,32 @@ Deno.serve(async req=>{
     if(!(action==='/admin/order-status'&&b.status==='rejected')&&(order.payment_status!=='paid'||!order.payment_confirmed_at))return respond({error:'El sistema debe confirmar el pago antes de la entrega.'},409,cors);
     await service('/rest/v1/rs40_staff_audit','POST',{actor_user_id:adminUser.id,action:action.replace('/admin/',''),target_id:order.id,details:{code:order.code,requestedStatus:b.status||null}});
    }
+   if(action==='/admin/finance-cash'&&req.method==='GET'){
+    const [rows,settings]=await Promise.all([
+     service<any[]>('/rest/v1/rs5_store_cash_ledger?select=id,currency,amount_delta,entry_type,category,note,order_id,created_at&order=created_at.desc&limit=5000'),
+     service<any[]>('/rest/v1/rs5_settings?select=store_finance_started_at&id=eq.1')
+    ]);
+    const currencies=['SM','CUP','USDT','USD'],balances:Record<string,number>={},income:Record<string,number>={},expenses:Record<string,number>={};
+    for(const currency of currencies){balances[currency]=0;income[currency]=0;expenses[currency]=0}
+    for(const row of rows){
+     const currency=String(row.currency||'');if(!(currency in balances))continue;
+     const delta=Number(row.amount_delta)||0;balances[currency]+=delta;
+     if(delta>0)income[currency]+=delta;else expenses[currency]+=Math.abs(delta);
+    }
+    return respond({balances,income,expenses,entries:rows.slice(0,100),trackingStartedAt:settings[0]?.store_finance_started_at||null},200,cors);
+   }
+   if(action==='/admin/finance-cash'&&req.method==='POST'){
+    const raw=await req.text();if(raw.length>1200)return respond({error:'Formulario demasiado largo.'},413,cors);
+    const b=JSON.parse(raw||'{}'),currency=String(b.currency||'').toUpperCase(),entryType=String(b.entryType||''),category=String(b.category||'general').trim().slice(0,40),note=String(b.note||'').trim().slice(0,180),amount=Number(b.amount);
+    if(!['SM','CUP','USDT','USD'].includes(currency)||!['opening_balance','manual_income','manual_expense','adjustment'].includes(entryType)||!Number.isFinite(amount)||amount<=0||amount>1000000000||Math.abs(amount*1000000-Math.round(amount*1000000))>1e-5||category.length<1||note.length<3)return respond({error:'Revisa moneda, tipo, importe y descripción.'},400,cors);
+    if(entryType==='opening_balance'){
+     const exists=await service<any[]>('/rest/v1/rs5_store_cash_ledger?select=id&currency=eq.'+currency+'&entry_type=eq.opening_balance&limit=1');
+     if(exists.length)return respond({error:'Ya existe un saldo inicial para '+currency+'. Usa Corrección de saldo para ajustarlo.'},409,cors);
+    }
+    const delta=entryType==='manual_expense'||(entryType==='adjustment'&&b.direction==='out')?-amount:amount;
+    await service('/rest/v1/rs5_store_cash_ledger','POST',{currency,amount_delta:delta,entry_type:entryType,category,note,created_by:adminUser.id});
+    return respond({ok:true,currency,amountDelta:delta,message:'Movimiento financiero guardado.'},201,cors);
+   }
    if(action==='/admin/rewards'&&req.method==='GET'){
     const coupons=await service<any[]>('/rest/v1/rs_rewards_coupons?select=code,percent,active,max_uses,expires_at,reward_week,owner_id&order=created_at.desc&limit=100');
     const owners=[...new Set(coupons.map(x=>String(x.owner_id||'')).filter(coUuid))];
