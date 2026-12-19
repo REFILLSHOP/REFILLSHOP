@@ -42,6 +42,7 @@ const MENU=[
  ['partnerapi','API de socios','centralone','Claves y documentación'],
  ['reviews','Reseñas','customers','Opiniones verificadas'],
  ['sales','Análisis','payments','Ventas y margen estimado'],
+ ...(!WORKER_MODE?[['finances','Caja y finanzas','payments','Saldos, ingresos y gastos de la tienda']]:[]),
  ['movements','Movimientos','payments','Pedidos y avisos de cobro'],
  ['traffic','Visitas','overview','Personas y páginas vistas']
 ];
@@ -50,7 +51,7 @@ const GROUPS=[
  ['orders','Pedidos','orders',['orders','movements','chat']],
  ['games','Catálogo','games',['games','offers','rewards']],
  ['customers','Personas','customers',['customers','resellers','staff','reviews']],
- ['payments','Configuración','payments',['payments','centralone','partnerapi']]
+ ['payments','Configuración','payments',WORKER_MODE?['payments','centralone','partnerapi']:['payments','centralone','partnerapi','finances']]
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,ordersHistory:true,orderViewFilter:'all',cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
@@ -334,6 +335,7 @@ async function load(page=S.page){
    if(page==='tickets'){S.cache.tickets=await request('/admin/tickets',{service:'engagement'});return current()?drawTickets():undefined;}
    if(page==='reviews'){S.cache.reviews=await request('/admin',{service:'reviews'});return current()?drawReviews():undefined;}
    if(page==='sales'){S.cache.sales=await request('/admin/stats',{service:'engagement'});return current()?drawSales():undefined;}
+   if(page==='finances'){S.cache.cash=await request('/admin/finance-cash');return current()?drawCash():undefined;}
   if(page==='centralone'){
    const [central,orderStatus,commerce]=await Promise.all([request('/admin/centralone/status'),request('/admin/centralone/orders/status'),request('/admin/commerce/settings')]);
    Object.assign(S.cache,{central,orderStatus,commerce});return current()?drawCentral():undefined;
@@ -539,6 +541,27 @@ async function downloadMarketing(format){
 function drawSales(){
  const x=S.cache.sales||{};
  $('admin-view').innerHTML='<div class="grid three">'+metric('PEDIDOS PAGADOS Y ENTREGADOS',Number(x.count||0),'Últimos 30 días · clientes','orders')+metric('COSTO ESTIMADO',usd(x.estimatedCostUsdt)+' USDT','Costo actual de las ofertas','payments')+metric('MARGEN BRUTO ESTIMADO',usd(x.estimatedMarginUsdt)+' USDT','No incluye gastos ni comisiones','overview')+'</div><div class="spacing"></div><section class="surface section"><h2>Ingresos por moneda</h2>'+Object.entries(x.revenue||{}).map(([k,v])=>'<div class="record"><strong>'+esc(k)+'</strong><strong>'+money(v)+'</strong></div>').join('')+'<p class="footer-caption">El margen usa las tasas y los costos actuales, no los históricos. Incluye '+Number(x.knownCount||0)+' de '+Number(x.count||0)+' pedidos con costo y conversión conocidos. No representa la ganancia neta real ni incluye ventas mayoristas.</p></section>';
+}
+function drawCash(){
+ const x=S.cache.cash||{},balances=x.balances||{},income=x.income||{},expenses=x.expenses||{},entries=x.entries||[];
+ const currencies=['SM','CUP','USDT','USD'];
+ const labels={opening_balance:'Saldo inicial',sale_income:'Venta cobrada',refund_outflow:'Reembolso',manual_income:'Ingreso manual',manual_expense:'Gasto manual',adjustment:'Corrección'};
+ const opening=new Set(entries.filter(e=>e.entry_type==='opening_balance').map(e=>e.currency));
+ const card=currency=>'<article class="rs-cash-balance"><small>SALDO EN '+currency+'</small><strong>'+money(balances[currency]||0)+' <i>'+currency+'</i></strong><div><span>Ingresos</span><b>'+money(income[currency]||0)+'</b></div><div><span>Salidas</span><b>'+money(expenses[currency]||0)+'</b></div>'+(opening.has(currency)?'<em>Saldo inicial registrado</em>':'<em class="missing">Falta registrar el saldo inicial</em>')+'</article>';
+ $('admin-view').innerHTML='<header class="rs-cash-header"><div><span>CONTROL FINANCIERO · REFILLS SHOP</span><h2>Tu caja, clara y organizada</h2><p>Controla lo que entra, lo que sale y el saldo que tienes en cada moneda.</p></div><button type="button" class="btn secondary" data-action="refresh">Actualizar</button></header>'+
+ '<div class="rs-cash-grid">'+currencies.map(card).join('')+'</div>'+
+ '<section class="surface section rs-cash-form-card"><div class="panel-head"><div><h2>Registrar movimiento</h2><small>Los cobros nuevos se anotan automáticamente al confirmar el pago.</small></div>'+ico('payments')+'</div>'+
+ '<form id="rs-cash-entry-form" class="rs-cash-entry-form"><label>Tipo de movimiento<select name="entryType" required><option value="opening_balance">Registrar saldo inicial</option><option value="manual_income">Añadir ingreso</option><option value="manual_expense">Registrar gasto</option><option value="adjustment">Corregir saldo</option></select></label>'+
+ '<label>Moneda<select name="currency" required>'+currencies.map(c=>'<option value="'+c+'">'+c+'</option>').join('')+'</select></label>'+
+ '<label>Importe<input name="amount" type="number" min="0.000001" max="1000000000" step="0.000001" inputmode="decimal" placeholder="0.00" required></label>'+
+ '<label>Dirección de corrección<select name="direction"><option value="in">Sumar al saldo</option><option value="out">Restar del saldo</option></select><small>Solo se aplica cuando el tipo es Corrección.</small></label>'+
+ '<label>Categoría<input name="category" maxlength="40" value="general" placeholder="Ej. efectivo, proveedor, comisión"></label>'+
+ '<label class="wide">Descripción<input name="note" maxlength="180" minlength="3" placeholder="Ej. Saldo disponible al iniciar el control" required></label>'+
+ '<button class="btn primary" type="submit">Guardar movimiento</button></form></section>'+
+ '<section class="surface section rs-cash-history"><div class="panel-head"><div><h2>Últimos movimientos</h2><small>'+entries.length+' registros recientes</small></div></div>'+
+ (entries.length?'<div class="rs-cash-list">'+entries.map(e=>{const n=Number(e.amount_delta)||0;return '<article class="rs-cash-row"><div><strong>'+esc(labels[e.entry_type]||e.entry_type)+' · '+esc(e.currency)+'</strong><small>'+esc(e.category||'General')+' · '+date(e.created_at)+'</small><p>'+esc(e.note||'')+'</p></div><b class="'+(n<0?'negative':'positive')+'">'+(n<0?'−':'+')+money(Math.abs(n))+' '+esc(e.currency)+'</b></article>'}).join('')+'</div>':empty('Todavía no hay movimientos','Empieza registrando el saldo inicial que tienes ahora en cada moneda.'))+
+ '</section><p class="footer-caption">El saldo comienza a contarse desde '+esc(date(x.trackingStartedAt))+'. No se importaron ventas antiguas para evitar duplicar dinero que ya hayas retirado o gastado. Registra el saldo real actual como saldo inicial. Los pagos nuevos confirmados se suman y los reembolsos registrados se restan automáticamente.</p>'+
+ '<div class="spacing"></div>'+providerBalancePanel(false);
 }
 function providerBalancePanel(compact=false){
  const x=S.providerBalance;
@@ -1194,6 +1217,15 @@ document.addEventListener('submit',async e=>{
   if(form.id==='grant-plan-form'){if(!await modalConfirm('¿Conceder este nivel de revendedor sin cobrar al cliente?'))return;const result=await request('/admin/grant-plan',{service:'engagement',method:'POST',body:{userId:data.userId,tier:data.tier,requestId:data.requestId}});if(result.ok!==true)throw Error('No se confirmó el plan');closeModal();await load();flash('Plan concedido sin costo.');return}
   if(form.id==='announcement-form'){if(!await modalConfirm('¿Publicar este aviso en la tienda para todos los clientes?'))return;await request('/admin/announcement',{method:'POST',body:{title:data.title,detail:data.detail}});form.reset();flash('Aviso publicado. Aparecerá en la tienda.');return}
   if(form.id==='rs-promo-form'){if(!await modalConfirm('¿Publicar el descuento con los límites indicados? Revisa primero que no venda por debajo de tu costo.'))return;await request('/admin/promos',{service:'engagement',method:'POST',body:{code:data.code,percent:Number(data.percent),maxUses:Number(data.maxUses),hours:Number(data.hours),firstPurchase:!!form.elements.firstPurchase.checked}});await load('rewards');flash('Promoción publicada');return}
+  if(form.id==='rs-cash-entry-form'){
+   const amount=Number(data.amount);
+   if(!Number.isFinite(amount)||amount<=0)throw Error('Introduce un importe positivo.');
+   if(data.entryType==='manual_expense'||(data.entryType==='adjustment'&&data.direction==='out')){
+    if(!await modalConfirm('¿Registrar la salida de '+money(amount)+' '+data.currency+'?'))return;
+   }
+   await request('/admin/finance-cash',{method:'POST',body:{currency:data.currency,entryType:data.entryType,amount,direction:data.direction,category:data.category,note:data.note}});
+   form.reset();await load('finances');flash('Movimiento financiero guardado.');return;
+  }
   if(form.id==='provider-threshold-form'){const v=Number(data.threshold);if(!Number.isFinite(v)||v<0||v>100000)throw Error('Umbral inválido');S.balanceThreshold=v;S.providerLow=false;try{localStorage.setItem('rs_provider_balance_threshold',String(v))}catch{}await pollProviderBalance();const box=$('rs-provider-balance-box');if(box)box.innerHTML=providerBalancePanel();return}
   if(form.id==='rs-ticket-reply-form'){await request('/admin/tickets',{service:'engagement',method:'POST',body:{id:data.id,reply:data.reply,status:data.status}});closeModal();await load('tickets');flash('Respuesta guardada.');return}
   if(form.id==='reward-coupon-form'){r=await request('/admin/rewards/coupon',{method:'POST',body:{code:data.code,percent:Number(data.percent),maxUses:Number(data.maxUses),days:Number(data.days)}});}
