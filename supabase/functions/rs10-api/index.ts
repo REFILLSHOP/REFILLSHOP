@@ -169,6 +169,45 @@ function centralOnePurchaseState(s:string):{order:string,fulfillment:string}{
  return {order:'processing',fulfillment:'submitted'};
 }
 
+async function recoverUncertainCentralOne(f:any):Promise<any>{
+ if(!f||f.status!=='needs_review'||f.error_code!=='provider_response_uncertain'||!coUuid(f.order_id))throw Error('Este pedido no cumple las condiciones de recuperación segura.');
+ const expectedKey='RS10_'+String(f.order_id).replaceAll('-','_');
+ if(String(f.idempotency_key||'')!==expectedKey)throw Error('La clave de idempotencia no coincide. No se reintentó la compra.');
+ const order=(await service<any[]>('/rest/v1/rs5_orders?select=id,code,offer_id,player_id,target_payload,status,payment_status,payment_confirmed_at&id=eq.'+encodeURIComponent(f.order_id)+'&limit=1'))[0];
+ if(!order||order.status!=='pending'||order.payment_status!=='paid'||!order.payment_confirmed_at)throw Error('El pedido ya no está pendiente y pagado. No se reenvió.');
+ const offer=(await service<any[]>('/rest/v1/rs5_offers?select=provider_name,provider_product_key,provider_target_schema,delivery_kind&id=eq.'+encodeURIComponent(order.offer_id)+'&limit=1'))[0];
+ if(!offer||offer.provider_name!=='centralone'||offer.delivery_kind==='pin'||!coUuid(offer.provider_product_key)||offer.provider_product_key!==f.product_key)throw Error('La oferta no coincide con el intento original. No se reenvió.');
+ const schema=Array.isArray(offer.provider_target_schema)?offer.provider_target_schema:[];
+ const target=(order.target_payload&&typeof order.target_payload==='object'&&!Array.isArray(order.target_payload))?order.target_payload:{};
+ const payload:Record<string,string>={};
+ if(schema.length){
+  for(const field of schema){
+   const fieldKey=String(field?.key||'');
+   if(!/^[a-z0-9_]{1,50}$/i.test(fieldKey))throw Error('El esquema del destinatario no es válido. No se reenvió.');
+   const value=String(target[fieldKey]||'').trim();
+   if(!value||value.length>80)throw Error('Falta un dato original del destinatario. No se reenvió.');
+   payload[fieldKey]=value;
+  }
+ }else{
+  const playerId=String(order.player_id||'').trim();
+  if(!playerId||playerId.length>80)throw Error('Falta el ID original del jugador. No se reenvió.');
+  payload.player_id=playerId;
+ }
+ const key=await centralOneOrderKey();
+ if(!key)throw Error('Falta la clave de consulta y pedidos de Central One.');
+ // Reuse the exact idempotency key used by the first POST. Central One documents
+ // that resending an order with the same key does not charge the balance twice.
+ const provider=await centralOneOrderRequest('/orders',key,{method:'POST',idempotencyKey:expectedKey,body:{items:[{catalog_item_id:offer.provider_product_key,quantity:1,target_payload:payload}],note:'Refills Shop '+order.code}});
+ const providerOrder=provider.order||provider;
+ if(!coUuid(providerOrder.id))throw Error('Central One no devolvió un ID de pedido verificable. El intento permanece en revisión.');
+ const state=String(providerOrder.status||'created').toLowerCase();
+ if(!['created','confirmed','processing','completed','partially_completed','failed','cancelled'].includes(state))throw Error('Central One devolvió un estado desconocido. El pedido permanece en revisión.');
+ const mapped=centralOnePurchaseState(state),now=new Date().toISOString();
+ await service('/rest/v1/rs5_fulfillments?order_id=eq.'+encodeURIComponent(order.id),'PATCH',{provider_order_id:providerOrder.id,provider_reference:String(providerOrder.reference_code||'').slice(0,100),status:mapped.fulfillment,provider_status:state,error_code:null,response_excerpt:{id:providerOrder.id,status:state,recovered_by_idempotency:true},updated_at:now});
+ await service('/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(order.id),'PATCH',{centralone_order_id:providerOrder.id,centralone_reference:String(providerOrder.reference_code||'').slice(0,100),provider_status:state,provider_submitted_at:now,provider_last_checked_at:now,status:mapped.order,updated_at:now});
+ return {ok:true,recovered:true,providerStatus:state,providerOrderId:providerOrder.id,orderStatus:mapped.order};
+}
+
 async function centralOneCatalog(force=false):Promise<CentralOneItem[]>{const key=await centralOneKey();if(!key)throw Error('Conecta tu llave de Central One en ADM → Conexiones.');if(!force&&coCache&&Date.now()-coCache.at<15*60_000)return coCache.items;const data=await centralOneFetch('/catalog',key);if(!Array.isArray(data?.items))throw Error('Central One devolvió un catálogo inesperado');const items:CentralOneItem[]=data.items.filter((o:any)=>coUuid(o.product_id)&&coNumber(o.reseller_price)!==null).slice(0,12000).map((o:any)=>({productId:String(o.product_id),sku:String(o.sku||'').slice(0,120),name:String(o.name||'Producto').slice(0,160),familyId:String(o.product_family_id||'').slice(0,100),familyName:String(o.product_family_name||'Juego').slice(0,120),category:String(o.category||'').slice(0,45),productType:String(o.product_type||'').slice(0,40),region:String(o.region||'GLOBAL').slice(0,50),market:String(o.market||'').slice(0,50),resellerPrice:Number(o.reseller_price),inStock:o.in_stock===true&&String(o.status).toLowerCase()==='active',availableStock:o.available_stock===null?null:Math.max(0,Number(o.available_stock)||0),priceUpdatedAt:o.price_updated_at||null,targetSchema:Array.isArray(o.target_schema)?o.target_schema.filter((f:any)=>/^[a-z0-9_]{1,50}$/i.test(String(f?.key||''))).slice(0,15).map((f:any)=>({key:String(f.key),label:String(f.label||f.key).slice(0,100),type:f.type==='select'?'select':'text',options:Array.isArray(f.options)?f.options.slice(0,200).map((v:any)=>({value:String(v.value||'').slice(0,70),label:String(v.label||v.value||'').slice(0,100)})):null})):[]}));coCache={at:Date.now(),items};return items}
 
 Deno.serve(async req=>{
@@ -1148,8 +1187,14 @@ Deno.serve(async req=>{
     const raw=await req.text();if(raw.length>400)return respond({error:'Solicitud muy larga'},413,cors);
     const b=JSON.parse(raw||'{}'),id=String(b.orderId||'');
     if(!coUuid(id))return respond({error:'Pedido inválido'},400,cors);
-    const fulfillment=(await service<any[]>('/rest/v1/rs5_fulfillments?select=order_id,provider_order_id,status&order_id=eq.'+encodeURIComponent(id)+'&limit=1'))[0];
-    if(!fulfillment||!coUuid(fulfillment.provider_order_id))return respond({error:'Este pedido aún no tiene un ID confirmado del proveedor. No repitas la compra: revisa el panel de Central One.'},409,cors);
+    const fulfillment=(await service<any[]>('/rest/v1/rs5_fulfillments?select=order_id,provider_order_id,status,idempotency_key,error_code,product_key&order_id=eq.'+encodeURIComponent(id)+'&limit=1'))[0];
+    if(!fulfillment)return respond({error:'No existe un intento de entrega para este pedido.'},404,cors);
+    if(!coUuid(fulfillment.provider_order_id)){
+     if(fulfillment.status==='needs_review'&&fulfillment.error_code==='provider_response_uncertain'){
+      try{return respond(await recoverUncertainCentralOne(fulfillment),200,cors)}catch(err){return respond({error:String(err).slice(0,220)},409,cors)}
+     }
+     return respond({error:'Este intento no puede recuperarse automáticamente. No repitas la compra.'},409,cors);
+    }
     const key=await centralOneOrderKey();if(!key)return respond({error:'Falta la clave de consulta de pedidos Central One'},409,cors);
     const data=await centralOneOrderRequest('/orders/'+encodeURIComponent(fulfillment.provider_order_id),key);
     const providerOrder=data.order||data;
@@ -1163,11 +1208,18 @@ Deno.serve(async req=>{
    if(action==='/admin/reconcile-provider-orders'&&req.method==='POST'){
     const key=await centralOneOrderKey();
     if(!key)return respond({ok:true,checked:0,updated:0,reason:'Central One no está conectado'},200,cors);
-    const candidates=await service<any[]>('/rest/v1/rs5_fulfillments?select=order_id,provider_order_id,status,provider_status&provider=eq.centralone&provider_order_id=not.is.null&status=in.(submitted,needs_review)&order=updated_at.asc&limit=25');
+    const candidates=await service<any[]>('/rest/v1/rs5_fulfillments?select=order_id,provider_order_id,status,provider_status,idempotency_key,error_code,product_key&provider=eq.centralone&status=in.(submitted,needs_review)&order=updated_at.asc&limit=25');
     let checked=0,updated=0,skipped=0;
     for(const fulfillment of candidates){
-     if(!coUuid(fulfillment.order_id)||!coUuid(fulfillment.provider_order_id)){skipped++;continue;}
+     if(!coUuid(fulfillment.order_id)){skipped++;continue;}
      try{
+      if(!coUuid(fulfillment.provider_order_id)){
+       if(fulfillment.status==='needs_review'&&fulfillment.error_code==='provider_response_uncertain'){
+        const recovered=await recoverUncertainCentralOne(fulfillment);
+        checked++;if(recovered.orderStatus==='completed'||recovered.orderStatus==='failed'||recovered.orderStatus==='partially_completed')updated++;
+       }else skipped++;
+       continue;
+      }
       const data=await centralOneOrderRequest('/orders/'+encodeURIComponent(fulfillment.provider_order_id),key);
       const providerOrder=data.order||data,state=String(providerOrder.status||'').toLowerCase();
       if(!['created','confirmed','processing','completed','partially_completed','failed','cancelled'].includes(state)){skipped++;continue;}
