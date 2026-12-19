@@ -776,3 +776,7 @@ html,body{width:100%;max-width:100%;overflow-x:clip}
  #admin-view .toolbar>*{min-width:0;max-width:100%}
  #admin-view .toolbar input,#admin-view .toolbar select{flex:1 1 145px}
 }
+
+#console #menu-open,#console #menu-close,#console #menu-backdrop{display:none!important}
+#console .main-col{padding-bottom:0}
+#console .brand-lockup{margin-left:0}
