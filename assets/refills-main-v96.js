@@ -268,7 +268,7 @@ function rsApplyPerformancePreference(){
  document.body.classList.toggle('rs-mobile-fast',matchMedia('(max-width: 900px), (pointer: coarse), (prefers-reduced-motion: reduce)').matches);
 }
 
-const itemBy=id=>ITEMS.find(g=>g.id===id),photo=g=>(g?.imageUrl&&/^https:\/\//i.test(g.imageUrl)?g.imageUrl:pictures[g?.photo]||REFILLS_WALLET_MARK),minPrice=g=>Math.min(...(g.offers||[]).map(o=>Number(o.cup)||Infinity));
+const itemBy=id=>ITEMS.find(g=>g.id===id),isRobloxUsernameGame=game=>!!game&&(/roblox/i.test(String(game.id||''))||/roblox/i.test(String(game.name||''))),photo=g=>(g?.imageUrl&&/^https:\/\//i.test(g.imageUrl)?g.imageUrl:pictures[g?.photo]||REFILLS_WALLET_MARK),minPrice=g=>Math.min(...(g.offers||[]).map(o=>Number(o.cup)||Infinity));
 /* Autenticación de Refills Shop: reutiliza los alias telefónicos de la web anterior. */
 const RS_SUPABASE_URL='https://kcgjlnymhmxylrjchcvl.supabase.co';
 const RS_SUPABASE_KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc';
@@ -1012,7 +1012,7 @@ function primaryTargetField(offer){
 }
 function playerTargetData(offer,validate=false){
  const fields=Array.isArray(offer?.targetSchema)?offer.targetSchema:[];
- const isRobloxUsername=itemBy(s.detailId)?.id==='roblox-usuario';
+ const isRobloxUsername=isRobloxUsernameGame(itemBy(s.detailId));
  const primary=primaryTargetField(offer),stored=s.playerTargets?.[offer.id]||{},payload={};
  for(const field of fields){
   const key=String(field?.key||'');if(!key)continue;
@@ -1027,7 +1027,7 @@ function playerTargetData(offer,validate=false){
  return payload;
 }
 function playerExtraFields(offer){
- if(itemBy(s.detailId)?.id==='roblox-usuario')return '';
+ if(isRobloxUsernameGame(itemBy(s.detailId)))return '';
  const fields=Array.isArray(offer?.targetSchema)?offer.targetSchema:[],primary=primaryTargetField(offer);
  const stored=s.playerTargets?.[offer.id]||{};
  const extra=fields.filter(f=>f?.key&&f.key!==primary?.key);
@@ -1053,7 +1053,7 @@ function rsPendingDuplicate(gameId,offerId,player){
  return (s.orders||[]).find(x=>x.gameId===gameId&&x.offerId===offerId&&String(x.player||'').trim()===String(player||'').trim()&&x.paymentStatus!=='refunded'&&['pending','processing','uploading'].includes(String(x.status||'').toLowerCase()));
 }
 function playerVerificationCard(offer){
- if(s.detailId==='roblox-usuario')return '';
+ if(isRobloxUsernameGame(itemBy(s.detailId)))return '';
  const check=s.playerCheck;
  if(!check||check.offerId!==offer?.id||check.player!==s.player)return '';
  const valid=check.status==='valid',invalid=check.status==='invalid';
@@ -1066,7 +1066,7 @@ function queuePlayerVerification(){
  rsPlayerVerifyGeneration++;
  if(rsPlayerVerifyDebounce){clearTimeout(rsPlayerVerifyDebounce);rsPlayerVerifyDebounce=null}
  const offer=itemBy(s.detailId)?.offers?.[s.selected];
- if(s.page!=='detalle'||!s.user||!offer||s.detailId==='roblox-usuario'||offer.kind==='pin'||!Array.isArray(offer.targetSchema)||!offer.targetSchema.length)return;
+ if(s.page!=='detalle'||!s.user||!offer||isRobloxUsernameGame(itemBy(s.detailId))||offer.kind==='pin'||!Array.isArray(offer.targetSchema)||!offer.targetSchema.length)return;
  const value=String(s.player||'').trim();
  if(value.length<3)return;
  try{playerTargetData(offer,true)}catch{return}
@@ -1084,7 +1084,7 @@ async function verifyPlayerIdentity(expectedGeneration=rsPlayerVerifyGeneration)
  const value=String(document.getElementById('player-input')?.value||s.player||'').trim();
  s.player=value;
  if(!offer){toast('Selecciona una oferta.');return}
- if(s.detailId==='roblox-usuario'){s.playerCheck=null;return}
+ if(isRobloxUsernameGame(itemBy(s.detailId))){s.playerCheck=null;return}
  if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
  if(offer.kind==='pin'&&!offer.targetSchema?.length){toast('Este producto no necesita validar un jugador.');return}
  if(value.length<3){toast('Escribe primero el ID del jugador.');document.getElementById('player-input')?.focus();return}
@@ -1343,7 +1343,7 @@ async function startPaymentReservation(button){
  await loadCustomerOrders();
  const duplicate=rsPendingDuplicate(g.id,o.id,player);
  if(duplicate&&!document.getElementById('rs-duplicate-confirm')?.checked){toast('Ya existe un pedido similar. Revísalo o confirma que quieres otro.');modal();return}
- if(o.kind!=='pin'&&g.id!=='roblox-usuario'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===player)){toast('Valida el ID antes de pagar.');return}
+ if(o.kind!=='pin'&&!isRobloxUsernameGame(g)&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===player)){toast('Valida el ID antes de pagar.');return}
  if(s.payment==='balance'){s.modal='checkout';modal();return}
  if(['cash_cup','cash_usd'].includes(s.payment)){const quote=currentPrice(o);if(s.payment==='cash_usd'&&!cashUsdEligible(o)){toast('El pedido debe ser de al menos 10 USD.');return}let targetPayload;try{targetPayload=playerTargetData(o,true)}catch(err){toast(err.message);return}button.disabled=true;try{const key=g.id+'|'+o.id+'|'+s.payment+'|'+JSON.stringify(targetPayload);if(s.cashRequest?.key!==key)s.cashRequest={key,id:newRequestId()};const result=await edgeRequest('rs10-api','/orders',{method:'POST',auth:true,body:{gameId:g.id,offerId:o.id,clientRequestId:s.cashRequest.id,method:s.payment,playerId:player||'PIN',targetPayload,quotedAmount:quote.amount,quotedCurrency:quote.currency}});if(!result?.order?.code)throw Error('No se confirmó el pedido');s.cashRequest=null;s.cashOrder={code:result.order.code,amount:result.amount??quote.amount,currency:result.currency||quote.currency};await loadCustomerOrders();s.modal='cash-confirmed';modal()}catch(err){toast(err.message||'No se pudo registrar el pedido');button.disabled=false}return}
  const method=s.payment==='sm'?'mobile':s.payment==='cup'?'card':s.payment==='mitransfer'?'wallet':s.payment==='usdt'?'usdt_wallet':null;
