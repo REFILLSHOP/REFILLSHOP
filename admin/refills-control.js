@@ -54,6 +54,16 @@ const GROUPS=[
  ['payments','Configuración','payments',WORKER_MODE?['payments','centralone','partnerapi']:['payments','centralone','partnerapi','finances']]
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
+let activeSubnavGroup='overview';
+let subnavOpen=false;
+function renderBottomNavigation(){
+ const nav=$('rs-admin-bottom-nav'),sub=$('rs-admin-subnav');if(!nav||!sub)return;
+ nav.innerHTML=GROUPS.map(g=>'<button type="button" class="rs-bottom-tab '+(activeSubnavGroup===g[0]?'active':'')+'" data-admin-group="'+g[0]+'" aria-expanded="'+(subnavOpen&&activeSubnavGroup===g[0])+'"><span>'+ico(g[2])+'</span><small>'+esc(g[1])+'</small></button>').join('');
+ const group=GROUPS.find(g=>g[0]===activeSubnavGroup)||GROUPS[0];
+ const categories={overview:'notes',orders:'orders,dls',chat:'support',movements:'messages',resellers:'deposits'};
+ sub.innerHTML='<div class="rs-subnav-head"><strong>'+esc(group[1])+'</strong><button type="button" data-subnav-close aria-label="Cerrar submenú">✕</button></div><div class="rs-subnav-items">'+group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="rs-subnav-item '+(S.page===id?'active':'')+'" data-page="'+id+'"><span>'+ico(m[2])+'</span><b>'+esc(m[1])+'</b>'+adminWorkBadge(categories[id]||'')+'</button>':''}).join('')+'</div>';
+ sub.hidden=!subnavOpen;
+}
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,ordersHistory:true,orderViewFilter:'all',cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
 function flash(message,error=false){
  const el=$('notify');el.textContent=String(message||'');el.classList.toggle('error',error);el.hidden=false;
@@ -177,6 +187,7 @@ function renderMenu(){
   return '<section class="menu-group '+(expanded?'is-open':'')+'"><button type="button" class="menu-group-toggle" data-menu-group="'+g[0]+'" aria-expanded="'+expanded+'">'+ico(g[2])+'<span>'+esc(g[1])+'</span>'+adminWorkBadge(badges[g[0]]||'')+'<i aria-hidden="true">⌄</i></button><div class="menu-subitems" '+(expanded?'':'hidden')+'>'+links+'</div></section>';
  }).join('');
  updateMobileDockBadges();
+ activeSubnavGroup=active[0];renderBottomNavigation();
 }
 function startWorkAlerts(){
  if(!S.user||!window.RSWorkAlerts)return;
@@ -269,6 +280,7 @@ async function loadStaffAudit(){
 }
 function navigate(page,first=false){document.body.classList.remove('rs-marketing-focus');
  if(!MENU.some(m=>m[0]===page))page='overview';
+ activeSubnavGroup=groupFor(page)[0];
  if(S.page!==page){S.search='';S.offerSearch='';S.editingGameId=null}S.page=page;rsPaintAvailability();if(!first)history.replaceState(null,'','#'+page);
  renderMenu();
  const category={overview:'notes',orders:'orders',movements:'messages',chat:'support',tickets:'tickets',resellers:'deposits'}[page];if(category)void window.RSWorkAlerts?.mark(category);
@@ -1183,6 +1195,11 @@ $('menu-groups')?.addEventListener('click',event=>{
  const toggle=event.target.closest('[data-menu-group]');if(!toggle)return;
  const group=toggle.closest('.menu-group'),items=group?.querySelector('.menu-subitems');if(!items)return;
  const open=items.hidden;items.hidden=!open;toggle.setAttribute('aria-expanded',String(open));group.classList.toggle('is-open',open);
+});
+document.addEventListener('click',e=>{
+ const groupButton=e.target.closest('button[data-admin-group]');
+ if(groupButton){const id=groupButton.dataset.adminGroup;if(activeSubnavGroup===id)subnavOpen=!subnavOpen;else{activeSubnavGroup=id;subnavOpen=true}renderBottomNavigation();return}
+ if(e.target.closest('[data-subnav-close]')){subnavOpen=false;renderBottomNavigation();return}
 });
 document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-page],button[data-action]');
