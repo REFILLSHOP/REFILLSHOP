@@ -173,14 +173,19 @@ async function recoverUncertainCentralOne(f:any):Promise<any>{
  if(!f||f.status!=='needs_review'||f.error_code!=='provider_response_uncertain'||!coUuid(f.order_id))throw Error('Este pedido no cumple las condiciones de recuperación segura.');
  const expectedKey='RS10_'+String(f.order_id).replaceAll('-','_');
  if(String(f.idempotency_key||'')!==expectedKey)throw Error('La clave de idempotencia no coincide. No se reintentó la compra.');
- const order=(await service<any[]>('/rest/v1/rs5_orders?select=id,code,offer_id,player_id,target_payload,status,payment_status,payment_confirmed_at&id=eq.'+encodeURIComponent(f.order_id)+'&limit=1'))[0];
+ const order=(await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,player_id,target_payload,status,payment_status,payment_confirmed_at&id=eq.'+encodeURIComponent(f.order_id)+'&limit=1'))[0];
  if(!order||order.status!=='pending'||order.payment_status!=='paid'||!order.payment_confirmed_at)throw Error('El pedido ya no está pendiente y pagado. No se reenvió.');
  const offer=(await service<any[]>('/rest/v1/rs5_offers?select=provider_name,provider_product_key,provider_target_schema,delivery_kind&id=eq.'+encodeURIComponent(order.offer_id)+'&limit=1'))[0];
  if(!offer||offer.provider_name!=='centralone'||offer.delivery_kind==='pin'||!coUuid(offer.provider_product_key)||offer.provider_product_key!==f.product_key)throw Error('La oferta no coincide con el intento original. No se reenvió.');
  const schema=Array.isArray(offer.provider_target_schema)?offer.provider_target_schema:[];
  const target=(order.target_payload&&typeof order.target_payload==='object'&&!Array.isArray(order.target_payload))?order.target_payload:{};
  const payload:Record<string,string>={};
- if(schema.length){
+ if(order.game_id==='roblox-usuario'){
+  const username=String(target.player_id||order.player_id||'').trim();
+  if(username.length<3||username.length>80)throw Error('Falta el username original de Roblox. No se reenvió.');
+  payload.player_id=username;
+  if(schema.some((field:any)=>field?.key==='additional_information'))payload.additional_information='si';
+ }else if(schema.length){
   for(const field of schema){
    const fieldKey=String(field?.key||'');
    if(!/^[a-z0-9_]{1,50}$/i.test(fieldKey))throw Error('El esquema del destinatario no es válido. No se reenvió.');
@@ -223,7 +228,7 @@ Deno.serve(async req=>{
    async function deliverVerifiedTopup(code:string):Promise<Response>{
     const safety=(await service<any[]>('/rest/v1/rs5_settings?select=centralone_spending_enabled,max_supplier_order_usdt&id=eq.1'))[0];
     if(!safety?.centralone_spending_enabled)return respond({error:'La compra real sigue desactivada por el administrador. No se gastó saldo.'},409,cors);
-    const orders=await service<any[]>('/rest/v1/rs5_orders?select=id,code,offer_id,player_id,target_payload,receipt_path,status,amount,method,currency,payment_status,payment_confirmed_at&code=eq.'+encodeURIComponent(code)+'&limit=1');
+    const orders=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,player_id,target_payload,receipt_path,status,amount,method,currency,payment_status,payment_confirmed_at&code=eq.'+encodeURIComponent(code)+'&limit=1');
     const order=orders[0];
     if(!order||order.status!=='pending'||order.payment_status!=='paid'||!order.payment_confirmed_at)return respond({error:'El pago debe estar verificado antes de enviar la recarga'},409,cors);
     const paymentConfirmedAt=order.payment_confirmed_at;
@@ -237,7 +242,12 @@ Deno.serve(async req=>{
     const target=(order.target_payload&&typeof order.target_payload==='object'&&!Array.isArray(order.target_payload))?order.target_payload:{};
     const schema=Array.isArray(catalogProduct.targetSchema)?catalogProduct.targetSchema:[];
     const payload:Record<string,string>={};
-    if(schema.length){
+    if(order.game_id==='roblox-usuario'){
+     const username=String(target.player_id||order.player_id||'').trim();
+     if(username.length<3||username.length>80)return respond({error:'Falta el username de Roblox'},409,cors);
+     payload.player_id=username;
+     if(schema.some((field:any)=>field?.key==='additional_information'))payload.additional_information='si';
+    }else if(schema.length){
      for(const field of schema){const value=String(target[field.key]||'').trim();if(!value||value.length>80)return respond({error:'Falta un dato del destinatario: '+String(field.label||field.key).slice(0,70)},409,cors);payload[field.key]=value}
     }else{if(!String(order.player_id||'').trim())return respond({error:'Falta el ID del jugador'},409,cors);payload.player_id=String(order.player_id).trim()}
     const key=await centralOneOrderKey();
@@ -504,12 +514,13 @@ Deno.serve(async req=>{
    const raw=await req.text();if(raw.length>5000)return respond({error:'Datos demasiado largos'},413,cors);
    const b=JSON.parse(raw||'{}'),offerId=String(b.offerId||''),supplied=b.targetPayload;
    if(!coUuid(offerId)||!supplied||typeof supplied!=='object'||Array.isArray(supplied))return respond({error:'Producto o datos del jugador inválidos'},400,cors);
-   const offers=await service<any[]>('/rest/v1/rs5_offers?select=provider_product_key,provider_target_schema,active,provider_in_stock&id=eq.'+encodeURIComponent(offerId)+'&active=eq.true&limit=1');
+   const offers=await service<any[]>('/rest/v1/rs5_offers?select=game_id,provider_product_key,provider_target_schema,active,provider_in_stock&id=eq.'+encodeURIComponent(offerId)+'&active=eq.true&limit=1');
    if(!offers.length||!offers[0].provider_in_stock)return respond({error:'La oferta no está disponible'},409,cors);
    const productId=String(offers[0].provider_product_key||'');if(!coUuid(productId))return respond({error:'No se puede verificar esta oferta.'},409,cors);
    const product=(await centralOneCatalog()).find(x=>x.productId===productId);
    if(!product||!product.inStock)return respond({error:'No se pudo comprobar la disponibilidad de este juego'},409,cors);
    const schema=Array.isArray(product.targetSchema)?product.targetSchema:[];
+   if(offers[0].game_id==='roblox-usuario')return respond({status:'unverified',success:true,message:'El username de Roblox se envía directamente al proveedor sin validación de cuenta.'},200,cors);
    const payload:Record<string,string>={};
    if(!schema.length)return respond({status:'unverified',success:true,message:'Este producto no ofrece validación automática del ID.'},200,cors);
    for(const field of schema){
@@ -739,6 +750,14 @@ Deno.serve(async req=>{
    const schema=isProviderPin(supplier)?[]:(Array.isArray(supplier.targetSchema)?supplier.targetSchema:[]);
    const target:Record<string,string>={};
    if(isProviderPin(supplier)){target.product_type='pin';}
+   else if(gameId==='roblox-usuario'){
+    const username=String(supplied.player_id||b.playerId||'').trim();
+    if(username.length<3||username.length>80)return respond({error:'Escribe un username Roblox válido'},400,cors);
+    target.player_id=username;
+    // Central One marks 2FA as a fixed yes-only field for this catalogue item.
+    // Customers no longer need to select or verify this field in the storefront.
+    if(schema.some((field:any)=>field?.key==='additional_information'))target.additional_information='si';
+   }
    else if(schema.length){
     for(const field of schema){
      const value=String(supplied[field.key]||'').trim();
@@ -754,7 +773,7 @@ Deno.serve(async req=>{
    const playerId=isProviderPin(supplier)?'PIN':String(target.player_id||target.user_id||target.service_user_id||b.playerId||'').trim().slice(0,80);
    if(playerId.length<3)return respond({error:'Completa el ID de la cuenta'},400,cors);
    // Topups require server-side validation. PIN products have no player account.
-   if(!isProviderPin(supplier)){
+   if(!isProviderPin(supplier)&&gameId!=='roblox-usuario'){
     if(!schema.length)return respond({error:'Este producto no admite validación automática del ID. Elige otra oferta.'},409,cors);
     const key=await centralOneKey();if(!key)return respond({error:'La validación del jugador no está disponible ahora.'},503,cors);
     let check:any;
