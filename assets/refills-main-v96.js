@@ -1012,9 +1012,13 @@ function primaryTargetField(offer){
 }
 function playerTargetData(offer,validate=false){
  const fields=Array.isArray(offer?.targetSchema)?offer.targetSchema:[];
+ const isRobloxUsername=itemBy(s.detailId)?.id==='roblox-usuario';
  const primary=primaryTargetField(offer),stored=s.playerTargets?.[offer.id]||{},payload={};
  for(const field of fields){
   const key=String(field?.key||'');if(!key)continue;
+  // Central One exposes a fixed 2FA option for this product. Keep it internal;
+  // the customer only supplies the Roblox username.
+  if(isRobloxUsername&&key==='additional_information'){payload[key]='si';continue;}
   const value=String(primary&&field.key===primary.key?s.player:stored[key]||'').trim();
   if(validate&&(!value||value.length>80))throw Error('Completa '+String(field.label||field.key||'este campo')+' en la pantalla anterior.');
   if(validate&&field.type==='select'&&Array.isArray(field.options)&&field.options.length&&!field.options.some(v=>String(v.value)===value))throw Error('Elige una región o servidor válido.');
@@ -1023,6 +1027,7 @@ function playerTargetData(offer,validate=false){
  return payload;
 }
 function playerExtraFields(offer){
+ if(itemBy(s.detailId)?.id==='roblox-usuario')return '';
  const fields=Array.isArray(offer?.targetSchema)?offer.targetSchema:[],primary=primaryTargetField(offer);
  const stored=s.playerTargets?.[offer.id]||{};
  const extra=fields.filter(f=>f?.key&&f.key!==primary?.key);
@@ -1060,7 +1065,7 @@ function queuePlayerVerification(){
  rsPlayerVerifyGeneration++;
  if(rsPlayerVerifyDebounce){clearTimeout(rsPlayerVerifyDebounce);rsPlayerVerifyDebounce=null}
  const offer=itemBy(s.detailId)?.offers?.[s.selected];
- if(s.page!=='detalle'||!s.user||!offer||offer.kind==='pin'||!Array.isArray(offer.targetSchema)||!offer.targetSchema.length)return;
+ if(s.page!=='detalle'||!s.user||!offer||s.detailId==='roblox-usuario'||offer.kind==='pin'||!Array.isArray(offer.targetSchema)||!offer.targetSchema.length)return;
  const value=String(s.player||'').trim();
  if(value.length<3)return;
  try{playerTargetData(offer,true)}catch{return}
@@ -1078,6 +1083,7 @@ async function verifyPlayerIdentity(expectedGeneration=rsPlayerVerifyGeneration)
  const value=String(document.getElementById('player-input')?.value||s.player||'').trim();
  s.player=value;
  if(!offer){toast('Selecciona una oferta.');return}
+ if(s.detailId==='roblox-usuario'){s.playerCheck=null;return}
  if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
  if(offer.kind==='pin'&&!offer.targetSchema?.length){toast('Este producto no necesita validar un jugador.');return}
  if(value.length<3){toast('Escribe primero el ID del jugador.');document.getElementById('player-input')?.focus();return}
@@ -1162,7 +1168,7 @@ function detail(){
  ${g.id==='roblox-usuario'?'':`<div class="detail-head"><div class="detail-icon"><img src="${photo(g)}" alt="${esc(g.name)}"></div><div><h1>${esc(g.name)}</h1><p>${esc(g.region)} · ${esc(g.desc)}</p></div></div>`}
  ${rsPurchaseProgress(2)}${g.id==='roblox-usuario'?rsRobloxUserRulesMarkup():''}
  <div class="detail-layout"><div>
- ${g.manualDls?rsDlsLinkFields():` <section class="card panel ${o.kind==='pin'?'rs-pin-no-player':''}"><h2><span class="stage">${g.id==='roblox-usuario'?'2':'1'}</span>${o.kind==='pin'?'Entrega de código PIN':g.id==='roblox-usuario'?'Introduce tu usuario de Roblox':g.category==='gift'?'Datos del destinatario':g.category==='movil'?'Introduce tu dato de recarga':'Escribe tu ID de jugador'}</h2>${o.kind==='pin'?`<p class="rs-pin-intro">Este producto entrega un código digital y no necesita ID de jugador. Elige la oferta y continúa con el pago.</p>`:''}<div class="input-group"><input class="field" id="player-input" maxlength="80" autocomplete="off" value="${esc(s.player)}" placeholder="${g.id==='roblox-usuario'?'Usuario de Roblox (sin @)':g.category==='juegos'?'ID del jugador':g.category==='gift'?'Correo o ID destinatario':'Número o cuenta de destino'}"><button class="btn secondary vx-paste-btn" type="button" data-action="paste-player">${I('copy','tiny')} Pegar</button></div><p class="helper">${g.id==='roblox-usuario'?'Escribe el username exacto de Roblox, sin @.':'El ID se verifica automáticamente al escribirlo.'}</p>${playerExtraFields(o)}${playerVerificationCard(o)}${savedPlayerPicker(g)}</section>`}
+ ${g.manualDls?rsDlsLinkFields():` <section class="card panel ${o.kind==='pin'?'rs-pin-no-player':''}"><h2><span class="stage">${g.id==='roblox-usuario'?'2':'1'}</span>${o.kind==='pin'?'Entrega de código PIN':g.id==='roblox-usuario'?'Introduce tu usuario de Roblox':g.category==='gift'?'Datos del destinatario':g.category==='movil'?'Introduce tu dato de recarga':'Escribe tu ID de jugador'}</h2>${o.kind==='pin'?`<p class="rs-pin-intro">Este producto entrega un código digital y no necesita ID de jugador. Elige la oferta y continúa con el pago.</p>`:''}<div class="input-group"><input class="field" id="player-input" maxlength="80" autocomplete="off" value="${esc(s.player)}" placeholder="${g.id==='roblox-usuario'?'Usuario de Roblox (sin @)':g.category==='juegos'?'ID del jugador':g.category==='gift'?'Correo o ID destinatario':'Número o cuenta de destino'}"><button class="btn secondary vx-paste-btn" type="button" data-action="paste-player">${I('copy','tiny')} Pegar</button></div><p class="helper">${g.id==='roblox-usuario'?'Escribe el username exacto de Roblox, sin @. No se comprueba automáticamente.':'El ID se verifica automáticamente al escribirlo.'}</p>${playerExtraFields(o)}${playerVerificationCard(o)}${savedPlayerPicker(g)}</section>`}
  <section class="card panel"><h2><span class="stage">${g.id==='roblox-usuario'?'3':'2'}</span>Elige tu oferta</h2><div class="payment-selector"><div><strong>Método de pago</strong><small>Selecciona cómo quieres pagar.</small></div>${payPills()}</div>
  ${s.payment==='cash_usd'?'<p class="helper" style="padding:10px 12px;border:1px solid #315a88;border-radius:10px;margin:12px 0">USD efectivo: consulta todos los precios. Solo puedes comprar ofertas cuyo precio final sea de al menos 10 USD. El total se redondea de 1 en 1 USD (no de 5 en 5).</p>':''}
  <div class="rs-offer-tabs" role="group" aria-label="Categorías de ofertas">${OFFER_TABS.map(([id,title])=>{const count=g.offers.filter(o=>offerGroup(o)===id&&(!s.regionChoice||String(o.region||'Global')===s.regionChoice)).length;return `<button class="rs-offer-tab ${s.offerGroup===id?'active':''}" data-action="offer-group" data-value="${id}" type="button" aria-pressed="${s.offerGroup===id}">${title}<span>${count}</span></button>`}).join('')}</div><div class="offers-grid">${filteredOffers.length?filteredOffers.map(({offer,index:i})=>{const selected=s.selected===i,amount=displayPrice(offer),belowMinimum=s.payment==='cash_usd'&&!cashUsdEligible(offer);return `<button type="button" class="offer-row ${selected?'active':''}" data-action="select-offer" data-index="${i}" aria-pressed="${selected}">
@@ -1336,7 +1342,7 @@ async function startPaymentReservation(button){
  await loadCustomerOrders();
  const duplicate=rsPendingDuplicate(g.id,o.id,player);
  if(duplicate&&!document.getElementById('rs-duplicate-confirm')?.checked){toast('Ya existe un pedido similar. Revísalo o confirma que quieres otro.');modal();return}
- if(o.kind!=='pin'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===player)){toast('Valida el ID antes de pagar.');return}
+ if(o.kind!=='pin'&&g.id!=='roblox-usuario'&&!(s.playerCheck?.status==='valid'&&s.playerCheck.offerId===o.id&&s.playerCheck.player===player)){toast('Valida el ID antes de pagar.');return}
  if(s.payment==='balance'){s.modal='checkout';modal();return}
  if(['cash_cup','cash_usd'].includes(s.payment)){const quote=currentPrice(o);if(s.payment==='cash_usd'&&!cashUsdEligible(o)){toast('El pedido debe ser de al menos 10 USD.');return}let targetPayload;try{targetPayload=playerTargetData(o,true)}catch(err){toast(err.message);return}button.disabled=true;try{const key=g.id+'|'+o.id+'|'+s.payment+'|'+JSON.stringify(targetPayload);if(s.cashRequest?.key!==key)s.cashRequest={key,id:newRequestId()};const result=await edgeRequest('rs10-api','/orders',{method:'POST',auth:true,body:{gameId:g.id,offerId:o.id,clientRequestId:s.cashRequest.id,method:s.payment,playerId:player||'PIN',targetPayload,quotedAmount:quote.amount,quotedCurrency:quote.currency}});if(!result?.order?.code)throw Error('No se confirmó el pedido');s.cashRequest=null;s.cashOrder={code:result.order.code,amount:result.amount??quote.amount,currency:result.currency||quote.currency};await loadCustomerOrders();s.modal='cash-confirmed';modal()}catch(err){toast(err.message||'No se pudo registrar el pedido');button.disabled=false}return}
  const method=s.payment==='sm'?'mobile':s.payment==='cup'?'card':s.payment==='mitransfer'?'wallet':s.payment==='usdt'?'usdt_wallet':null;
