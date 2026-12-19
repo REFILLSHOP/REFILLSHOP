@@ -1053,6 +1053,7 @@ function rsPendingDuplicate(gameId,offerId,player){
  return (s.orders||[]).find(x=>x.gameId===gameId&&x.offerId===offerId&&String(x.player||'').trim()===String(player||'').trim()&&x.paymentStatus!=='refunded'&&['pending','processing','uploading'].includes(String(x.status||'').toLowerCase()));
 }
 function playerVerificationCard(offer){
+ if(s.detailId==='roblox-usuario')return '';
  const check=s.playerCheck;
  if(!check||check.offerId!==offer?.id||check.player!==s.player)return '';
  const valid=check.status==='valid',invalid=check.status==='invalid';
