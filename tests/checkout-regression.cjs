@@ -98,3 +98,19 @@ test('direct login link maps guests to a safe post-login page',()=>{
  assert.ok(source.includes("['inicio','recargas','gift','login'].includes(requestedPage)"));
  assert.ok(source.includes("s.afterAuthPage=requestedPage==='login'?'inicio':requestedPage"));
 });
+
+test('Roblox username checkout skips account verification and sends only the username plus the supplier fixed flag',()=>{
+ const c=vm.createContext({s:{detailId:'roblox-usuario',player:'Drako_User',playerTargets:{}},itemBy:()=>({id:'roblox-usuario'}),esc:x=>String(x??''),I:()=>''});
+ vm.runInContext(fn('primaryTargetField','playerTargetData')+fn('playerTargetData','playerExtraFields')+fn('playerExtraFields','savedPlayerAccounts')+fn('playerVerificationCard','rsDlsAttachOffers'),c);
+ const offer={id:'roblox-offer',targetSchema:[{key:'player_id',type:'text',label:'Username Roblox'},{key:'additional_information',type:'select',label:'2FA',options:[{value:'si',label:'Sí'}]}]};
+ const payload=JSON.parse(JSON.stringify(c.playerTargetData(offer,true)));
+ assert.deepEqual(payload,{player_id:'Drako_User',additional_information:'si'});
+ assert.equal(c.playerExtraFields(offer),'');
+ assert.equal(c.playerVerificationCard(offer),'');
+ assert.match(source,/s\.detailId==='roblox-usuario'\|\|offer\.kind==='pin'/);
+ assert.match(source,/o\.kind!=='pin'&&g\.id!=='roblox-usuario'/);
+ const backend=fs.readFileSync('supabase/functions/rs10-api/index.ts','utf8');
+ assert.match(backend,/!isProviderPin\(supplier\)&&gameId!=='roblox-usuario'/);
+ assert.match(backend,/if\(order\.game_id==='roblox-usuario'\)[\s\S]*?payload\.player_id=username/);
+ assert.match(backend,/target\.player_id=username/);
+});
