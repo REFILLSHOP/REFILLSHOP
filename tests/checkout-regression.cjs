@@ -100,7 +100,7 @@ test('direct login link maps guests to a safe post-login page',()=>{
 });
 
 test('Roblox username checkout skips account verification and sends only the username plus the supplier fixed flag',()=>{
- const c=vm.createContext({s:{detailId:'roblox-usuario',player:'Drako_User',playerTargets:{}},itemBy:()=>({id:'roblox-usuario'}),esc:x=>String(x??''),I:()=>''});
+ const c=vm.createContext({s:{detailId:'roblox-usuario',player:'Drako_User',playerTargets:{}},itemBy:()=>({id:'roblox-usuario',name:'Roblox Usuario'}),isRobloxUsernameGame:game=>!!game&&(/roblox/i.test(String(game.id||''))||/roblox/i.test(String(game.name||''))),esc:x=>String(x??''),I:()=>''});
  vm.runInContext(fn('primaryTargetField','playerTargetData')+fn('playerTargetData','playerExtraFields')+fn('playerExtraFields','savedPlayerAccounts')+fn('playerVerificationCard','rsDlsAttachOffers'),c);
  const offer={id:'roblox-offer',targetSchema:[{key:'player_id',type:'text',label:'Username Roblox'},{key:'additional_information',type:'select',label:'2FA',options:[{value:'si',label:'Sí'}]}]};
  const payload=JSON.parse(JSON.stringify(c.playerTargetData(offer,true)));
