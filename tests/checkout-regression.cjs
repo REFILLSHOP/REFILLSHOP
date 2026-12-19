@@ -107,8 +107,8 @@ test('Roblox username checkout skips account verification and sends only the use
  assert.deepEqual(payload,{player_id:'Drako_User',additional_information:'si'});
  assert.equal(c.playerExtraFields(offer),'');
  assert.equal(c.playerVerificationCard(offer),'');
- assert.match(source,/s\.detailId==='roblox-usuario'\|\|offer\.kind==='pin'/);
- assert.match(source,/o\.kind!=='pin'&&g\.id!=='roblox-usuario'/);
+ assert.match(source,/isRobloxUsernameGame\(itemBy\(s\.detailId\)\)\|\|offer\.kind==='pin'/);
+ assert.match(source,/o\.kind!=='pin'&&!isRobloxUsernameGame\(g\)/);
  const backend=fs.readFileSync('supabase/functions/rs10-api/index.ts','utf8');
  assert.match(backend,/!isProviderPin\(supplier\)&&gameId!=='roblox-usuario'/);
  assert.match(backend,/if\(order\.game_id==='roblox-usuario'\)[\s\S]*?payload\.player_id=username/);
