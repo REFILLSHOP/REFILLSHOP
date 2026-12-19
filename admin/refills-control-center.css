@@ -613,3 +613,70 @@ html,body{width:100%;max-width:100%;overflow-x:clip}
  #console #admin-view .btn{min-height:44px;font-size:12px}
  #console .view-heading .heading-actions>.btn{width:100%}
 }
+
+
+/* REFILLS SHOP · workspace polish + cash desk */
+#admin-view .surface.section{
+ border:1px solid rgba(77,151,255,.22);
+ border-radius:20px;
+ background:linear-gradient(145deg,rgba(15,34,61,.97),rgba(7,17,33,.98));
+ box-shadow:0 12px 30px rgba(0,0,0,.2);
+}
+#admin-view .record,#admin-view .metric,#admin-view .quick-card{
+ border-radius:15px;
+ border-color:rgba(95,157,238,.2);
+}
+#admin-view .panel-head{gap:14px;align-items:center}
+#admin-view .btn{border-radius:12px;min-height:42px}
+#admin-view input,#admin-view select,#admin-view textarea{
+ border-radius:12px;
+ border-color:rgba(105,163,238,.3);
+}
+#admin-view .grid{gap:13px}
+.rs-cash-header{
+ display:flex;align-items:flex-end;justify-content:space-between;gap:18px;
+ padding:22px;margin-bottom:16px;border:1px solid rgba(74,151,255,.25);
+ border-radius:22px;background:linear-gradient(120deg,rgba(18,63,112,.9),rgba(8,23,45,.98));
+}
+.rs-cash-header span{font-size:10px;font-weight:850;letter-spacing:.16em;color:#76c9ff}
+.rs-cash-header h2{font-size:clamp(23px,4vw,31px);letter-spacing:-.04em;margin:7px 0}
+.rs-cash-header p{margin:0;color:#a9c5e7}
+.rs-cash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.rs-cash-balance{
+ min-width:0;padding:17px;border:1px solid rgba(82,151,239,.25);border-radius:18px;
+ background:linear-gradient(155deg,rgba(18,42,72,.98),rgba(8,21,40,.98));
+}
+.rs-cash-balance>small{display:block;color:#8eadd0;font-size:10px;font-weight:800;letter-spacing:.12em}
+.rs-cash-balance>strong{display:block;font-size:clamp(22px,3vw,30px);letter-spacing:-.04em;margin:8px 0 13px;overflow-wrap:anywhere}
+.rs-cash-balance>strong i{font-size:12px;font-style:normal;color:#8eb9e9;letter-spacing:0}
+.rs-cash-balance>div{display:flex;justify-content:space-between;gap:8px;padding-top:7px;color:#9ab4d2;font-size:12px}
+.rs-cash-balance>div b{color:#e6f2ff}
+.rs-cash-balance em{display:block;margin-top:12px;color:#55d6ad;font-size:11px;font-style:normal}
+.rs-cash-balance em.missing{color:#ffc66e}
+.rs-cash-entry-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rs-cash-entry-form label{display:grid;gap:7px;margin:0;color:#d8eaff;font-size:12px;font-weight:700}
+.rs-cash-entry-form label small{color:#8ea9c9;font-weight:400}
+.rs-cash-entry-form .wide,.rs-cash-entry-form>button{grid-column:1/-1}
+.rs-cash-entry-form input,.rs-cash-entry-form select{width:100%;min-width:0;min-height:46px}
+.rs-cash-list{display:grid;gap:9px}
+.rs-cash-row{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding:14px 15px;border:1px solid rgba(91,148,220,.18);border-radius:15px;
+ background:rgba(7,20,38,.7);
+}
+.rs-cash-row>div{min-width:0}
+.rs-cash-row strong{display:block;color:#e9f4ff;font-size:13px}
+.rs-cash-row small{display:block;color:#8ea9c9;font-size:11px;margin-top:3px}
+.rs-cash-row p{margin:6px 0 0;color:#b4c9e2;font-size:12px;overflow-wrap:anywhere}
+.rs-cash-row>b{white-space:nowrap;font-size:14px}
+.rs-cash-row .positive{color:#57d9ad}
+.rs-cash-row .negative{color:#ff9aa9}
+.rs-cash-form-card,.rs-cash-history{margin-bottom:14px}
+@media(max-width:900px){.rs-cash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ .rs-cash-header{align-items:flex-start;flex-direction:column;padding:17px}
+ .rs-cash-grid{grid-template-columns:1fr}
+ .rs-cash-entry-form{grid-template-columns:1fr}
+ .rs-cash-entry-form .wide,.rs-cash-entry-form>button{grid-column:auto}
+ .rs-cash-row{align-items:flex-start;flex-direction:column}
+}
