@@ -613,6 +613,7 @@ function drawOverview(){
  '<button class="owner-shortcut rs-shortcut-chat" data-page="chat"><span class="owner-icon">'+ico('customers')+'</span><span><strong>Conversaciones</strong><small>Atender clientes</small></span><i>→</i></button>'+
  '<button class="owner-shortcut rs-shortcut-catalog" data-page="games"><span class="owner-icon">'+ico('games')+'</span><span><strong>Catálogo</strong><small>Juegos y ofertas</small></span><i>→</i></button>'+
  '<button class="owner-shortcut rs-shortcut-payments" data-page="payments"><span class="owner-icon">'+ico('payments')+'</span><span><strong>Pagos</strong><small>Tasas y métodos</small></span><i>→</i></button>'+
+ '<button class="owner-shortcut rs-shortcut-finances" data-page="finances"><span class="owner-icon">'+ico('payments')+'</span><span><strong>Caja y finanzas</strong><small>Tu saldo e ingresos</small></span><i>→</i></button>'+
  '</div></section>'+
  '<div class="owner-columns rs-intelligence-grid">'+
  '<section class="surface section rs-recent-card"><div class="panel-head"><div><h2>Últimos pedidos</h2><small>Actividad reciente de la tienda</small></div><button class="btn secondary small" data-page="orders">Ver todos</button></div>'+
