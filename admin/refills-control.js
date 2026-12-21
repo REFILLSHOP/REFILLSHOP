@@ -56,13 +56,13 @@ const GROUPS=[
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
 let activeSubnavGroup='overview';
-let subnavOpen=false;
+let subnavOpen=true;
 function renderBottomNavigation(){
  const nav=$('rs-admin-bottom-nav'),sub=$('rs-admin-subnav');if(!nav||!sub)return;
  nav.innerHTML=GROUPS.map(g=>'<button type="button" class="rs-bottom-tab '+(activeSubnavGroup===g[0]?'active':'')+'" data-admin-group="'+g[0]+'" aria-expanded="'+(subnavOpen&&activeSubnavGroup===g[0])+'"><span>'+ico(g[2])+'</span><small>'+esc(g[1])+'</small></button>').join('');
  const group=GROUPS.find(g=>g[0]===activeSubnavGroup)||GROUPS[0];
  const categories={overview:'notes',orders:'orders,dls',chat:'support',tickets:'tickets',movements:'messages',resellers:'deposits'};
- sub.innerHTML='<div class="rs-subnav-head"><strong>'+esc(group[1])+'</strong><button type="button" data-subnav-close aria-label="Cerrar submenú">✕</button></div><div class="rs-subnav-items">'+group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="rs-subnav-item '+(S.page===id?'active':'')+'" data-page="'+id+'"><span>'+ico(m[2])+'</span><b>'+esc(m[1])+'</b>'+adminWorkBadge(categories[id]||'')+'</button>':''}).join('')+'</div>';
+ sub.innerHTML='<div class="rs-subnav-items">'+group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="rs-subnav-item '+(S.page===id?'active':'')+'" data-page="'+id+'"><span>'+ico(m[2])+'</span><b>'+esc(m[1])+'</b>'+adminWorkBadge(categories[id]||'')+'</button>':''}).join('')+'</div>';
  sub.hidden=!subnavOpen;
 }
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,ordersHistory:true,orderViewFilter:'all',cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
@@ -285,13 +285,13 @@ function navigate(page,first=false){document.body.classList.remove('rs-marketing
  if(S.page!==page){S.search='';S.offerSearch='';S.editingGameId=null}S.page=page;rsPaintAvailability();if(!first)history.replaceState(null,'','#'+page);
  renderMenu();
  const category={overview:'notes',orders:'orders',movements:'messages',chat:'support',tickets:'tickets',resellers:'deposits'}[page];if(category)void window.RSWorkAlerts?.mark(category);
- const meta=MENU.find(m=>m[0]===page),group=groupFor(page);$('crumb-name').textContent=group[1]+(group[3].length>1?' / '+meta[1]:'');
+ const meta=MENU.find(m=>m[0]===page),group=groupFor(page);$('crumb-name').textContent=group[1];
  $('view-title').textContent=page==='overview'?'Resumen':meta[1];
  $('view-description').textContent=page==='overview'?'':meta[3];
  const searchId={orders:'filter-orders',customers:'filter-customers',games:'filter-games',offers:'filter-offers'}[page];
  const heading=document.querySelector('.heading-actions');
- if(heading)heading.innerHTML=(searchId?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'')+'<button type="button" id="refresh-view" class="btn secondary small" title="Actualizar esta sección" aria-label="Actualizar '+esc(meta[1])+'"><span>Actualizar</span>'+ico('refresh')+'</button>';
- $('view-eyebrow').textContent=group[3].length>1?meta[1].toUpperCase():'ADMINISTRACIÓN';
+ if(heading){heading.innerHTML=searchId?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'';heading.hidden=!searchId;}
+ $('view-eyebrow').textContent=meta[1];
  $('admin-view').innerHTML='<div class="surface loading">Consultando información de Refills Shop…</div>';
  load(page);
  if(window.innerWidth<740)window.scrollTo({top:0,behavior:'smooth'});
@@ -1201,7 +1201,7 @@ $('menu-groups')?.addEventListener('click',event=>{
 });
 document.addEventListener('click',e=>{
  const groupButton=e.target.closest('button[data-admin-group]');
- if(groupButton){const id=groupButton.dataset.adminGroup;if(activeSubnavGroup===id)subnavOpen=!subnavOpen;else{activeSubnavGroup=id;subnavOpen=true}renderBottomNavigation();return}
+ if(groupButton){activeSubnavGroup=groupButton.dataset.adminGroup;subnavOpen=true;renderBottomNavigation();return}
  if(e.target.closest('[data-subnav-close]')){subnavOpen=false;renderBottomNavigation();return}
 });
 document.addEventListener('click',e=>{
