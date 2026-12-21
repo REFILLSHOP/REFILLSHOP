@@ -1,0 +1,86 @@
+/* REFILLS SHOP · Admin layout consistency pass */
+#admin-view{display:flex;flex-direction:column;align-items:stretch;gap:14px;width:100%;min-width:0}
+#admin-view>.grid{display:grid;align-items:stretch;gap:12px;min-width:0}
+#admin-view>.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#admin-view>.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#admin-view>.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#admin-view .surface,#admin-view .section,#admin-view .record,#admin-view form,
+#admin-view .toolbar,#admin-view .panel-head,#admin-view .grid>*{min-width:0}
+#admin-view .section{padding:18px}
+#admin-view .panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+#admin-view .panel-head>div:first-child{flex:1 1 230px;min-width:0}
+#admin-view .panel-head h2{margin:0;line-height:1.25}
+#admin-view .panel-head small{display:block;max-width:760px;line-height:1.5;overflow-wrap:anywhere}
+#admin-view .toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#admin-view .toolbar>strong{flex:1 1 240px;min-width:0}
+#admin-view .toolbar input[type=search]{flex:1 1 240px;width:auto;min-width:150px}
+#admin-view .toolbar select{flex:0 1 190px;width:auto;min-width:130px}
+#admin-view .list{display:flex;flex-direction:column;gap:9px;min-width:0}
+#admin-view .record{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
+#admin-view .record>div:first-child,#admin-view .record-main,#admin-view .record-main>div{min-width:0}
+#admin-view .record h3{line-height:1.35;overflow-wrap:anywhere}
+#admin-view .record small{line-height:1.45}
+#admin-view .record .row-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;width:auto;min-width:0;margin:0}
+#admin-view .record .row-actions>.btn{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal}
+#admin-view .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:13px}
+#admin-view .form-grid>label{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}
+#admin-view .form-grid input,#admin-view .form-grid select,#admin-view .form-grid textarea{width:100%;min-width:0;max-width:100%}
+#admin-view .form-grid>.wide,#admin-view .form-grid>.form-actions.wide{grid-column:1/-1}
+#admin-view .form-grid .form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+#admin-view .form-grid .form-actions>.btn{flex:0 1 auto;min-width:130px}
+#admin-view .table-wrap,#admin-view .table-scroll,#admin-view .rs-table-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;border-radius:11px}
+#admin-view table{width:100%;border-collapse:separate;border-spacing:0}
+#admin-view th,#admin-view td{vertical-align:middle}
+#admin-view .rs-admin-orders-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#admin-view .rs-order-filter-tabs{display:flex;flex-wrap:wrap;gap:7px}
+#admin-view .rs-work-tabs{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+#admin-view .rs-work-tabs>button{flex:0 1 auto;min-width:0}
+#admin-view .rs-games-workspace,#admin-view .rs-games-list,#admin-view .rs-offer-create{min-width:0;width:100%}
+#admin-view .rs-game-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:13px}
+#admin-view .rs-game-form>label{min-width:0}
+#admin-view .rs-game-form input,#admin-view .rs-game-form select{width:100%;min-width:0}
+#admin-view .rs-game-form-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#admin-view .rs-cash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#admin-view .rs-cash-entry-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#admin-view .rs-cash-entry-form>label{min-width:0}
+#admin-view .rs-cash-entry-form input,#admin-view .rs-cash-entry-form select{width:100%;min-width:0}
+#admin-view .rs-cash-entry-form>.wide{grid-column:1/-1}
+#admin-view .rs-cash-entry-form>.btn{justify-self:start}
+#admin-view .rs-staff-section,#admin-view .rs-staff-finance{min-width:0;width:100%}
+#admin-view .rs-staff-search-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px}
+#admin-view .rs-staff-search-form label{min-width:0}
+#admin-view .rs-staff-search-form input{width:100%;min-width:0}
+#admin-view .rs-intelligence-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,.8fr);gap:13px}
+#admin-view .owner-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:13px}
+#admin-view .rs-cash-header,#admin-view .rs-games-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#admin-view .rs-cash-header>div,#admin-view .rs-games-heading>div{flex:1 1 250px;min-width:0}
+@media(max-width:1180px){
+ #admin-view>.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #admin-view .rs-cash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #admin-view .rs-intelligence-grid,#admin-view .owner-columns{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ #admin-view{gap:11px}
+ #admin-view>.grid.two,#admin-view>.grid.three,#admin-view>.grid.four{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #admin-view .section{padding:13px}
+ #admin-view .panel-head{align-items:flex-start}
+ #admin-view .record{grid-template-columns:minmax(0,1fr);gap:9px;padding:11px}
+ #admin-view .record .row-actions{width:100%;justify-content:flex-start}
+ #admin-view .record .row-actions>.btn{flex:0 1 auto;min-width:0}
+ #admin-view .form-grid,#admin-view .rs-game-form,#admin-view .rs-cash-entry-form{grid-template-columns:minmax(0,1fr);gap:11px}
+ #admin-view .form-grid>.wide,#admin-view .rs-cash-entry-form>.wide{grid-column:auto}
+ #admin-view .form-grid .form-actions>.btn{flex:1 1 125px;min-width:0}
+ #admin-view .toolbar{align-items:stretch}
+ #admin-view .toolbar input[type=search]{flex:1 1 100%;width:100%}
+ #admin-view .toolbar select{flex:1 1 125px;min-width:0}
+ #admin-view .rs-admin-orders-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #admin-view .rs-staff-search-form{grid-template-columns:minmax(0,1fr)}
+ #admin-view .rs-staff-search-form>.btn{width:100%}
+ #admin-view .rs-cash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:390px){
+ #admin-view>.grid.two,#admin-view>.grid.three,#admin-view>.grid.four{grid-template-columns:minmax(0,1fr)}
+ #admin-view .rs-cash-grid{grid-template-columns:minmax(0,1fr)}
+ #admin-view .rs-admin-orders-summary{grid-template-columns:minmax(0,1fr)}
+ #admin-view .rs-work-tabs>button{flex:1 1 130px}
+}
