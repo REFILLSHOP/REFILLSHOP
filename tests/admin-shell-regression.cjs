@@ -158,11 +158,26 @@ test('Mobile drawer starts closed and opens through the existing accessible menu
  assert.match(html,/refills-admin-v4-shell\.js\?v=20261221-workstation2/);
 });
 
-test('Admin layout pass keeps workspace grids, forms, record actions and tables aligned',()=>{
- const layout=fs.readFileSync('admin/refills-admin-layout-v2.css','utf8');
- assert.match(html,/refills-admin-layout-v2\.css\?v=20261221-layout2/);
- assert.match(layout,/#admin-view \.form-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
- assert.match(layout,/#admin-view \.record\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
- assert.match(layout,/#admin-view \.table-wrap[\s\S]*?overflow-x:auto/);
- assert.match(layout,/@media\(max-width:760px\)[\s\S]*?#admin-view \.form-grid[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
+test('Admin uses one quality layer instead of stacking the previous conflicting layout override',()=>{
+ const quality=fs.readFileSync('admin/refills-admin-quality-v1.css','utf8');
+ assert.match(html,/refills-admin-quality-v1\.css\?v=20261221-quality1/);
+ assert.doesNotMatch(html,/refills-admin-layout-v2\.css/);
+ assert.match(quality,/#admin-view \.record\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) auto/);
+ assert.match(quality,/#admin-view :where\(\.form-grid,\.rs-game-form,\.rs-cash-entry-form\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(quality,/#admin-view :where\(\.table-wrap,\.table-scroll,\.scroll-table,\.rs-table-wrap\)[\s\S]*?overflow-x:auto/);
+ assert.match(quality,/@media\(max-width:760px\)[\s\S]*?#admin-view \.record\{grid-template-columns:minmax\(0,1fr\)/);
+});
+test('Admin text and buttons cannot split every word or stack glyphs on narrow screens',()=>{
+ const quality=fs.readFileSync('admin/refills-admin-quality-v1.css','utf8');
+ assert.match(quality,/#admin-view :where\(button,\.btn,\[role=button\]\)[\s\S]*?white-space:normal[\s\S]*?word-break:normal/);
+ assert.match(quality,/#admin-view :where\(h1,h2,h3,h4,p,strong,small,span,label,li\)\{overflow-wrap:break-word;word-break:normal\}/);
+ assert.doesNotMatch(quality,/#admin-view :is\(h2,h3,h4,p,strong,small,span,label,button\)\{overflow-wrap:anywhere\}/);
+ assert.match(quality,/@media\(max-width:760px\)[\s\S]*?\.admin-bottom-nav\{display:grid!important/);
+ assert.match(quality,/@media\(max-width:760px\)[\s\S]*?\.admin-mobile-subnav:not\(\[hidden\]\)\{display:block!important/);
+});
+test('Admin order rows reflow into readable two-column cards on mobile',()=>{
+ const quality=fs.readFileSync('admin/refills-admin-quality-v1.css','utf8');
+ assert.match(quality,/#admin-view \.rs-hor-primary\{grid-column:1\/-1;grid-row:1\}/);
+ assert.match(quality,/#admin-view \.rs-hor-customer\{grid-column:1;grid-row:2/);
+ assert.match(quality,/#admin-view \.rs-hor-toggle\{grid-column:2;grid-row:3/);
 });
