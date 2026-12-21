@@ -123,3 +123,9 @@ test('Visual style follows the REFILLS SHOP reference texture, component rhythm 
  assert.match(css,/\.admin-topbar/);
  assert.match(css,/#admin-view \.record/);
 });
+
+test('Global refresh still loads the current panel if notification polling fails',()=>{
+ assert.match(control,/if\(includeAlerts&&window\.RSWorkAlerts\?\.poll\)\{try\{await window\.RSWorkAlerts\.poll\(\)\}catch\{\}\}/);
+ assert.match(control,/await load\(S\.page\)/);
+ assert.match(control,/finally\{button\.disabled=false;button\.classList\.remove\('is-refreshing'\)/);
+});

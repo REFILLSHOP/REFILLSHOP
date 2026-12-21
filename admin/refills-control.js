@@ -1327,7 +1327,10 @@ document.addEventListener('change',e=>{
 async function refreshAdminView(button,includeAlerts=false){
  if(!button||button.disabled)return;
  button.disabled=true;button.classList.add('is-refreshing');button.setAttribute('aria-busy','true');
- try{if(includeAlerts)await window.RSWorkAlerts?.poll();await load(S.page);}
+ try{
+  if(includeAlerts&&window.RSWorkAlerts?.poll){try{await window.RSWorkAlerts.poll()}catch{}}
+  await load(S.page);
+ }catch(err){guarded(err)}
  finally{button.disabled=false;button.classList.remove('is-refreshing');button.removeAttribute('aria-busy');}
 }
 document.querySelector('.heading-actions')?.addEventListener('click',event=>{
