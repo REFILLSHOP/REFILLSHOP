@@ -37,7 +37,7 @@ test('Existing real operational modules stay connected in the new interface',()=
 test('All owner categories and support tickets are reachable without duplicate navigation groups',()=>{
  assert.match(control,/\['orders','Operaciones','orders',\['orders','movements','chat','tickets'\]\]/);
  assert.match(control,/\['tickets','Tickets'/);
- assert.match(control,/\['payments','Finanzas e integraciones'/);
+ assert.match(control,/\['payments','Ajustes'/);
 });
 test('Desktop sidebar is not hidden when navigating; mobile category navigation remains separate',()=>{
  assert.match(control,/if\(document\.body\.classList\.contains\('menu-is-open'\)\)setMenuOpen\(false\)/);
