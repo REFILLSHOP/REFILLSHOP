@@ -126,3 +126,6 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
  .rs-entry-hero h1{font-size:25px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.hidden{display:none!important}
+.notice.hidden{display:none!important}
