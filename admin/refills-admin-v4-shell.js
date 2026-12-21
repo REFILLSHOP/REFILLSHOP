@@ -16,9 +16,9 @@
  function syncViewport(){
   document.body.classList.toggle('rs-admin-mobile',query.matches);
   if(drawer){if(query.matches&&!document.body.classList.contains('menu-is-open'))drawer.hidden=true;else if(!query.matches)drawer.hidden=false;drawer.setAttribute('aria-hidden',String(query.matches&&!document.body.classList.contains('menu-is-open')));}
-  if(!query.matches&&subnav)subnav.hidden=true;
+  if(!query.matches&&subnav){subnav.classList.remove('is-open');subnav.setAttribute('aria-hidden','true');}
  }
- function closeSubnav(){if(subnav)subnav.hidden=true;}
+ function closeSubnav(){if(subnav){subnav.classList.remove('is-open');subnav.setAttribute('aria-hidden','true');}}
  function closeSearch(restoreFocus=true){
   if(!overlay||overlay.hidden)return;
   overlay.hidden=true;document.body.classList.remove('rs-admin-search-open');
