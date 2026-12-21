@@ -579,9 +579,36 @@ async function downloadMarketing(format){
  ctx.font='600 28px sans-serif';ctx.fillText('refillshop.github.io/REFILLSHOP',left,h-125);
  const a=document.createElement('a');a.download='refills-shop-'+(story?'historia':'publicacion')+'.png';a.href=c.toDataURL('image/png');a.click();
 }
+function adminLineChart(rows,key,title){
+ const list=(Array.isArray(rows)?rows:[]).slice(-14);
+ if(!list.length)return '<div class="rs-analytics-panel"><h3>'+esc(title)+'</h3><p>No hay datos suficientes para mostrar el gráfico.</p></div>';
+ const width=760,height=210,left=28,right=24,top=18,bottom=30;
+ const values=list.map(x=>Math.max(0,Number(x[key]||0))),max=Math.max(1,...values);
+ const points=values.map((v,i)=>({x:left+(list.length===1?(width-left-right)/2:i*(width-left-right)/(list.length-1)),y:top+(height-top-bottom)*(1-v/max)}));
+ const pointText=points.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
+ const area=left+','+(height-bottom)+' '+pointText+' '+(width-right)+','+(height-bottom);
+ const circles=points.map((p,i)=>'<circle class="point" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4"><title>'+esc(list[i][key]||0)+'</title></circle>').join('');
+ const labels=list.map((row,i)=>{if(i!==0&&i!==list.length-1&&i%Math.ceil(list.length/5)!==0)return '';const label=String(row.day||row.hour||row.label||'');return '<text x="'+points[i].x.toFixed(1)+'" y="'+(height-8)+'" text-anchor="middle">'+esc(label.slice(-5))+'</text>'}).join('');
+ return '<div class="rs-analytics-panel"><h3>'+esc(title)+'</h3><p>Datos registrados por REFILLS SHOP</p><svg class="rs-traffic-line" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(title)+'">'+[0,.25,.5,.75,1].map(v=>'<line class="gridline" x1="'+left+'" y1="'+(top+(height-top-bottom)*v)+'" x2="'+(width-right)+'" y2="'+(top+(height-top-bottom)*v)+'"></line>').join('')+'<polygon class="area" points="'+area+'"></polygon><polyline class="line" points="'+pointText+'"></polyline>'+circles+labels+'</svg><div class="rs-chart-legend"><span>'+esc(String(list[0].day||list[0].hour||''))+'</span><b>Máximo: '+esc(max)+'</b><span>'+esc(String(list[list.length-1].day||list[list.length-1].hour||''))+'</span></div></div>';
+}
 function drawSales(){
- const x=S.cache.sales||{};
- $('admin-view').innerHTML='<div class="grid three">'+metric('PEDIDOS PAGADOS Y ENTREGADOS',Number(x.count||0),'Últimos 30 días · clientes','orders')+metric('COSTO ESTIMADO',usd(x.estimatedCostUsdt)+' USDT','Costo actual de las ofertas','payments')+metric('MARGEN BRUTO ESTIMADO',usd(x.estimatedMarginUsdt)+' USDT','No incluye gastos ni comisiones','overview')+'</div><div class="spacing"></div><section class="surface section"><h2>Ingresos por moneda</h2>'+Object.entries(x.revenue||{}).map(([k,v])=>'<div class="record"><strong>'+esc(k)+'</strong><strong>'+money(v)+'</strong></div>').join('')+'<p class="footer-caption">El margen usa las tasas y los costos actuales, no los históricos. Incluye '+Number(x.knownCount||0)+' de '+Number(x.count||0)+' pedidos con costo y conversión conocidos. No representa la ganancia neta real ni incluye ventas mayoristas.</p></section>';
+ const x=S.cache.sales||{},traffic=S.cache.traffic||{};
+ const daily=Array.isArray(traffic.daily)?traffic.daily:[],hourly=Array.isArray(traffic.hourly)?traffic.hourly:[];
+ const count=Number(x.count||0),cost=Number(x.estimatedCostUsdt||0),margin=Number(x.estimatedMarginUsdt||0);
+ const revenue=Object.entries(x.revenue||{});
+ const conversion=count&&Number(traffic.todayVisitors||0)?(100*count/Math.max(1,Number(traffic.todayVisitors||0))).toFixed(1)+'%':'—';
+ $('admin-view').innerHTML=
+ '<section class="rs-overview-intro"><div class="rs-overview-intro-copy"><small>REFILLS SHOP · CONTROL COMERCIAL</small><h2>Análisis del negocio</h2><p>Ventas, costes, margen estimado y comportamiento de las visitas, sin mezclar cifras distintas.</p></div><div class="rs-overview-status"><span>Pedidos contabilizados</span><strong>'+count+'</strong><small>Últimos 30 días</small></div></section>'+
+ '<div class="rs-analytics-grid">'+
+ '<article class="metric"><span class="metric-title">Pedidos pagados</span><b>'+count+'</b><small>Últimos 30 días</small></article>'+
+ '<article class="metric"><span class="metric-title">Costo estimado</span><b>'+usd(cost)+' USDT</b><small>Según costos actuales de las ofertas</small></article>'+
+ '<article class="metric"><span class="metric-title">Margen bruto estimado</span><b>'+usd(margin)+' USDT</b><small>No equivale a ganancia neta</small></article>'+
+ '<article class="metric"><span class="metric-title">Visitantes hoy</span><b>'+esc(traffic.todayVisitors??'—')+'</b><small>Conversión orientativa: '+conversion+'</small></article></div>'+
+ '<section class="surface section"><div class="panel-head"><div><h2>Ingresos por moneda</h2><small>Montos registrados por el servicio de análisis</small></div></div>'+
+ (revenue.length?'<div class="rs-analytics-grid">'+revenue.map(([currency,value])=>'<article class="rs-analytics-panel"><p>'+esc(currency)+'</p><strong style="display:block;font-size:24px;color:#fff;margin-top:9px">'+money(value)+' '+esc(currency)+'</strong></article>').join('')+'</div>':empty('Sin ingresos registrados','Las cifras aparecerán al completarse pedidos contabilizables.'))+
+ '<p class="footer-caption">El margen utiliza tasas y costos actuales. Incluye '+Number(x.knownCount||0)+' de '+count+' pedidos con costo y conversión conocidos; no representa la ganancia neta ni incluye gastos generales.</p></section>'+
+ '<div class="rs-analytics-grid">'+adminLineChart(daily,'visitors','Visitas por día')+adminLineChart(hourly,'visitors','Actividad durante el día')+'</div>'+
+ '<section class="surface section"><div class="panel-head"><div><h2>Proceso de compra</h2><small>Sesiones aproximadas por paso · últimos 7 días</small></div></div><div class="grid four">'+[['offer','Oferta vista'],['account','Registro'],['payment','Pago iniciado'],['order','Pedido creado']].map(([key,title])=>metric(title,Number(traffic.funnel?.[key]||0),'Sesiones distintas','overview')).join('')+'</div></section>';
 }
 function drawCash(){
  const x=S.cache.cash||{},balances=x.balances||{},income=x.income||{},expenses=x.expenses||{},entries=x.entries||[];
@@ -688,8 +715,9 @@ async function loadTeamNotes(){
 }
 function drawTraffic(){
  const x=S.cache.traffic||{},days=Array.isArray(x.daily)?x.daily:[],hours=Array.isArray(x.hourly)?x.hourly:[];
- const max=Math.max(1,...hours.map(d=>Number(d.visitors||0)));
- $('admin-view').innerHTML='<div class="grid four">'+metric('CONECTADOS AHORA',x.activeVisitors??'—','Sesiones activas · últimos 3 minutos','eye')+metric('VISITANTES HOY',x.todayVisitors??'—','Sesiones aproximadas · horario del negocio','customers')+metric('REGISTRADOS HOY',x.registeredToday??'—','Perfiles nuevos · horario del negocio','customers')+metric('PÁGINAS VISTAS HOY',x.todayViews??'—','Secciones únicas por sesión','overview')+'</div><div class="spacing"></div><section class="surface section"><h2>Actividad durante el día</h2>'+(hours.length?'<div class="rs-traffic-chart">'+hours.map(d=>'<div><small>'+String(d.hour).padStart(2,'0')+':00</small><span class="rs-traffic-bar" style="--height:'+Math.max(4,Math.round(100*Number(d.visitors||0)/max))+'%" title="'+esc(d.visitors)+' visitantes"></span><strong>'+esc(d.visitors)+'</strong></div>').join('')+'</div>':empty('Sin actividad registrada hoy','Aparecerá aquí cuando se registren visitas.'))+'</section><div class="spacing"></div><section class="surface section"><h2>Proceso de compra · últimos 7 días</h2><p class="footer-caption">Sesiones aproximadas por paso. No se guardan datos personales.</p><div class="grid four">'+[['offer','Oferta vista'],['account','Registro requerido'],['payment','Pago iniciado'],['order','Pedido creado']].map(([key,title])=>metric(title,Number(x.funnel?.[key]||0),'Sesiones distintas','overview')).join('')+'</div></section><div class="spacing"></div><section class="surface section"><h2>Visitas por día</h2><p class="footer-caption">Son sesiones de navegador aproximadas. No identifican personas ni muestran país o dispositivo. Las páginas vistas cuentan cada sección una vez por sesión al día.</p>'+(days.length?'<div class="rs-traffic-chart">'+days.map(d=>'<div><small>'+esc(String(d.day||'').slice(5))+'</small><span class="rs-traffic-bar" style="--height:'+Math.max(4,Math.round(100*Number(d.visitors||0)/Math.max(1,...days.map(v=>Number(v.visitors||0)))))+'%" title="'+esc(d.visitors)+' visitantes"></span><strong>'+esc(d.visitors)+'</strong></div>').join('')+'</div>':empty('Aún no hay visitas registradas','Las métricas comenzarán a aparecer tras la primera visita.'))+'</section>';
+ $('admin-view').innerHTML='<div class="grid four">'+metric('CONECTADOS AHORA',x.activeVisitors??'—','Sesiones activas · últimos 3 minutos','eye')+metric('VISITANTES HOY',x.todayVisitors??'—','Sesiones aproximadas · horario del negocio','customers')+metric('REGISTRADOS HOY',x.registeredToday??'—','Perfiles nuevos · horario del negocio','customers')+metric('PÁGINAS VISTAS HOY',x.todayViews??'—','Secciones únicas por sesión','overview')+'</div><div class="spacing"></div>'+
+ '<div class="rs-analytics-grid">'+adminLineChart(hours,'visitors','Actividad durante el día')+adminLineChart(days,'visitors','Visitantes por día')+'</div>'+
+ '<section class="surface section"><div class="panel-head"><div><h2>Proceso de compra · últimos 7 días</h2><small>Sesiones aproximadas por paso. No se guardan datos personales.</small></div></div><div class="grid four">'+[['offer','Oferta vista'],['account','Registro requerido'],['payment','Pago iniciado'],['order','Pedido creado']].map(([key,title])=>metric(title,Number(x.funnel?.[key]||0),'Sesiones distintas','overview')).join('')+'</div></section>';
 }
 
 function teamReceiptsPanel(){
