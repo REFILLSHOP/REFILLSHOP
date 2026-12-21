@@ -148,3 +148,12 @@ test('Admin workstation uses a real sidebar on desktop and a working drawer on m
  assert.match(simple,/@media\(max-width:760px\)[\s\S]*?\.mobile-menu-trigger\{display:inline-flex/);
  assert.match(html,/refills-admin-simple-v1\.css\?v=20261221-workstation2/);
 });
+
+test('Mobile drawer starts closed and opens through the existing accessible menu controller',()=>{
+ const shell=fs.readFileSync('admin/refills-admin-v4-shell.js','utf8');
+ assert.match(shell,/if\(query\.matches&&!document\.body\.classList\.contains\('menu-is-open'\)\)drawer\.hidden=true/);
+ assert.match(shell,/else if\(!query\.matches\)drawer\.hidden=false/);
+ assert.match(control,/function setMenuOpen\(open\)/);
+ assert.match(control,/drawer\.hidden=!open/);
+ assert.match(html,/refills-admin-v4-shell\.js\?v=20261221-workstation2/);
+});
