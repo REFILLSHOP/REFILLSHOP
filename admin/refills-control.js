@@ -964,9 +964,11 @@ function drawOrders(){
  const list=document.createElement('div');list.className='list rs-admin-order-list';const container=document.querySelector('.rs-admin-order-simple');const nodes=new Map([...document.querySelectorAll('[data-order-key]')].map(el=>[el.dataset.orderKey,el]));const legacySection=document.querySelector('[data-order-key^="dls:"]')?.closest('section');for(const row of combined){const el=nodes.get(row.key);if(el)list.append(el);}container?.insertBefore(list,container.querySelector('.list')||container.querySelector('.empty')||container.lastElementChild);legacySection?.remove();if(nodes.size)container?.querySelector('.empty')?.remove();
 }
 function drawCustomers(){
- const list=S.cache.customers||[];
- const filtered=list;
- $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cuentas registradas · '+list.length+'</h2><small>Las cuentas existentes permanecen en Supabase</small></div>'+ico('customers')+'</div><div class="list">'+(filtered.length?filtered.map(x=>'<div class="record"><div class="record-main"><span class="avatar">'+esc(String(x.name||'RS').slice(0,2).toUpperCase())+'</span><div><h3>'+esc(x.name||'Cliente')+'</h3><small>'+esc(x.phone||'')+' · '+(x.orders||0)+' pedidos'+(WORKER_MODE?'':' · '+usd(x.balanceUsdt||0)+' USDT')+'</small></div></div><div class="row-actions"><button class="btn ghost small" data-action="customer-details" data-id="'+esc(x.id)+'">Detalles</button><button class="btn secondary small" data-action="adjust-wallet" data-id="'+esc(x.id)+'">Ajustar saldo</button><button class="btn primary small" data-action="grant-plan" data-id="'+esc(x.id)+'">Regalar plan</button><button class="btn secondary small" data-action="customer-reset" data-id="'+esc(x.id)+'">Contraseña</button></div></div>').join(''):empty('Sin resultados','No se encontraron cuentas coincidentes.'))+'</div></section>';
+ const list=S.cache.customers||[],filtered=list;
+ $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cuentas registradas · '+list.length+'</h2><small>Perfiles y saldos registrados en REFILLS SHOP</small></div>'+ico('customers')+'</div><div class="list">'+(filtered.length?filtered.map(x=>{
+  const avatar=x.avatarUrl?'<img class="rs-customer-avatar" src="'+esc(x.avatarUrl)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="avatar">'+esc(String(x.name||'RS').slice(0,2).toUpperCase())+'</span>';
+  return '<article class="record rs-customer-row"><div class="record-main">'+avatar+'<div><h3>'+esc(x.name||'Cliente')+'</h3><small>'+esc(x.phone||'')+' · '+(x.orders||0)+' pedidos'+(WORKER_MODE?'':' · '+usd(x.balanceUsdt||0)+' USDT')+'</small></div></div><div class="row-actions"><button class="btn ghost small" data-action="customer-details" data-id="'+esc(x.id)+'">Detalles</button><button class="btn secondary small" data-action="adjust-wallet" data-id="'+esc(x.id)+'">Ajustar saldo</button><button class="btn primary small" data-action="grant-plan" data-id="'+esc(x.id)+'">Regalar plan</button><button class="btn secondary small" data-action="customer-reset" data-id="'+esc(x.id)+'">Contraseña</button></div></article>';
+ }).join(''):empty('Sin resultados','No se encontraron cuentas coincidentes.'))+'</div></section>';
  if(S.search)filterVisibleRecords(S.search,$('admin-view'));
 }
 function drawResellers(){
@@ -1093,7 +1095,8 @@ function changeGame(id){
 }
 async function openCustomer(id){
  const c=(S.cache.customers||[]).find(x=>x.id===id);if(!c)return;
- openModal('Ficha de cliente','<div class="record"><div><h3>'+esc(c.name)+'</h3><small>'+esc(c.phone)+'</small></div>'+tag(c.reviewStatus||'Pendiente')+'</div><div class="grid two spacer">'+metric('PEDIDOS',c.orders||0,'En la tienda','orders')+metric('SALDO',usd(c.balanceUsdt||0)+' USDT','Wallet registrada','resellers')+'</div>');
+ const avatar=c.avatarUrl?'<img class="rs-customer-avatar rs-customer-avatar-large" src="'+esc(c.avatarUrl)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="avatar">'+esc(String(c.name||'RS').slice(0,2).toUpperCase())+'</span>';
+ openModal('Ficha de cliente','<div class="record rs-customer-detail"><div class="record-main">'+avatar+'<div><h3>'+esc(c.name)+'</h3><small>'+esc(c.phone)+'</small></div></div>'+tag(c.reviewStatus||'Pendiente')+'</div><div class="grid two spacer">'+metric('PEDIDOS',c.orders||0,'En la tienda','orders')+metric('WALLET USDT',usd(c.balanceUsdt||0)+' USDT','Saldo registrado','resellers')+metric('WALLET CUP',money(c.balanceCup||0)+' CUP','Saldo registrado','payments')+metric('WALLET SM',money(c.balanceSm||0)+' SM','Saldo registrado','payments')+'</div>');
 }
 async function openCustomerReset(id){
  const c=(S.cache.customers||[]).find(x=>x.id===id);if(!c)return;
