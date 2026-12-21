@@ -1066,14 +1066,14 @@ function queuePlayerVerification(){
  rsPlayerVerifyGeneration++;
  if(rsPlayerVerifyDebounce){clearTimeout(rsPlayerVerifyDebounce);rsPlayerVerifyDebounce=null}
  const offer=itemBy(s.detailId)?.offers?.[s.selected];
- if(s.page!=='detalle'||!s.user||!offer||isRobloxUsernameGame(itemBy(s.detailId))||offer.kind==='pin'||!Array.isArray(offer.targetSchema)||!offer.targetSchema.length)return;
+ if(s.page!=='detalle'||!offer||isRobloxUsernameGame(itemBy(s.detailId))||offer.kind==='pin'||!Array.isArray(offer.targetSchema)||!offer.targetSchema.length)return;
  const value=String(s.player||'').trim();
  if(value.length<3)return;
  try{playerTargetData(offer,true)}catch{return}
  const generation=rsPlayerVerifyGeneration;
  rsPlayerVerifyDebounce=window.setTimeout(()=>{
   rsPlayerVerifyDebounce=null;
-  if(generation!==rsPlayerVerifyGeneration||s.page!=='detalle'||!s.user)return;
+  if(generation!==rsPlayerVerifyGeneration||s.page!=='detalle')return;
   const current=itemBy(s.detailId)?.offers?.[s.selected];
   if(current?.id!==offer.id)return;
   void verifyPlayerIdentity(generation);
