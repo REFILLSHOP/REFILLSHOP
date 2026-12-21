@@ -173,8 +173,9 @@ async function recoverUncertainCentralOne(f:any):Promise<any>{
  if(!f||f.status!=='needs_review'||f.error_code!=='provider_response_uncertain'||!coUuid(f.order_id))throw Error('Este pedido no cumple las condiciones de recuperación segura.');
  const expectedKey='RS10_'+String(f.order_id).replaceAll('-','_');
  if(String(f.idempotency_key||'')!==expectedKey)throw Error('La clave de idempotencia no coincide. No se reintentó la compra.');
- const order=(await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,player_id,target_payload,status,payment_status,payment_confirmed_at&id=eq.'+encodeURIComponent(f.order_id)+'&limit=1'))[0];
+ const order=(await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,player_id,target_payload,status,payment_status,payment_confirmed_at,admin_note&id=eq.'+encodeURIComponent(f.order_id)+'&limit=1'))[0];
  if(!order||order.status!=='pending'||order.payment_status!=='paid'||!order.payment_confirmed_at)throw Error('El pedido ya no está pendiente y pagado. No se reenvió.');
+ if(String(order.admin_note||'').includes('ID no verificado automáticamente'))throw Error('El ID requiere revisión manual. No se reenvió.');
  const offer=(await service<any[]>('/rest/v1/rs5_offers?select=provider_name,provider_product_key,provider_target_schema,delivery_kind&id=eq.'+encodeURIComponent(order.offer_id)+'&limit=1'))[0];
  if(!offer||offer.provider_name!=='centralone'||offer.delivery_kind==='pin'||!coUuid(offer.provider_product_key)||offer.provider_product_key!==f.product_key)throw Error('La oferta no coincide con el intento original. No se reenvió.');
  const schema=Array.isArray(offer.provider_target_schema)?offer.provider_target_schema:[];
@@ -228,9 +229,10 @@ Deno.serve(async req=>{
    async function deliverVerifiedTopup(code:string):Promise<Response>{
     const safety=(await service<any[]>('/rest/v1/rs5_settings?select=centralone_spending_enabled,max_supplier_order_usdt&id=eq.1'))[0];
     if(!safety?.centralone_spending_enabled)return respond({error:'La compra real sigue desactivada por el administrador. No se gastó saldo.'},409,cors);
-    const orders=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,player_id,target_payload,receipt_path,status,amount,method,currency,payment_status,payment_confirmed_at&code=eq.'+encodeURIComponent(code)+'&limit=1');
+    const orders=await service<any[]>('/rest/v1/rs5_orders?select=id,code,game_id,offer_id,player_id,target_payload,receipt_path,status,amount,method,currency,payment_status,payment_confirmed_at,admin_note&code=eq.'+encodeURIComponent(code)+'&limit=1');
     const order=orders[0];
     if(!order||order.status!=='pending'||order.payment_status!=='paid'||!order.payment_confirmed_at)return respond({error:'El pago debe estar verificado antes de enviar la recarga'},409,cors);
+     if(String(order.admin_note||'').includes('ID no verificado automáticamente'))return respond({error:'Pago recibido. El ID necesita revisión manual antes de enviar la recarga.'},409,cors);
     const paymentConfirmedAt=order.payment_confirmed_at;
     const offer=(await service<any[]>('/rest/v1/rs5_offers?select=id,provider_name,provider_product_key,provider_price_usdt,provider_target_schema,provider_in_stock,active&id=eq.'+encodeURIComponent(order.offer_id)+'&limit=1'))[0];
     if(!offer||offer.provider_name!=='centralone'||!coUuid(offer.provider_product_key)||!offer.active)return respond({error:'La oferta no está disponible para Central One'},409,cors);
@@ -772,14 +774,21 @@ Deno.serve(async req=>{
    }
    const playerId=isProviderPin(supplier)?'PIN':String(target.player_id||target.user_id||target.service_user_id||b.playerId||'').trim().slice(0,80);
    if(playerId.length<3)return respond({error:'Completa el ID de la cuenta'},400,cors);
-   // Topups require server-side validation. PIN products have no player account.
+   // If the provider validator is unavailable, accept the order for manual review.
+   // A response explicitly marked invalid is still rejected.
+   let playerNeedsReview=false;
    if(!isProviderPin(supplier)&&gameId!=='roblox-usuario'){
-    if(!schema.length)return respond({error:'Este producto no admite validación automática del ID. Elige otra oferta.'},409,cors);
-    const key=await centralOneKey();if(!key)return respond({error:'La validación del jugador no está disponible ahora.'},503,cors);
-    let check:any;
-    try{check=await centralOneOrderRequest('/player/validate',key,{method:'POST',body:{product_id:offer.provider_product_key,target_payload:target}})}
-    catch{return respond({error:'No pudimos comprobar el ID de esta cuenta. Intenta de nuevo.'},409,cors)}
-    if(check?.status!=='valid'||check?.success!==true)return respond({error:'No se confirmó el ID del jugador. Corrígelo antes de continuar.'},409,cors);
+    if(!schema.length)playerNeedsReview=true;
+    else{
+     const key=await centralOneKey();
+     if(!key)playerNeedsReview=true;
+     else{
+      let check:any=null;
+      try{check=await centralOneOrderRequest('/player/validate',key,{method:'POST',body:{product_id:offer.provider_product_key,target_payload:target}})}catch{playerNeedsReview=true;}
+      if(check?.status==='invalid')return respond({error:'El proveedor indicó que el ID no es válido. Revísalo antes de pagar.'},409,cors);
+      if(check&&!(check.status==='valid'&&check.success===true))playerNeedsReview=true;
+     }
+    }
    }
    let path:string|null=null;
    if(!prepareOnly&&method==='card'&&b.receipt){
@@ -798,7 +807,7 @@ Deno.serve(async req=>{
    }
    const expiresAt=cash?null:priorOrder?.expires_at||new Date(Date.now()+30*60*1000).toISOString();
    const id=priorOrder?.id||crypto.randomUUID(),code=priorOrder?.code||'RS-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
-   const data={id,code,user_id:user.id,client_request_id:requestId,game_id:gameId,offer_id:offerId,game_name:game.name,offer_name:offer.display_name||offer.name,player_id:playerId,zone_id:String(target.zone_id||target.server||b.zoneId||'').slice(0,30)||null,target_payload:target,method,source_phone:sourcePhone||null,payment_reference:paymentReference||null,amount,currency,coupon_code:couponCode||null,original_amount:couponCode?originalAmount:null,receipt_path:path,status:prepareOnly&&method!=='usdt_wallet'?'uploading':'pending',payment_status:'unpaid',expires_at:expiresAt};
+   const data={id,code,user_id:user.id,client_request_id:requestId,game_id:gameId,offer_id:offerId,game_name:game.name,offer_name:offer.display_name||offer.name,player_id:playerId,zone_id:String(target.zone_id||target.server||b.zoneId||'').slice(0,30)||null,target_payload:target,method,source_phone:sourcePhone||null,payment_reference:paymentReference||null,amount,currency,coupon_code:couponCode||null,original_amount:couponCode?originalAmount:null,receipt_path:path,status:prepareOnly&&method!=='usdt_wallet'?'uploading':'pending',payment_status:'unpaid',expires_at:expiresAt,admin_note:playerNeedsReview?'ID no verificado automáticamente; revisar manualmente antes de entregar.':null};
    if(priorOrder&&!prepareOnly){
     const changed=await fetch(SB+'/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(id)+'&user_id=eq.'+encodeURIComponent(user.id)+'&status=eq.uploading&expires_at=gt.'+encodeURIComponent(new Date().toISOString()),{
      method:'PATCH',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},
