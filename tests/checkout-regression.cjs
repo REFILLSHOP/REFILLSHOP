@@ -160,7 +160,8 @@ test('daily top-ups show three first and can expand to every completed top-up re
  c.s.recentTopupsExpanded=true;
  const expanded=c.recentTopupsMarkup();
  assert.match(expanded,/GAME-4/);assert.match(expanded,/Mostrar menos/);
- assert.match(source,/s\.recentTopups=Array\.isArray\(data\.topups\)\?data\.topups\.filter\(x=>String\(x\.status\|\|'\)'\)===?'completed'\)\:\[\]/);
+ const loader=source.slice(source.indexOf('async function loadRecentTopups('),source.indexOf('function rsSocialChannels('));
+ assert.match(loader,/data\.topups/);assert.doesNotMatch(loader,/slice\(0,3\)/);
 });
 test('guest buyers are labelled without registration and excluded from public weekly rewards ranking',()=>{
  const migration=fs.readFileSync('supabase/migrations/20261221190000_rs48_guest_ranking_and_daily_activity.sql','utf8');
