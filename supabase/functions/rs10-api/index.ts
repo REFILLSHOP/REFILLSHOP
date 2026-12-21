@@ -37,7 +37,6 @@ async function avatarUrls(paths:unknown[]):Promise<Map<string,string>>{
  }catch{}
  return result;
 }
-
 function normalizePhone(v:unknown):string|null {
  const raw=String(v||'').trim();if(!/^\+[0-9()\s.\-]+$/.test(raw))return null;
  const s=raw.replace(/[^0-9]/g,'');if(!/^[1-9][0-9]{7,14}$/.test(s))return null;
@@ -103,10 +102,10 @@ async function verifyStoreUsdtTx(hash:string,order:any,address:string):Promise<{
 async function storefront(){
  const [g,o,c] = await Promise.all([
   service<any[]>('/rest/v1/rs5_games?select=id,name,category,description,image_url,featured,sort_order,margin_percent&active=eq.true&order=sort_order.asc'),
-  service<any[]>('/rest/v1/rs5_offers?select=id,game_id,name,display_name,provider_price_usdt,gain_sm,margin_percent,provider_product_key,provider_region,provider_in_stock,provider_target_schema,featured,sort_order,active,delivery_kind'),
+  service<any[]>('/rest/v1/rs5_offers?select=id,game_id,name,display_name,provider_name,provider_price_usdt,gain_sm,margin_percent,provider_product_key,provider_region,provider_in_stock,provider_target_schema,featured,sort_order,active,delivery_kind'),
   service<any[]>('/rest/v1/rs5_settings?select=cash_usd_cup_rate,buy_sm_per_usdt,cup_per_sm,card_fee_pct,mobile_phone,wallet_phone,card_number,confirm_phone,mobile_enabled,wallet_enabled,card_enabled,reseller_plan_price_usdt,reseller_plan_days,accept_orders,centralone_spending_enabled,max_supplier_order_usdt,crypto_bep20_enabled,reseller_wallet_auto_enabled,store_usdt_wallet_enabled,store_usdt_wallet_address,transfermovil_auto_enabled,mitransfer_auto_enabled,support_email,support_whatsapp,operator_name&id=eq.1')]);
  const cfg=c[0];if(!cfg)throw Error('Settings missing');
- const rate=Number(cfg.buy_sm_per_usdt),cup=Number(cfg.cup_per_sm),fee=Number(cfg.card_fee_pct);
+ const rate=Number(cfg.buy_sm_per_usdt),cup=Number(cfg.cup_per_sm),fee=Number(cfg.card_fee_pct),maxSupplierOrder=Number(cfg.max_supplier_order_usdt||0);
  if(rate<=0||cup<=0||fee<0||fee>100)throw Error('Invalid prices');
  const availability=await service<any>('/rest/v1/rpc/rs18_store_availability','POST',{});const salesEnabled=availability?.open===true,gameIds=new Set(g.map(x=>x.id)),gameById=new Map(g.map(x=>[x.id,x]));
  const floor2=(x:number)=>Math.floor((Math.max(0,x)+1e-9)*100)/100;
@@ -114,7 +113,7 @@ async function storefront(){
   const cost=roundProviderCents(Number(x.provider_price_usdt)),game=gameById.get(x.game_id),margin=Math.min(300,Math.max(0,Number(x.margin_percent??game?.margin_percent??0)));
   const retailUsdt=margin>0?floor2(cost*(1+margin/100)):roundProviderCents((Math.ceil(cost*rate+Number(x.gain_sm||0)))/rate);
   const sm=margin>0?Math.ceil(retailUsdt*rate):Math.ceil(cost*rate+Number(x.gain_sm||0)),cp=Math.ceil(sm*cup);
-  return {id:x.id,gameId:x.game_id,name:x.display_name||x.name,providerProductId:x.provider_product_key||null,region:x.provider_region||'',inStock:x.provider_in_stock!==false,kind:x.delivery_kind||'topup',visible:true,isDraft:x.active!==true,purchasable:salesEnabled&&x.active===true&&x.provider_in_stock!==false,targetSchema:Array.isArray(x.provider_target_schema)?x.provider_target_schema:[],featured:!!x.featured,sortOrder:x.sort_order||99,marginPercent:margin,sm,cup:cp,usdt:retailUsdt,card:Math.ceil(cp*(1+fee/100)),resellerUsdt:roundProviderCents(cost*1.02)};
+  return {id:x.id,gameId:x.game_id,name:x.display_name||x.name,providerProductId:x.provider_product_key||null,region:x.provider_region||'',inStock:x.provider_in_stock!==false,kind:x.delivery_kind||'topup',visible:true,isDraft:x.active!==true,purchasable:salesEnabled&&x.active===true&&x.provider_in_stock===true&&x.provider_name==='centralone'&&coUuid(x.provider_product_key)&&(x.delivery_kind==='pin'||(maxSupplierOrder>0&&cost<=maxSupplierOrder)),purchaseDisabledReason:!salesEnabled?'La tienda no está aceptando pedidos en este momento.':x.provider_in_stock!==true?'Esta oferta está agotada en el proveedor.':(x.provider_name!=='centralone'||!coUuid(x.provider_product_key))?'Esta oferta no está configurada para la entrega actual.':(x.delivery_kind!=='pin'&&!(maxSupplierOrder>0&&cost<=maxSupplierOrder))?'Esta recarga supera el límite de compra por pedido. Elige una oferta de menor importe.':'',targetSchema:Array.isArray(x.provider_target_schema)?x.provider_target_schema:[],featured:!!x.featured,sortOrder:x.sort_order||99,marginPercent:margin,sm,cup:cp,usdt:retailUsdt,card:Math.ceil(cp*(1+fee/100)),resellerUsdt:roundProviderCents(cost*1.02)};
  });
  const walletAddress=String(cfg.store_usdt_wallet_address||''),walletReady=cfg.store_usdt_wallet_enabled===true&&/^0x[0-9a-f]{40}$/i.test(walletAddress);
  return {live:true,salesEnabled,availability,cryptoBep20Enabled:cfg.crypto_bep20_enabled===true,usdtWalletEnabled:salesEnabled&&walletReady,catalogUpdatedAt:new Date().toISOString(),
@@ -600,12 +599,16 @@ Deno.serve(async req=>{
     return respond({ok:true,duplicate:true,order:{id:old.id,code:old.code},invoice:{address:invoice.pay_address,amount:invoice.quoted_pay_amount,network:'BEP-20',status:invoice.state,expiresAt:invoice.expires_at}},200,cors);
    }
    const availability=await service<any>('/rest/v1/rpc/rs18_store_availability','POST',{});if(availability?.open!==true)return respond({error:'Tienda cerrada. No transfieras dinero.'},409,cors);
-   const cfg=(await service<any[]>('/rest/v1/rs5_settings?select=buy_sm_per_usdt,crypto_bep20_enabled,crypto_gateway&id=eq.1'))[0];
+   const cfg=(await service<any[]>('/rest/v1/rs5_settings?select=buy_sm_per_usdt,crypto_bep20_enabled,crypto_gateway,max_supplier_order_usdt&id=eq.1'))[0];
    if(!cfg?.crypto_bep20_enabled||cfg.crypto_gateway!=='nowpayments')return respond({error:'El pago USDT BEP-20 todavía no está activado. No envíes dinero.'},409,cors);
    const keys=await nowpaymentsCredentials();if(!keys)return respond({error:'Faltan las credenciales de la pasarela de pago'},409,cors);
-   const offer=(await service<any[]>('/rest/v1/rs5_offers?select=id,game_id,name,display_name,provider_price_usdt,gain_sm,active,provider_in_stock&game_id=eq.'+encodeURIComponent(gameId)+'&id=eq.'+encodeURIComponent(offerId)+'&limit=1'))[0];
+   const offer=(await service<any[]>('/rest/v1/rs5_offers?select=id,game_id,name,display_name,provider_name,provider_product_key,delivery_kind,provider_price_usdt,gain_sm,active,provider_in_stock&game_id=eq.'+encodeURIComponent(gameId)+'&id=eq.'+encodeURIComponent(offerId)+'&limit=1'))[0];
    const game=(await service<any[]>('/rest/v1/rs5_games?select=id,name,active,margin_percent&id=eq.'+encodeURIComponent(gameId)+'&limit=1'))[0];
-   if(!game?.active||!offer?.active||!offer.provider_in_stock)return respond({error:'Esta recarga no está disponible'},409,cors);
+   if(!game?.active||!offer?.active||!offer.provider_in_stock||offer.provider_name!=='centralone'||!coUuid(offer.provider_product_key))return respond({error:'Esta recarga no está disponible'},409,cors);
+   const supplier=(await centralOneCatalog()).find(p=>p.productId===offer.provider_product_key);
+   if(!supplier?.inStock)return respond({error:'Esta recarga está agotada en el proveedor'},409,cors);
+   if(roundProviderCents(supplier.resellerPrice)>roundProviderCents(Number(offer.provider_price_usdt)))return respond({error:'El precio cambió. Regresa a la oferta y revisa el importe.'},409,cors);
+   if(offer.delivery_kind!=='pin'&&roundProviderCents(supplier.resellerPrice)>Number(cfg.max_supplier_order_usdt||0))return respond({error:'Esta recarga supera el límite de compra del proveedor. Elige otra oferta antes de pagar.'},409,cors);
    const rate=Number(cfg.buy_sm_per_usdt);if(!Number.isFinite(rate)||rate<=0)return respond({error:'La tasa USDT no está configurada'},503,cors);
    const sm=Math.ceil(roundProviderCents(Number(offer.provider_price_usdt))*rate+Number(offer.gain_sm||0));
    const amount=roundProviderCents(sm/rate);
@@ -723,15 +726,16 @@ Deno.serve(async req=>{
     if(!prepareOnly&&priorOrder.payment_status==='paid')return respond({ok:true,order:{id:priorOrder.id,code:priorOrder.code,status:priorOrder.status},message:'El pago ya fue confirmado. No vuelvas a transferir.'},200,cors);
     if(priorOrder.status!=='uploading'||!priorOrder.expires_at||Date.parse(priorOrder.expires_at)<=Date.now())return respond({error:'El pedido ya no acepta pagos. Si expiró inicia uno nuevo.'},409,cors);
    }
-   const cfg=(await service<any[]>('/rest/v1/rs5_settings?select=cash_usd_cup_rate,buy_sm_per_usdt,cup_per_sm,card_fee_pct,mobile_phone,wallet_phone,card_number,confirm_phone,mobile_enabled,wallet_enabled,card_enabled,store_usdt_wallet_enabled,store_usdt_wallet_address,accept_orders,centralone_spending_enabled&id=eq.1'))[0];
+   const cfg=(await service<any[]>('/rest/v1/rs5_settings?select=cash_usd_cup_rate,buy_sm_per_usdt,cup_per_sm,card_fee_pct,mobile_phone,wallet_phone,card_number,confirm_phone,mobile_enabled,wallet_enabled,card_enabled,store_usdt_wallet_enabled,store_usdt_wallet_address,accept_orders,centralone_spending_enabled,max_supplier_order_usdt&id=eq.1'))[0];
    if(!cfg?.accept_orders)return respond({error:'La tienda aún no acepta solicitudes de pago. No transfieras dinero.'},409,cors);
    const orderLimit=await service<any[]>('/rest/v1/rs5_orders?select=id&user_id=eq.'+encodeURIComponent(user.id)+'&created_at=gte.'+encodeURIComponent(new Date(Date.now()-3600000).toISOString())+'&limit=11');
    if(orderLimit.length>=10)return respond({error:'Demasiadas solicitudes recientes. Inténtalo más tarde.'},429,cors);
-   const offer=(await service<any[]>('/rest/v1/rs5_offers?select=id,game_id,name,display_name,provider_name,provider_product_key,provider_price_usdt,gain_sm,margin_percent,provider_target_schema,provider_in_stock,active&id=eq.'+encodeURIComponent(offerId)+'&game_id=eq.'+encodeURIComponent(gameId)+'&limit=1'))[0];
+   const offer=(await service<any[]>('/rest/v1/rs5_offers?select=id,game_id,name,display_name,provider_name,provider_product_key,provider_price_usdt,gain_sm,margin_percent,provider_target_schema,provider_in_stock,delivery_kind,active&id=eq.'+encodeURIComponent(offerId)+'&game_id=eq.'+encodeURIComponent(gameId)+'&limit=1'))[0];
    const game=(await service<any[]>('/rest/v1/rs5_games?select=id,name,active,margin_percent&id=eq.'+encodeURIComponent(gameId)+'&limit=1'))[0];
    if(!game?.active||!offer?.active||!offer.provider_in_stock||offer.provider_name!=='centralone'||!coUuid(offer.provider_product_key))return respond({error:'Este producto ya no está disponible para pedidos'},409,cors);
    const supplier=(await centralOneCatalog()).find(p=>p.productId===offer.provider_product_key);
    if(!supplier?.inStock)return respond({error:'Este producto está agotado en este momento'},409,cors);
+   if(offer.delivery_kind!=='pin'&&roundProviderCents(supplier.resellerPrice)>Number(cfg.max_supplier_order_usdt||0))return respond({error:'Esta recarga supera el límite de compra del proveedor. Elige otra oferta de menor importe antes de pagar.'},409,cors);
    if(roundProviderCents(supplier.resellerPrice)>roundProviderCents(Number(offer.provider_price_usdt)))return respond({error:'El precio cambió. Vuelve a comprobar el importe antes de pagar.'},409,cors);
    const rate=Number(cfg.buy_sm_per_usdt),cupRate=Number(cfg.cup_per_sm),fee=Number(cfg.card_fee_pct);
    if(rate<=0||cupRate<=0||fee<0||fee>100)return respond({error:'Las tasas de pago no están correctamente configuradas'},503,cors);
@@ -1221,7 +1225,8 @@ Deno.serve(async req=>{
     }
     if(status==='completed'&&old.centralone_order_id&&old.provider_status!=='completed')return respond({error:'Central One todavía no confirma la entrega. Consulta el estado del proveedor.'},409,cors);
     if(status==='completed'&&!old.centralone_order_id&&(old.payment_status!=='paid'||b.manualCompleted!==true))return respond({error:'Verifica el pago y confirma que realizaste la entrega antes de completar este pedido.'},409,cors);
-    if(status==='rejected'&&old.status!=='pending')return respond({error:'Solo se rechazan pedidos pendientes, aún no enviados al proveedor'},409,cors);
+    if(status==='rejected'&&old.payment_status!=='unpaid')return respond({error:'El pago ya fue confirmado. No rechaces este pedido; registra el reembolso con su referencia real.'},409,cors);
+    if(status==='rejected'&&(old.status!=='pending'||!!old.centralone_order_id))return respond({error:'Solo se rechazan pedidos pendientes que aún no se han enviado al proveedor.'},409,cors);
     if(status==='refunded'&&(old.payment_status!=='paid'||!String(b.refundReference||'').trim()))return respond({error:'Para marcar un reembolso debes haber devuelto el dinero y registrar su referencia real.'},409,cors);
     if(status==='refunded'){
      const ref=String(b.refundReference||'').trim().slice(0,100),now=new Date().toISOString();
