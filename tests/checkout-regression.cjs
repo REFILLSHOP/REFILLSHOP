@@ -144,3 +144,29 @@ test('automatic player ID verification also starts for guest customers',()=>{
  const verify=fn('verifyPlayerIdentity','rsDlsAttachOffers');
  assert.match(verify,/if\(!s\.user\)\{try\{await ensureGuestSession\(\)\}/,'La verificación debe crear o recuperar la sesión invitada.');
 });
+
+test('daily top-ups show three first and can expand to every completed top-up returned by the server',()=>{
+ const start=source.indexOf('function recentTopupsMarkup('),end=source.indexOf('async function loadRecentTopups(',start);
+ assert.ok(start>=0&&end>start,'Markup and loader must remain present');
+ const activity=source.slice(start,end);
+ const c=vm.createContext({
+  s:{recentTopups:[1,2,3,4].map(n=>({game:'GAME-'+n,offer:'Offer '+n,customer:'Cliente '+n,status:'completed'})),weekRanking:[],myWeekRank:null,dayTotal:4,recentTopupsLoaded:true,recentTopupsExpanded:false,user:null},
+  esc:x=>String(x??''),I:()=>'',formatShopTime:()=> 'Hoy'
+ });
+ vm.runInContext(activity,c);
+ const collapsed=c.recentTopupsMarkup();
+ assert.match(collapsed,/GAME-1/);assert.match(collapsed,/GAME-3/);assert.doesNotMatch(collapsed,/GAME-4/);
+ assert.match(collapsed,/Mostrar todas/);
+ c.s.recentTopupsExpanded=true;
+ const expanded=c.recentTopupsMarkup();
+ assert.match(expanded,/GAME-4/);assert.match(expanded,/Mostrar menos/);
+ assert.match(source,/s\.recentTopups=Array\.isArray\(data\.topups\)\?data\.topups\.filter\(x=>String\(x\.status\|\|'\)'\)===?'completed'\)\:\[\]/);
+});
+test('guest buyers are labelled without registration and excluded from public weekly rewards ranking',()=>{
+ const migration=fs.readFileSync('supabase/migrations/20261221190000_rs48_guest_ranking_and_daily_activity.sql','utf8');
+ assert.match(migration,/case when p\.user_id is null then 'Cliente sin registro'/);
+ assert.match(migration,/join public\.rs5_profiles p on p\.user_id=o\.user_id/);
+ assert.match(migration,/jsonb_agg\(to_jsonb\(r\) order by r\."createdAt" desc\)/);
+ assert.doesNotMatch(migration,/limit 3/i);
+ assert.match(migration,/public\.rs_rewards_spending_rank\(b\.week_date\)/);
+});
