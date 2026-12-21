@@ -32,3 +32,9 @@ test('access hub and worker entry remain separate and share the single admin she
  assert.match(worker,/index\.html\?panel=trabajador/);
  assert.doesNotMatch(worker,/id="admin-view"/);
 });
+
+test('long order references and tables cannot widen the admin viewport',()=>{
+ assert.match(css,/\.main-content\s*\{overflow-x:clip\}/);
+ assert.match(css,/#admin-view table\s*\{display:block;max-width:100%;overflow-x:auto/);
+ assert.match(css,/#admin-view \.record>\*\s*\{min-width:0;overflow-wrap:anywhere\}/);
+});
