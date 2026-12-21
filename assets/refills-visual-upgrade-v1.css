@@ -1,0 +1,32 @@
+/* REFILLS SHOP · VISUAL SYSTEM 2026 */
+:root{--rs-ink:#02040b;--rs-night:#030916;--rs-panel:#071426;--rs-panel2:#0a1c35;--rs-line:#17477f;--rs-blue:#086bff;--rs-blue2:#0752db;--rs-cyan:#29b5ff;--rs-text:#f2f7ff;--rs-muted:#9ab0cf}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{background-color:var(--rs-ink)!important;background-image:radial-gradient(950px 520px at 88% -8%,rgba(0,93,255,.25),transparent 65%),radial-gradient(720px 420px at -12% 100%,rgba(0,132,255,.13),transparent 68%),linear-gradient(rgba(65,127,210,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(65,127,210,.035) 1px,transparent 1px)!important;background-size:auto,auto,36px 36px,36px 36px!important}
+body:before{opacity:.065}
+.site-header,.header,.topbar{background:rgba(2,7,17,.94)!important;border-color:#123765!important;backdrop-filter:blur(18px)}
+.card,.panel,.product,.game-card,.rs-ready-receipt,.rs-pay-order-card,.rs-pay-destination{background:linear-gradient(145deg,rgba(9,27,51,.98),rgba(4,12,25,.99))!important;border-color:#174477!important;box-shadow:0 12px 32px rgba(0,0,0,.32),inset 0 1px rgba(158,204,255,.035)!important}
+.btn,.icon-btn,.payment-choice,.rs-saved-player-item{border:1px solid #20538c!important;background:linear-gradient(180deg,#102b4d,#081a31)!important;color:var(--rs-text)!important;box-shadow:0 4px 14px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045)!important;transition:transform .16s ease,border-color .16s ease,filter .16s ease,box-shadow .16s ease}
+.btn:hover,.icon-btn:hover,.payment-choice:hover,.rs-saved-player-item:hover{border-color:#2999ff!important;filter:brightness(1.12);box-shadow:0 8px 22px rgba(0,90,220,.22)!important}
+.btn:active,.payment-choice:active{transform:scale(.985)}
+.btn.primary,.btn-primary{background:linear-gradient(135deg,#168cff,#0753e8 72%,#0642bd)!important;border-color:#329dff!important;color:#fff!important;box-shadow:0 7px 22px rgba(0,94,255,.28),inset 0 1px rgba(255,255,255,.2)!important}
+.btn.primary:hover,.btn-primary:hover{filter:brightness(1.13)}
+.btn.secondary{background:linear-gradient(180deg,#102b4d,#081a31)!important;border-color:#24578f!important}
+input.field,select.field,textarea.field,.field{background:linear-gradient(180deg,#030a17,#07162b)!important;border-color:#1a477b!important;color:#f2f7ff!important;box-shadow:inset 0 2px 8px rgba(0,0,0,.2)!important}
+input.field:focus,select.field:focus,textarea.field:focus,.field:focus{outline:0!important;border-color:#299bff!important;box-shadow:0 0 0 3px rgba(0,115,255,.18),inset 0 2px 8px rgba(0,0,0,.18)!important}
+.product:hover,.game-card:hover{border-color:#278cff!important;transform:translateY(-2px)}
+.bottom-nav{background:rgba(3,8,18,.97)!important;border-color:#174477!important;backdrop-filter:blur(20px)}
+.bottom-item.active,.top-link.active{color:#6bc5ff!important}
+.rs-ready-head{background:radial-gradient(ellipse at 90% 0,rgba(0,116,255,.2),transparent 60%),linear-gradient(145deg,#081b34,#040b17)!important}
+.rs-pay-flow{gap:14px}
+.rs-pay-order-card{border-radius:19px!important;padding:16px!important}
+.rs-pay-order-amount strong{font-size:clamp(25px,6vw,34px)!important;color:#fff!important;letter-spacing:-.03em}
+.rs-pay-destination{border-radius:17px!important;padding:16px!important}
+.rs-pay-dest-value{border:1px solid #1c4a7e!important;background:rgba(3,11,24,.72)!important;border-radius:13px!important;padding:12px!important}
+.rs-payment-deadline{border:1px solid #1c4a7e!important;background:linear-gradient(110deg,#0b2342,#071629)!important;border-radius:15px!important;padding:14px 16px!important}
+.rs-checkout-submit{min-height:54px!important;font-size:15px!important}
+.rs-payment-state-note{display:flex;gap:12px;align-items:flex-start;padding:14px 15px;margin:12px 0;border:1px solid #b17b27;border-radius:15px;background:linear-gradient(120deg,rgba(113,73,12,.24),rgba(8,25,45,.95));color:#ffe2a5;font-size:13px;line-height:1.5}
+.rs-payment-state-note strong{display:block;color:#fff0c9;margin-bottom:3px}
+.rs-payment-state-note.is-review{border-color:#2868a9;background:linear-gradient(120deg,rgba(8,73,140,.25),rgba(8,25,45,.95));color:#c9e4ff}
+.rs-id-review-note{padding:12px 14px;border:1px solid #2868a9;border-radius:13px;background:rgba(6,46,88,.35);color:#c8e4ff;font-size:12px;line-height:1.5}
+@media(max-width:700px){.rs-pay-order-card{padding:13px!important}.rs-pay-dest-value{align-items:center;gap:9px}.rs-pay-dest-value code{overflow-wrap:anywhere;word-break:break-word}.rs-checkout-submit{width:100%;min-height:56px}.rs-payment-state-note{font-size:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
