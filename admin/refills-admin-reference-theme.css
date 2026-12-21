@@ -1,0 +1,44 @@
+/* REFILLS SHOP · Reference-inspired admin skin. Keeps the existing operational admin and its Supabase modules intact. */
+:root{color-scheme:dark;--rs-bg:#050b15;--rs-panel:#0a1728;--rs-panel-2:#0e2036;--rs-line:#1b3c5d;--rs-text:#eff7ff;--rs-muted:#8fa9c5;--rs-blue:#087dff;--rs-blue2:#29a2ff;--rs-cyan:#68d5ff;--rs-radius:17px}
+html,body{background:#050b15!important;color:var(--rs-text)!important}
+body{background-image:radial-gradient(ellipse at 14% -12%,#10477c 0,transparent 34%),radial-gradient(ellipse at 94% 8%,#092e56 0,transparent 28%),linear-gradient(145deg,#050b15,#081426 58%,#050b15)!important}
+.console.general-app{background:transparent!important}
+.general-header{background:rgba(5,12,23,.94)!important;border-bottom:1px solid #1c3d5e!important;box-shadow:0 12px 35px #0006!important;backdrop-filter:blur(18px)!important}
+.brand-lockup strong{color:#f4f9ff!important;letter-spacing:.12em!important}
+.brand-lockup em{color:#39a7ff!important;font-style:normal!important}
+.brand-lockup small{color:#79b9ed!important}
+.menu-drawer{background:linear-gradient(180deg,#0a192b,#071321)!important;border-color:#1d3b59!important}
+.sidebar-brand,.sidebar-bottom{border-color:#1c3b59!important}
+.menu-search input{background:#071426!important;border-color:#244766!important;color:#eff7ff!important}
+.menu-groups button,.menu-groups a{border:1px solid transparent!important;border-radius:11px!important;color:#b9cde2!important;transition:background .16s,border-color .16s,transform .16s!important}
+.menu-groups button:hover,.menu-groups a:hover{background:#102b47!important;border-color:#24517a!important;color:#fff!important}
+.menu-groups button.active,.menu-groups a.active,[aria-current=page]{background:linear-gradient(110deg,#123f69,#102942)!important;border-color:#267bc0!important;color:#fff!important;box-shadow:inset 3px 0 #168cff,0 6px 18px #0003!important}
+.main-content{background:transparent!important}
+.view-heading h1{color:#f4f9ff!important;font-weight:950!important;letter-spacing:-.045em!important}
+.view-heading p,.view-heading .breadcrumb{color:#93abc6!important}
+.view-heading .eyebrow{color:#56baff!important}
+#admin-view{color:#edf6ff!important}
+#admin-view .surface,#admin-view .card,#admin-view .section,.surface{background:linear-gradient(145deg,#10233a,#091729 85%)!important;border:1px solid #1e3e5e!important;border-radius:17px!important;box-shadow:0 14px 34px #0004,inset 0 1px #ffffff08!important;color:#edf6ff!important}
+#admin-view .section{padding:clamp(14px,1.8vw,22px)!important}
+#admin-view .record{background:linear-gradient(120deg,#0b1b2e,#0a1728)!important;border:1px solid #1d3b59!important;border-radius:13px!important;color:#eaf4ff!important}
+#admin-view .metric,#admin-view .quick-card{background:linear-gradient(145deg,#102b47,#0a1a2d)!important;border:1px solid #204667!important;border-radius:14px!important}
+#admin-view h2,#admin-view h3,#admin-view strong{color:#f1f7ff!important}
+#admin-view p,#admin-view small{color:#9bb2cb!important}
+#admin-view input:not([type=checkbox]):not([type=radio]),#admin-view select,#admin-view textarea,.menu-search input{background:#061323!important;border:1px solid #254766!important;border-radius:11px!important;color:#f2f8ff!important}
+#admin-view input:focus,#admin-view select:focus,#admin-view textarea:focus{border-color:#299aff!important;box-shadow:0 0 0 3px #168cff24!important;outline:0!important}
+#admin-view .btn.primary,.btn.primary{background:linear-gradient(135deg,#168fff,#075bc7)!important;border:1px solid #329eff!important;color:#fff!important;box-shadow:0 8px 22px #087bff32!important}
+#admin-view .btn.secondary,.btn.secondary,#admin-view .btn.ghost{background:#102943!important;border:1px solid #2a4e70!important;color:#d4eaff!important}
+#admin-view .btn.danger{background:#401e2a!important;border-color:#854253!important}
+#admin-view .pill,#admin-view .tag{border-color:#315a7f!important}
+#rs-admin-subnav{background:#08182a!important;border:1px solid #1d3d5d!important;border-radius:14px!important;padding:7px!important}
+#rs-admin-subnav button{border-radius:10px!important}
+.rs-admin-bottom-nav{background:rgba(5,13,24,.97)!important;border-top:1px solid #214464!important;backdrop-filter:blur(16px)!important}
+.rs-admin-bottom-nav button{color:#9db6d0!important}
+.rs-admin-bottom-nav button.active{color:#fff!important;background:#12395d!important}
+.topbar-action,.topbar-icon,.menu-open-button{background:#102943!important;border:1px solid #2a4d6e!important;color:#d8edff!important;border-radius:11px!important}
+.toast{background:#102943!important;border:1px solid #31577a!important;color:#f4f9ff!important}
+.modal-root .modal,.modal-root .dialog{background:#0b1b2e!important;border-color:#285078!important;color:#f0f7ff!important}
+.general-footer{border-color:#1d3b59!important;color:#809bb8!important}
+@media(max-width:900px){.menu-drawer,.menu-drawer[hidden]{background:linear-gradient(180deg,#0a192b,#06111f)!important}.main-content{padding-top:17px!important}}
+@media(max-width:620px){.general-header{background:rgba(5,12,23,.97)!important}.view-heading h1{font-size:clamp(22px,6vw,29px)!important}#admin-view .section{padding:13px!important}#admin-view .record{padding:11px!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
