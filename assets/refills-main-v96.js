@@ -1164,7 +1164,7 @@ function detail(){
  const selectedPrice=p?displayPrice(o):'Costo pendiente';
  const filteredOffers=sortedOffersForDisplay(g);
  const cashMinimum=s.payment==='cash_usd'&&!cashUsdEligible(o);
- const methodAvailable=!cashMinimum&&(!g.manualDls||['sm','cup','mitransfer'].includes(s.payment))&&(s.payment==='sm'?!!rsRecipientConfig().smReceiver:s.payment==='cup'?!!(rsRecipientConfig().cupCard&&rsRecipientConfig().cupConfirmPhone):s.payment==='usdt'?(s.paymentConfig.usdtEnabled&&!!s.paymentConfig.usdtAddress):s.payment==='mitransfer'?!!rsRecipientConfig().mitransferPhone:s.payment==='balance'?(resellerHasPlan()&&!!currentPrice(o,'balance')):true);
+ const purchaseAvailable=s.salesEnabled&&o.purchasable&&o.inStock;const methodAvailable=purchaseAvailable&&!cashMinimum&&(!g.manualDls||['sm','cup','mitransfer'].includes(s.payment))&&(s.payment==='sm'?!!rsRecipientConfig().smReceiver:s.payment==='cup'?!!(rsRecipientConfig().cupCard&&rsRecipientConfig().cupConfirmPhone):s.payment==='usdt'?(s.paymentConfig.usdtEnabled&&!!s.paymentConfig.usdtAddress):s.payment==='mitransfer'?!!rsRecipientConfig().mitransferPhone:s.payment==='balance'?(resellerHasPlan()&&!!currentPrice(o,'balance')):true);
  return `<button class="detail-back" data-action="nav" data-page="${g.category==='gift'?'gift':'recargas'}">${I('back','tiny')} Volver al catálogo</button>
  ${g.id==='roblox-usuario'?'':`<div class="detail-head"><div class="detail-icon"><img src="${photo(g)}" alt="${esc(g.name)}"></div><div><h1>${esc(g.name)}</h1><p>${esc(g.region)} · ${esc(g.desc)}</p></div></div>`}
  ${rsPurchaseProgress(2)}${g.id==='roblox-usuario'?rsRobloxUserRulesMarkup():''}
@@ -1174,10 +1174,10 @@ function detail(){
  ${s.payment==='cash_usd'?'<p class="helper" style="padding:10px 12px;border:1px solid #315a88;border-radius:10px;margin:12px 0">USD efectivo: consulta todos los precios. Solo puedes comprar ofertas cuyo precio final sea de al menos 10 USD. El total se redondea de 1 en 1 USD (no de 5 en 5).</p>':''}
  <div class="rs-offer-tabs" role="group" aria-label="Categorías de ofertas">${OFFER_TABS.map(([id,title])=>{const count=g.offers.filter(o=>offerGroup(o)===id&&(!s.regionChoice||String(o.region||'Global')===s.regionChoice)).length;return `<button class="rs-offer-tab ${s.offerGroup===id?'active':''}" data-action="offer-group" data-value="${id}" type="button" aria-pressed="${s.offerGroup===id}">${title}<span>${count}</span></button>`}).join('')}</div><div class="offers-grid">${filteredOffers.length?filteredOffers.map(({offer,index:i})=>{const selected=s.selected===i,amount=displayPrice(offer),belowMinimum=s.payment==='cash_usd'&&!cashUsdEligible(offer);return `<button type="button" class="offer-row ${selected?'active':''}" data-action="select-offer" data-index="${i}" aria-pressed="${selected}">
  <span class="offer-game-icon"><img src="${photo(g)}" alt="${esc(g.name)}"></span>
- <span class="offer-info"><strong>${esc(offer.title)}</strong><small>${esc(offer.bonus||g.region||'Recarga digital')}</small><small class="offer-game-name">${esc(g.name)}</small></span>
+ <span class="offer-info"><strong>${esc(offer.title)}</strong><small>${esc(offer.bonus||g.region||'Recarga digital')}</small><small class="offer-game-name">${esc(g.name)}</small>${!offer.purchasable?'<small class="offer-unavailable">'+esc(offer.purchaseDisabledReason||'No disponible temporalmente')+'</small>':''}</span>
  <span class="offer-payment"><small>${I(PAYMENT_METHODS[s.payment].icon,'tiny')} ${esc(paymentName())}</small><strong>${amount}</strong>${belowMinimum?'<small style="color:#ffbf78">No alcanza el mínimo</small>':''}</span>
  </button>`}).join(''):`<div class="rs-empty-offers">No hay ofertas de esta categoría para este juego.</div>`}</div></section></div>
- <div class="rs-detail-submit">${!methodAvailable?'<p class="helper">Este método no está disponible para esta oferta. Elige otro método de pago.</p>':''}<button class="btn primary" data-action="checkout" ${!methodAvailable?'disabled':''}>${I('credit','tiny')} Pagar ${selectedPrice}</button></div></div>`;
+ <div class="rs-detail-submit">${!purchaseAvailable?'<p class="helper">'+esc(o.purchaseDisabledReason||'Esta oferta no está disponible en este momento.')+'</p>':!methodAvailable?'<p class="helper">Este método no está disponible para esta oferta. Elige otro método de pago.</p>':''}<button class="btn primary" data-action="checkout" ${!methodAvailable?'disabled':''}>${I('credit','tiny')} Pagar ${selectedPrice}</button></div></div>`;
 }
 const RS_OFFLINE_PAYMENT_QUEUE='rs_offline_payment_queue_v1';
 let rsOfflinePaymentSyncing=false;
@@ -1347,7 +1347,7 @@ async function startPaymentReservation(button){
  const g=itemBy(s.detailId),o=g?.offers?.[s.selected],player=String(s.player||'').trim();
  if(!g||!o){toast('Selecciona una recarga válida.');return}
  if(!s.user){try{await ensureGuestSession()}catch(error){toast(error?.message||'No se pudo iniciar la compra como invitado.');return}}
- if(!s.salesEnabled||!o.purchasable||!o.inStock){toast('La tienda todavía no acepta compras. No transfieras dinero.');return}
+ if(!s.salesEnabled||!o.purchasable||!o.inStock){toast(o.purchaseDisabledReason||'La tienda todavía no acepta compras. No transfieras dinero.');return}
  await loadCustomerOrders();
  const duplicate=rsPendingDuplicate(g.id,o.id,player);
  if(duplicate&&!document.getElementById('rs-duplicate-confirm')?.checked){toast('Ya existe un pedido similar. Revísalo o confirma que quieres otro.');modal();return}
@@ -2125,7 +2125,7 @@ if(a==='send-order'){
  if(b.dataset.busy==='true')return;
  const g=itemBy(s.detailId),o=g?.offers[s.selected];
  if(!s.user||!g||!o?.id){toast('Selecciona una oferta publicada.');return}
- if(!s.salesEnabled||!o.purchasable||!o.inStock){toast('La tienda todavía no acepta compras. No transfieras dinero.');return}
+ if(!s.salesEnabled||!o.purchasable||!o.inStock){toast(o.purchaseDisabledReason||'La tienda todavía no acepta compras. No transfieras dinero.');return}
  if(s.qty!==1){toast('Realiza un pedido por oferta.');return}
  if(s.payment!=='balance'&&(!s.checkoutSession||s.checkoutSession.offerId!==o.id||paymentRemaining(s.checkoutSession)===null||paymentRemaining(s.checkoutSession)<=0)){toast('La reserva de pago ya no es válida. Inicia de nuevo el pedido.');return}
  let targetPayload;
@@ -2239,7 +2239,7 @@ async function loadLiveCatalog(silent=false){
    grouped.set(id,{id,name:String(g.name||'Producto'),category:/gift|pin|tarjeta/i.test(String(g.tag||''))?'gift':(/m[oó]vil|internet|nauta|cubacel/i.test(String(g.tag||''))?'movil':'juegos'),photo:'',imageUrl:g.imageUrl||'',featured:g.featured===true,sortOrder:Number(g.sortOrder||99),marginPercent:Number(g.marginPercent||0),region:'Global',desc:String(g.description||''),offers:[]});
   }
   for(const o of offers){const game=grouped.get(String(o.gameId||''));if(!game||o.visible===false||o.inStock!==true)continue;
-   game.offers.push({id:String(o.id||''),title:String(o.name||'Oferta'),cup:Number(o.cup||0),card:Number(o.card||o.cup||0),sm:Number(o.sm||0),usdt:Number(o.usdt||0),kind:o.kind||'topup',region:o.region||'Global',targetSchema:Array.isArray(o.targetSchema)?o.targetSchema:[],inStock:o.inStock===true,purchasable:o.purchasable===true,bonus:''});
+   game.offers.push({id:String(o.id||''),title:String(o.name||'Oferta'),cup:Number(o.cup||0),card:Number(o.card||o.cup||0),sm:Number(o.sm||0),usdt:Number(o.usdt||0),kind:o.kind||'topup',region:o.region||'Global',targetSchema:Array.isArray(o.targetSchema)?o.targetSchema:[],inStock:o.inStock===true,purchasable:o.purchasable===true,purchaseDisabledReason:String(o.purchaseDisabledReason||''),bonus:''});
   }
   for(const g of grouped.values()){if(g.category==='juegos'&&g.offers.length&&g.offers.every(o=>o.kind==='pin'))g.category='gift';}
   if(rsDlsOffers!==null&&grouped.has('dreamleaguesoccer'))rsDlsAttachOffers(grouped.get('dreamleaguesoccer'));
