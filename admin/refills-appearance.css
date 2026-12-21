@@ -53,3 +53,25 @@ body.rs-motion-off #vx-ambient,body.rs-motion-off .vx-layer{display:none!importa
 body.rs-motion-off:before{display:none!important}
 body.rs-motion-off #console .general-header{backdrop-filter:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+
+/* REFILLS SHOP · ADMIN visual language aligned with the storefront reference */
+:root{--bg:#02050d;--surface:#071426;--panel:#0a1c35;--line:#174477;--muted:#9ab0cf;--white:#f2f7ff;--blue:#086bff;--sky:#29b5ff;--cyan:#43c7ff}
+html{color-scheme:dark}
+body{background-color:#02040b!important;background-image:radial-gradient(950px 520px at 88% -8%,rgba(0,93,255,.24),transparent 65%),radial-gradient(720px 420px at -12% 100%,rgba(0,132,255,.12),transparent 68%),linear-gradient(rgba(65,127,210,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(65,127,210,.035) 1px,transparent 1px)!important;background-size:auto,auto,36px 36px,36px 36px!important}
+#console .surface,#console .record,#console .quick-card,#console .modal-window,#console .metric,#console .rs-admin-order-card{background:linear-gradient(145deg,rgba(9,27,51,.98),rgba(4,12,25,.99))!important;border-color:#174477!important;box-shadow:0 12px 32px rgba(0,0,0,.3),inset 0 1px rgba(158,204,255,.035)!important}
+#console .topbar{background:rgba(2,7,17,.94)!important;border-color:#174477!important;backdrop-filter:blur(18px)}
+#console .sidebar{background:linear-gradient(180deg,#050e1e,#030914)!important;border-color:#174477!important}
+#console :is(button,.btn,.side-item,.rs-bottom-tab){transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
+#console :is(button,.btn){border-color:#20538c}
+#console :is(button,.btn):hover{border-color:#2999ff;box-shadow:0 7px 20px rgba(0,90,220,.18)}
+#console :is(.btn.primary,.button.primary,.primary-button){background:linear-gradient(135deg,#168cff,#0753e8 72%,#0642bd)!important;border-color:#329dff!important;box-shadow:0 7px 22px rgba(0,94,255,.25),inset 0 1px rgba(255,255,255,.2)!important}
+#console input,#console select,#console textarea{background:linear-gradient(180deg,#030a17,#07162b)!important;border-color:#1a477b!important;color:#f2f7ff!important}
+#console input:focus,#console select:focus,#console textarea:focus{outline:0!important;border-color:#299bff!important;box-shadow:0 0 0 3px rgba(0,115,255,.18)!important}
+#console .rs-admin-bottom-nav{background:rgba(3,8,18,.97)!important;border-color:#174477!important;backdrop-filter:blur(20px)}
+#console .rs-bottom-tab.active{background:linear-gradient(135deg,rgba(0,108,255,.24),rgba(0,108,255,.08))!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(41,153,255,.25),0 6px 18px rgba(0,73,180,.18)!important}
+#console #rs-admin-subnav{background:linear-gradient(180deg,#091a31,#040b17)!important;border:1px solid #1b4b85!important;box-shadow:0 18px 45px rgba(0,0,0,.45)!important}
+#console .metric b,#console .metric strong{font-variant-numeric:tabular-nums}
+#console .view-heading h1{color:#f4f8ff}
+#console .eyebrow{color:#6bc5ff}
+@media(max-width:740px){#console .main-content{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}.rs-admin-bottom-nav{padding-bottom:calc(7px + env(safe-area-inset-bottom))!important}}
