@@ -1,0 +1,8 @@
+/* REFILLS SHOP · Public daily top-up activity */
+.recent-topups-more{display:flex;justify-content:center;align-items:center;padding:12px 0 2px}
+.recent-topups-more .btn{min-width:132px;min-height:36px;border-color:#2b5680;background:#0c2036;color:#cde8ff}
+.recent-topups-head{min-width:0;flex-wrap:wrap;gap:12px}
+.recent-topups-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.recent-topup-row{min-width:0}
+.recent-topup-copy{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.recent-topups-more{padding-top:10px}.recent-topups-more .btn{width:100%}.recent-topups-head{align-items:flex-start}}
