@@ -28,7 +28,7 @@ function normalizePhone(v:unknown):string|null {
 }
 function phoneAlias(phone:string):string {const s=phone.slice(1);return s.startsWith('53')&&s.length===10?'cu'+s+'@refillshop.pages.dev':'tel'+s+'@refillshop.pages.dev'}
 function securePassword(v:unknown):v is string{return typeof v==='string'&&v.length>=10&&v.length<=72&&/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(v)&&/[0-9]/.test(v)}
-async function userFromRequest(req:Request):Promise<{id:string,app_metadata?:{role?:string}}|null>{
+async function userFromRequest(req:Request):Promise<{id:string,is_anonymous?:boolean,app_metadata?:{role?:string}}|null>{
  const value=req.headers.get('authorization')||'';if(!/^Bearer [\w.\-]+$/.test(value))return null;
  const response=await fetch(SB+'/auth/v1/user',{headers:reqHeaders(PUBLISHABLE,value.slice(7)),signal:AbortSignal.timeout(9000)});
  if(!response.ok)return null;const u=await response.json().catch(()=>({}));return typeof u.id==='string'?u:null;
@@ -443,7 +443,7 @@ Deno.serve(async req=>{
    const avail=await service<any>('/rest/v1/rpc/rs18_store_availability','POST',{});if(avail?.open!==true)return respond({error:'La tienda está cerrada temporalmente.'},409,cors);
    const duplicate=await service<any[]>('/rest/v1/rs22_dls_requests?select=id&google_link=eq.'+encodeURIComponent(link)+'&limit=1');
    if(duplicate.length)return respond({error:'Este enlace ya está registrado. Consulta Mis pedidos.'},409,cors);
-   const id=crypto.randomUUID();await service('/rest/v1/rs22_dls_requests','POST',{id,user_id:user.id,offer_id:offerId,offer_name:offer.name,method,amount,currency,status:'pending',contact_phone:phone,google_link:link,google_link_updated_at:new Date().toISOString()});
+   const id=crypto.randomUUID();await service('/rest/v1/rs22_dls_requests','POST',{id,user_id:user.id,customer_is_guest:user.is_anonymous===true,offer_id:offerId,offer_name:offer.name,method,amount,currency,status:'pending',contact_phone:phone,google_link:link,google_link_updated_at:new Date().toISOString()});
    return respond({id,status:'pending',amount,currency},201,cors);
   }
   if(req.method==='POST'&&action==='/dls/link'){
@@ -600,7 +600,7 @@ Deno.serve(async req=>{
    const min=await nowpaymentsCall('/min-amount?currency_from=usd&currency_to=usdtbsc&fiat_equivalent=usd',keys.apiKey);
    if(!Number.isFinite(Number(min.min_amount))||amount+0.000001<Number(min.min_amount))return respond({error:'El pago mínimo actual de la pasarela es '+String(min.min_amount||'no disponible')+' USD. Este producto cuesta '+amount+' USDT; escoge otro método de pago.'},409,cors);
    const orderId=crypto.randomUUID(),code='RS-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase(),gatewayOrderId='RS10_'+requestId;
-   const order={id:orderId,code,user_id:user.id,client_request_id:requestId,game_id:gameId,offer_id:offerId,game_name:game.name,offer_name:offer.display_name||offer.name,player_id:playerId,zone_id:String(b.zoneId||'').slice(0,30)||null,target_payload:target,method:'usdt_bep20',amount,currency:'USDT',status:'uploading',payment_status:'unpaid'};
+   const order={id:orderId,code,user_id:user.id,customer_is_guest:user.is_anonymous===true,client_request_id:requestId,game_id:gameId,offer_id:offerId,game_name:game.name,offer_name:offer.display_name||offer.name,player_id:playerId,zone_id:String(b.zoneId||'').slice(0,30)||null,target_payload:target,method:'usdt_bep20',amount,currency:'USDT',status:'uploading',payment_status:'unpaid'};
    const saved=await fetch(SB+'/rest/v1/rs5_orders',{method:'POST',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},body:JSON.stringify(order),signal:AbortSignal.timeout(10000)});
    if(!saved.ok)return respond({error:'No se pudo reservar el pedido. Comprueba Mis pedidos antes de reintentar.'},409,cors);
    await service('/rest/v1/rs10_crypto_payments','POST',{order_id:orderId,user_id:user.id,provider:'nowpayments',currency:'USDT',network:'bsc',price_usdt:amount,gateway_order_id:gatewayOrderId,state:'reserved'});
@@ -807,7 +807,7 @@ Deno.serve(async req=>{
    }
    const expiresAt=cash?null:priorOrder?.expires_at||new Date(Date.now()+30*60*1000).toISOString();
    const id=priorOrder?.id||crypto.randomUUID(),code=priorOrder?.code||'RS-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
-   const data={id,code,user_id:user.id,client_request_id:requestId,game_id:gameId,offer_id:offerId,game_name:game.name,offer_name:offer.display_name||offer.name,player_id:playerId,zone_id:String(target.zone_id||target.server||b.zoneId||'').slice(0,30)||null,target_payload:target,method,source_phone:sourcePhone||null,payment_reference:paymentReference||null,amount,currency,coupon_code:couponCode||null,original_amount:couponCode?originalAmount:null,receipt_path:path,status:prepareOnly&&method!=='usdt_wallet'?'uploading':'pending',payment_status:'unpaid',expires_at:expiresAt,admin_note:playerNeedsReview?'ID no verificado automáticamente; revisar manualmente antes de entregar.':null};
+   const data={id,code,user_id:user.id,customer_is_guest:user.is_anonymous===true,client_request_id:requestId,game_id:gameId,offer_id:offerId,game_name:game.name,offer_name:offer.display_name||offer.name,player_id:playerId,zone_id:String(target.zone_id||target.server||b.zoneId||'').slice(0,30)||null,target_payload:target,method,source_phone:sourcePhone||null,payment_reference:paymentReference||null,amount,currency,coupon_code:couponCode||null,original_amount:couponCode?originalAmount:null,receipt_path:path,status:prepareOnly&&method!=='usdt_wallet'?'uploading':'pending',payment_status:'unpaid',expires_at:expiresAt,admin_note:playerNeedsReview?'ID no verificado automáticamente; revisar manualmente antes de entregar.':null};
    if(priorOrder&&!prepareOnly){
     const changed=await fetch(SB+'/rest/v1/rs5_orders?id=eq.'+encodeURIComponent(id)+'&user_id=eq.'+encodeURIComponent(user.id)+'&status=eq.uploading&expires_at=gt.'+encodeURIComponent(new Date().toISOString()),{
      method:'PATCH',headers:{...reqHeaders(SECRET),Prefer:'return=representation'},
