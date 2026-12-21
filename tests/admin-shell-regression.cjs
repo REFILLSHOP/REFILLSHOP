@@ -157,3 +157,12 @@ test('Mobile drawer starts closed and opens through the existing accessible menu
  assert.match(control,/drawer\.hidden=!open/);
  assert.match(html,/refills-admin-v4-shell\.js\?v=20261221-workstation2/);
 });
+
+test('Admin layout pass keeps workspace grids, forms, record actions and tables aligned',()=>{
+ const layout=fs.readFileSync('admin/refills-admin-layout-v2.css','utf8');
+ assert.match(html,/refills-admin-layout-v2\.css\?v=20261221-layout2/);
+ assert.match(layout,/#admin-view \.form-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(layout,/#admin-view \.record\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+ assert.match(layout,/#admin-view \.table-wrap[\s\S]*?overflow-x:auto/);
+ assert.match(layout,/@media\(max-width:760px\)[\s\S]*?#admin-view \.form-grid[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
+});
