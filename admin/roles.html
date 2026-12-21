@@ -1,406 +1,19 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071326"><title>Accesos · Refills Shop</title><style>
-:root{color-scheme:dark;--bg:#050c1a;--panel:#0d2039;--line:#234366;--blue:#218cff;--text:#edf6ff;--muted:#99b1cd;--ok:#43d6a4;--warn:#ffc857}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -20%,#123660,transparent 60%),#050c1a;color:var(--text);font:15px/1.5 system-ui,sans-serif;min-height:100dvh;padding:0 15px}main{max-width:680px;margin:auto;padding-bottom:35px}.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0;margin-bottom:25px;border-bottom:1px solid #203d60}.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:900;letter-spacing:-.03em}.brand img{border-radius:12px}.brand b{color:#62caff}h1{font-size:clamp(27px,6vw,36px);line-height:1.12;letter-spacing:-.045em;margin:9px 0 20px}h2{font-size:18px;letter-spacing:-.02em;margin:0 0 9px}h3{font-size:15px}p{color:var(--muted);margin:8px 0 18px}#app>small{display:block;color:#69b9f9;font-size:10px;letter-spacing:.15em;font-weight:800;margin-top:22px}.grid{display:grid;grid-template-columns:1fr;gap:14px;margin:25px 0}.card{background:linear-gradient(135deg,#0d2039,#081528);border:1px solid var(--line);border-radius:19px;padding:21px;margin:0 0 15px;box-shadow:inset 0 1px #ffffff08}.card small{display:block;color:#60c8ff;font-size:10px;font-weight:800;letter-spacing:.12em;margin-bottom:12px}.btn,button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:11px 15px;border:1px solid #28476a;border-radius:12px;background:#10243d;color:#cce6ff;font:inherit;font-size:14px;font-weight:650;text-decoration:none;cursor:pointer}.btn.primary,button.primary{background:linear-gradient(125deg,#27c5fa,#1375f1);border-color:#36bcff;color:#03142a}.btn:hover,button:hover{filter:brightness(1.12)}.full{width:100%}.card.option{display:grid;grid-template-columns:50px 1fr 20px;text-align:left;min-height:112px;gap:16px;align-items:center;padding:22px;margin:0}.card.option small{display:grid;place-items:center;background:#13365b;border:1px solid #28547c;border-radius:14px;width:49px;height:49px;margin:0;font-size:14px;letter-spacing:0}.card.option h2{font-size:16px;letter-spacing:.015em;margin:0}.card.option:after{content:'›';color:#65c9ff;font-size:30px;font-weight:400}.card.option:hover{border-color:#3b9fe4;transform:translateY(-1px)}.backHome,#backOwner{background:transparent;border-color:#234366;margin-bottom:20px;justify-content:flex-start;color:#93cafa}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}label{display:grid;gap:7px;font-size:13px;font-weight:650;margin:15px 0}input{width:100%;min-height:48px;border:1px solid #2a4b70;border-radius:11px;background:#071426;color:#f1f7ff;font:inherit;padding:12px}input:focus{outline:2px solid #38adfa;outline-offset:2px}.method{padding:8px 0 20px;border-bottom:1px solid #203d60;margin-bottom:15px}.method:last-child{border:0;padding-bottom:0;margin-bottom:0}.pill{display:inline-flex;border:1px solid #2c526f;border-radius:30px;padding:4px 9px;font-size:11px}.online{color:var(--ok);background:#0c332d}.offline{color:var(--warn);background:#352a14}.list{display:grid;gap:10px;margin-top:14px}.item{background:#07172b;border:1px solid #203d60;border-radius:13px;padding:14px}.item strong{display:block;font-size:14px;margin-bottom:6px}.item p{font-size:12px;overflow-wrap:anywhere;margin-bottom:7px}.item button{margin-top:8px}.hidden{display:none!important}.notice{padding:14px;border-radius:12px;border:1px solid #2b5275;background:#10243b;color:#cce6ff;margin:15px 0;overflow-wrap:anywhere}.error{color:#ffb2c4}.success{color:var(--ok)}.danger{color:#ffb3c5;border-color:#743e54}.foot{margin-top:30px;text-align:center;color:#6683a8;font-size:11px}code{font-size:18px;letter-spacing:.06em}section button+button{margin-top:10px}@media(min-width:700px){body{padding:0 25px}.top{padding-top:30px}.card.option{min-height:126px}}
-</style><link rel="stylesheet" href="/REFILLSHOP/assets/refills-vx-v1.css?v=8"><style>
-/* Administración con las superficies del escaparate Refills Shop. */
-:root{--bg:#040914;--muted:#98abd0;--white:#f1f6ff;--line:rgba(88,152,255,.28)}
-body{background:#040914!important;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important}
-#vx-ambient{z-index:0!important}body>main,.console,.auth-shell{position:relative;z-index:1}.console{background:transparent!important}
-#vx-ambient .vx-aurora{animation:none!important;will-change:auto!important}
-#admin-view .surface,#admin-view .record,#admin-view .metric,#admin-view .quick-card,.owner-shortcut,.card,.item,.notice,.auth-card{
- background:var(--vx-glass)!important;border:1px solid var(--vx-line)!important;
- box-shadow:var(--vx-shadow),var(--vx-rim)!important;backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);border-radius:22px!important;
-}
-#admin-view .surface,#admin-view .metric,.card{background:linear-gradient(155deg,#102b50ed,#0a1b33e8)!important}
-.owner-action{background:radial-gradient(ellipse at 95% 0%,#194d83 0%,transparent 58%),linear-gradient(145deg,#102d51,#071626 75%)!important;border-color:#32649c!important}
-.admin-topbar,.top{background:linear-gradient(180deg,rgba(3,11,28,.93),rgba(3,9,22,.8))!important;border-bottom:1px solid rgba(88,152,255,.22);box-shadow:0 10px 34px -18px #000e;backdrop-filter:blur(22px)}
-.top{padding:16px 0;margin-bottom:25px}.sidebar{background:linear-gradient(180deg,rgba(9,24,54,.97),rgba(4,12,28,.99))!important}
-.btn.primary,button.primary{
- background:linear-gradient(135deg,#6ae3ff 0%,#2f8bff 52%,#1d5fe0 100%)!important;color:#04132b!important;border:1px solid #55bdff!important;
- box-shadow:0 10px 28px -8px rgba(43,134,255,.72),inset 0 1px 0 rgba(255,255,255,.4)!important;font-weight:850;border-radius:15px;
-}
-.btn.secondary,.icon-button,.backHome,#backOwner,.rs-admin-tab,button:not(.primary):not(.option):not(.side-item):not(.owner-shortcut):not(.rs-admin-tab):not(.danger){
- background:linear-gradient(160deg,rgba(24,62,124,.85),rgba(9,22,48,.9));border-color:rgba(96,164,255,.42);color:#dbeeff;box-shadow:inset 0 1px 0 rgba(160,210,255,.14);
-}
-.side-item.active,.rs-admin-tab.active{
- background:linear-gradient(150deg,#63e4ff,#237bff)!important;color:#04132b!important;
- border-color:#69cfff!important;box-shadow:0 6px 20px -6px rgba(43,134,255,.95),inset 0 1px 0 rgba(255,255,255,.34)!important;
-}
-.side-item.active svg,.rs-admin-tab.active svg{color:#04132b!important}
-h1,.owner-welcome h2{background:linear-gradient(96deg,#fff 6%,#a9dcff 52%,#57a8ff 96%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-1px;font-weight:900}
-.owner-icon,.card.option small{background:linear-gradient(140deg,rgba(60,148,255,.28),rgba(16,52,116,.42))!important;border:1px solid rgba(99,190,255,.34)!important;box-shadow:0 6px 18px -8px rgba(43,134,255,.7),inset 0 1px 0 rgba(255,255,255,.16)!important;color:#6cbdff}
-#admin-view input,#admin-view select,#admin-view textarea,input{background:rgba(4,13,32,.88)!important;border-color:rgba(96,164,255,.34)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
-.rs-admin-shop-logo{display:block;width:200px;height:47px;object-fit:contain;object-position:left center}.sidebar .rs-admin-shop-logo{width:178px;height:44px}
-.card.option{border-radius:22px!important}.owner-shortcut{border-radius:18px!important}
-@media(max-width:740px){
- .sidebar{left:10px;right:10px;bottom:8px;border:1px solid rgba(96,164,255,.4)!important;border-radius:23px;box-shadow:0 14px 40px -12px #000f,inset 0 1px 0 rgba(160,210,255,.16);padding:6px 7px calc(6px + env(safe-area-inset-bottom))}
- .side-item{border-radius:17px;min-height:59px}.admin-topbar{padding:0 13px}
- .topbar-brand .rs-admin-shop-logo{width:174px;height:42px}.top .rs-admin-shop-logo{width:210px;height:49px}
- #admin-view .surface,#admin-view .record,#admin-view .metric,#admin-view .quick-card,.card,.item,.notice,.owner-shortcut{backdrop-filter:none;-webkit-backdrop-filter:none}
- #vx-ambient .vx-aurora.b,#vx-ambient .vx-aurora.c,#vx-ambient .vx-grain,#vx-ambient .vx-scan,#vx-ambient .vx-traces{display:none}
-}
-@media(prefers-reduced-motion:reduce){.btn,.card{transition:none!important}}
-</style><style>.rs-admin-shop-logo{display:flex!important;align-items:center;gap:10px;width:auto!important;height:50px!important}.rs-admin-shop-logo>img{width:43px;height:43px;border-radius:14px;flex:none;box-shadow:0 8px 26px -6px #2b86ff99}.rs-admin-shop-logo>span{display:grid;gap:5px;min-width:0}.rs-admin-shop-logo strong{font-size:21px;letter-spacing:-.8px;line-height:1;font-weight:900;white-space:nowrap;background:linear-gradient(96deg,#fff 12%,#8fd0ff 48%,#4a9dff 88%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}.rs-admin-shop-logo small{display:block!important;font-size:7px!important;letter-spacing:.13em!important;color:#7f9dc9!important;white-space:nowrap;font-weight:800;margin:0!important}.sidebar .rs-admin-shop-logo{gap:7px}.sidebar .rs-admin-shop-logo strong{font-size:17px}.sidebar .rs-admin-shop-logo small{font-size:6px!important}.sidebar .rs-admin-shop-logo>img{width:32px;height:32px}@media(max-width:390px){.topbar-brand .rs-admin-shop-logo strong{font-size:17px}.topbar-brand .rs-admin-shop-logo>img{width:32px;height:32px}}</style><style>
-.hub-heading{text-align:center;padding:18px 0 0}.hub-heading h1{font-size:25px}
-.three-access{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:680px;margin:28px auto 60px;align-items:start}
-.access-game{display:flex;flex-direction:column;align-items:stretch;gap:12px;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;min-width:0;color:#eaf5ff!important}
-.access-art{aspect-ratio:1;display:grid;place-items:center;border:1px solid #315e91;border-radius:22px;background:radial-gradient(ellipse at 70% 0%,#2868a6,transparent 67%),linear-gradient(155deg,#102b50,#07172c);box-shadow:0 12px 24px #0006,inset 0 1px #9dd9ff40;color:#88d6ff}
-.access-art svg{width:48%;height:48%;filter:drop-shadow(0 4px 8px #0007)}
-.access-game strong{text-align:center;font-size:clamp(10px,2.6vw,14px);line-height:1.4;min-height:39px;letter-spacing:.02em;font-weight:850}
-.confirm-data{display:flex;align-items:center;font-size:12px!important;gap:10px}.confirm-data input{width:19px;height:19px;min-height:0;flex:none}
-@media(max-width:390px){.three-access{gap:9px}.access-art{border-radius:18px}body{padding:0 12px}}
-</style><style>
-.work-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}.work-toolbar>span{font-size:11px;color:#9bc4e8}.work-toolbar label{font-size:11px!important;margin:0}
-.work-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}.work-links a{padding:13px 10px;border:1px solid #31547c;border-radius:13px;background:var(--vx-glass);color:#bfe8ff;text-decoration:none;font-size:12px;text-align:center;font-weight:700}
-select,textarea{width:100%;min-height:44px;border-radius:11px;border:1px solid #31547c;background:#071426;color:#edf6ff;font:inherit;padding:10px}textarea{resize:vertical}summary{cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;font-weight:750;min-height:44px}.method summary .pill{font-size:10px;white-space:normal}
-.sms-card{padding:15px;border-radius:17px;border:1px solid #2a4d73;background:linear-gradient(145deg,#102747,#09192f)}.sms-card header{display:flex;align-items:center;gap:10px;margin-bottom:12px}.sms-card header>div{display:grid;gap:3px;flex:1;min-width:0}.sms-card header strong{font-size:13px}.sms-card header small{font-size:10px;color:#97b3d0}.sms-card header>b{font-size:18px;white-space:nowrap;color:#a8ddff}.sms-icon{display:grid;place-items:center;width:35px;height:35px;border-radius:12px;background:#16416a;color:#7edcff;font-size:21px}
-.sms-card dl{margin:12px 0}.sms-card dl>div{display:flex;justify-content:space-between;align-items:center;gap:9px;border-top:1px solid #254366;padding:8px 0}.sms-card dt{font-size:11px;color:#95b2d2}.sms-card dd{font-size:12px;margin:0;text-align:right;overflow-wrap:anywhere}.sms-card dd button{font-size:10px;padding:5px 7px;min-height:30px;margin-left:4px}.sms-card footer{font-size:10px;color:#86a6cb;border-top:1px solid #254366;padding-top:10px}
-#allTransfers,#historyMore{margin-top:15px}.work-notes{margin:20px 0;border-top:1px solid #31547c;padding-top:18px}.work-notes p,ol{font-size:12px;color:#a6c1dc;line-height:1.7}section[id]{scroll-margin-top:20px}.item>p>button{font-size:11px;min-height:30px;padding:5px 8px}
-@media(max-width:390px){.sms-card{padding:12px}.sms-card header>b{font-size:16px}}
-</style><style>
-.worker-navigation{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:20px 0}
-.worker-navigation button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;min-width:0;min-height:81px;padding:12px 3px;font-size:12px;line-height:1.15;border-radius:20px;background:var(--vx-glass)!important;border-color:var(--vx-line)!important}
-.worker-navigation button.active{background:linear-gradient(150deg,#63e4ff,#237bff)!important;color:#04132b!important;border-color:#69cfff!important;box-shadow:0 6px 20px -6px #2b86fff2,inset 0 1px #ffffff57!important}
-.worker-navigation svg{width:23px;height:23px;flex:none}.work-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px}.work-toolbar .confirm-data{grid-column:1/-1}.worker-refresh{display:inline-flex!important;align-items:center;gap:7px;min-height:43px;white-space:nowrap;font-size:12px}.worker-refresh svg{width:17px;height:17px}
-.worker-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}.worker-stats>div{display:grid;align-content:start;gap:7px;padding:17px 10px;border:1px solid #294f7a;border-radius:16px;background:#081b33;text-align:center}.worker-stats b{font-size:29px;color:#c2eaff;line-height:1}.worker-stats span{font-size:11px;color:#a1bddb}
-.worker-readiness{padding:15px;border-radius:15px;border:1px solid #786335;background:#342b16;color:#ffe4a0}.worker-readiness p{font-size:12px;margin-bottom:0;color:inherit}.worker-readiness.ready{background:#0b302f;border-color:#246c61;color:#9ee8d3}.worker-readiness strong{font-size:14px}
-.worker-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}.worker-actions button{font-size:12px;min-height:52px}.worker-summary-caption{font-size:11px}
-@media(max-width:500px){.worker-navigation{gap:6px}.worker-navigation button{font-size:10px;min-height:76px;border-radius:17px}.worker-navigation svg{width:22px;height:22px}.worker-stats{gap:7px}.worker-stats>div{padding:14px 6px}.worker-stats b{font-size:25px}.worker-stats span{font-size:10px}}
-/* Shared mobile spacing and equal navigation tiles. */
-@media(max-width:500px){.worker-open .card{padding:16px}.worker-open .worker-navigation{gap:6px}.worker-navigation button{font-size:10px;padding:9px 2px;border-radius:15px}.worker-stats>div{min-height:96px}.worker-open .worker-actions{gap:10px}.worker-open .top{gap:12px;margin-bottom:20px}.worker-open .top .rs-admin-shop-logo strong{font-size:18px}.worker-open .top .rs-admin-shop-logo>img{width:34px;height:34px}.worker-open .top .rs-admin-shop-logo small{font-size:6px!important}.worker-open .top>.btn{padding:9px 11px;min-height:42px}.worker-open .sms-card header>b{font-size:15px}}
-@media(max-width:350px){.worker-open .sms-card header>b{grid-column:2/-1}.worker-open .top .rs-admin-shop-logo strong{font-size:16px}.worker-open .top .rs-admin-shop-logo small{letter-spacing:0!important}}
-</style><style>
-.worker-open #app{--work-space:16px}.worker-open .worker-navigation{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.worker-open .action-grid,.filter-grid,.tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}.worker-open .action-grid>*{margin:0!important;min-width:0}.filter-grid label{margin:0;min-width:0}.tool-box{padding:18px;border:1px solid #31547c;border-radius:16px;background:#07172b}.tool-box h3{margin-top:0}.setup-checklist,.work-checklist{padding:16px 16px 16px 32px;border:1px solid #28496c;border-radius:14px;background:#081a30;font-size:12px;color:#b3cce7;line-height:1.9}.worker-open form[data-method]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:16px}.worker-open form[data-method]>label{margin:0}.worker-open form[data-method]>.confirm-data,.worker-open form[data-method]>button{grid-column:1/-1}.worker-open .item>button.full{display:flex;margin:12px 0 0!important}.worker-open .method>button.full{margin:12px 0 0!important}.worker-open .worker-pane>button.full{margin-top:16px}.worker-open .worker-actions{gap:14px}.worker-open #events,.worker-open #workOrders{gap:16px}.worker-open .worker-navigation button{max-height:130px}.worker-open .secondary-stats b{font-size:25px}.worker-open #orderCount{margin:16px 0;color:#a4c2df;font-size:12px}
-@media(max-width:600px){.worker-open .worker-navigation{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.worker-open .worker-navigation button{aspect-ratio:1.35;min-height:80px;max-height:110px;font-size:12px}.tools-grid{grid-template-columns:1fr}.worker-open .action-grid{gap:12px}.worker-open form[data-method]{grid-template-columns:1fr}.worker-open .card{padding:18px}.worker-open .worker-actions{gap:12px}.filter-grid{gap:12px}}
-@media(max-width:370px){.worker-open .action-grid,.filter-grid{grid-template-columns:1fr}.worker-open .worker-navigation{gap:10px}.worker-open .worker-navigation button{font-size:11px}.worker-open .card{padding:15px}}
-</style><style>
-/* Match the owner console's density, surfaces and navigation. */
-@media(max-width:370px){.search-toolbar{grid-template-columns:1fr}.worker-open .worker-navigation{gap:6px}.worker-open .worker-navigation button{font-size:10px;height:73px;min-height:73px}.worker-open .card{padding:15px}}
-</style><style>
-/* Refills Pay: nueva pantalla de activación, táctil y guiada */
-#app{position:relative;z-index:2;width:min(100%,760px);margin:0 auto;padding:0 14px 45px}
-#app>small{margin-top:22px!important;color:#72caff!important}
-#app>h1{font-size:clamp(30px,7vw,43px)!important;line-height:1.05!important;margin:12px 0!important}
-#app>p{font-size:13px;line-height:1.65;max-width:610px}
-#app>.card{padding:clamp(17px,4vw,25px)!important;margin:15px 0!important;border-radius:22px!important;background:linear-gradient(155deg,rgba(16,43,80,.96),rgba(6,18,37,.97))!important;border:1px solid rgba(92,163,255,.3)!important;box-shadow:0 18px 48px #0005,inset 0 1px #ffffff12!important}
-#app .pay-checklist{display:grid;gap:10px;margin:20px 0}
-#app .pay-checklist>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px;border:1px solid rgba(101,167,239,.2);border-radius:14px;background:#071a32}
-#app .pay-checklist>div>span{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#65e2ff,#287eff);color:#04152d;font-weight:900}
-#app .pay-checklist strong{font-size:12px}
-#app .pay-checklist b{font-size:10px;color:#78c9ff;text-align:right}
-#app .full{width:100%;margin-top:10px}
-#app .notice{border-radius:14px!important;line-height:1.55}
-#app .notice a{margin-top:12px}
-#app .backHome{width:auto;min-height:40px;margin:14px 0 4px;padding:9px 13px;border-radius:12px}
-.rs-pay-topbar{position:sticky;top:0;z-index:90;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0 -14px 14px;background:#050f20ee;border-bottom:1px solid rgba(95,163,255,.25);backdrop-filter:blur(18px)}
-.rs-pay-topbar strong{font-size:13px;letter-spacing:.04em;color:#e9f7ff}
-.rs-pay-menu-button{display:inline-flex;align-items:center;gap:8px;min-height:41px;padding:8px 13px;border:1px solid #3975aa;border-radius:12px;background:linear-gradient(140deg,#174b80,#0a1d39);color:#eaf7ff;font-weight:800}
-.rs-pay-menu{position:fixed;z-index:100;top:65px;right:12px;width:min(310px,calc(100vw - 24px));padding:10px;border:1px solid #315b86;border-radius:17px;background:linear-gradient(160deg,#102b4b,#061328);box-shadow:0 20px 55px #000b;display:none}
-.rs-pay-menu.open{display:grid;gap:7px}
-.rs-pay-menu button{width:100%;justify-content:flex-start;text-align:left;min-height:44px;border-radius:11px;background:#0b203b;border:1px solid #27496d;color:#dceeff;padding:10px 12px}
-@media(max-width:390px){#app .pay-checklist>div{grid-template-columns:30px minmax(0,1fr)}#app .pay-checklist b{grid-column:2;text-align:left}}
-</style>
-<style>
-/* === Refills Shop Private Operations / acceso a paneles === */
-main:has(.three-access){width:min(100%,1040px)!important;padding:0 18px 38px!important}
-main:has(.three-access)>.top{padding:15px 0;margin-bottom:16px;border-bottom:1px solid rgba(115,183,240,.15)}
-main:has(.three-access)>.top .btn{min-height:39px;border-radius:12px;background:rgba(15,42,74,.72);border-color:rgba(111,174,233,.24);font-size:11px}
-#app:has(.three-access){width:min(100%,1000px);padding:0 0 25px}
-.rs-hub-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 12px;border-bottom:1px solid rgba(117,174,235,.12)}
-.rs-hub-brand{display:flex;align-items:center;gap:10px}
-.rs-hub-brand img{width:38px;height:38px;border-radius:12px;box-shadow:0 7px 23px rgba(29,133,229,.28)}
-.rs-hub-brand span{display:grid;gap:3px}
-.rs-hub-brand b{font-size:12px;letter-spacing:.14em;color:#f2f8ff}
-.rs-hub-brand small{font-size:7px;letter-spacing:.2em;color:#6ea8d8;font-weight:900}
-.rs-hub-secure{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(79,218,184,.2);border-radius:30px;background:rgba(13,76,65,.13);color:#8ce4ce;font-size:7px;letter-spacing:.14em;font-weight:900}
-.rs-hub-secure i{width:6px;height:6px;border-radius:50%;background:#53e0bc;box-shadow:0 0 12px #53e0bc}
-#app .hub-heading{text-align:left;position:relative;overflow:hidden;margin:0;padding:35px 0 25px}
-#app .hub-heading:before{content:"";position:absolute;right:34px;top:25px;width:106px;height:106px;border:1px solid rgba(100,184,250,.14);border-radius:50%;box-shadow:0 0 0 12px rgba(100,184,250,.025),0 0 0 26px rgba(100,184,250,.02);pointer-events:none}
-#app .hub-heading>small{display:block;color:#73c9ff;font-size:8px;letter-spacing:.2em;font-weight:950;margin-bottom:10px}
-#app .hub-heading h1{font-size:clamp(34px,6vw,54px);line-height:.99;letter-spacing:-.07em;margin:0 0 10px;background:linear-gradient(100deg,#fff,#a8ddff 56%,#66aaff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-#app .hub-heading p{max-width:540px;font-size:12px;line-height:1.65;margin:0;color:#8faaca}
-#app .three-access{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:3px auto 0;align-items:stretch}
-#app .access-game{position:relative;overflow:hidden;display:grid;grid-template-rows:1fr auto;gap:15px;align-items:stretch;min-height:275px;padding:13px!important;border:1px solid rgba(115,177,235,.18)!important;border-radius:22px!important;background:linear-gradient(150deg,rgba(17,43,76,.95),rgba(5,17,34,.98))!important;text-align:left;box-shadow:0 16px 42px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.05)!important;transition:transform .22s,border-color .22s,box-shadow .22s}
-#app .access-game:before{content:"";position:absolute;right:-60px;top:-70px;width:190px;height:190px;border-radius:50%;border:1px solid rgba(109,193,255,.12);box-shadow:0 0 0 14px rgba(109,193,255,.025),0 0 0 31px rgba(109,193,255,.02)}
-#app .access-game:after{content:"";position:absolute;left:13px;right:13px;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#50baff,transparent);opacity:.7}
-#app .access-game:active{transform:translateY(2px) scale(.99)}
-#app .access-art{position:relative;overflow:hidden;display:grid;place-items:center;aspect-ratio:auto;min-height:150px;border:1px solid rgba(116,196,255,.18);border-radius:16px;background:radial-gradient(ellipse at 55% 40%,rgba(53,147,220,.28),transparent 52%),linear-gradient(140deg,#102e54,#07162d);box-shadow:inset 0 1px rgba(255,255,255,.07);color:#a2e4ff}
-#app .access-art:before,#app .access-art:after{content:"";position:absolute;width:120px;height:120px;border:1px solid rgba(127,205,255,.17);border-radius:50%;box-shadow:0 0 0 9px rgba(127,205,255,.025),0 0 0 18px rgba(127,205,255,.02)}
-#app .access-art:after{width:76px;height:76px;border-style:dashed;opacity:.6;animation:rs-access-spin 24s linear infinite}
-#app .access-art svg{position:relative;z-index:1;width:55px;height:55px;filter:drop-shadow(0 7px 18px rgba(73,173,255,.34))}
-#app .rs-access-index{position:absolute;left:12px;top:11px;z-index:2;color:rgba(195,229,255,.56);font-size:8px;letter-spacing:.16em}
-#app .rs-access-arrow{position:absolute;right:11px;top:9px;z-index:2;font-size:14px;font-style:normal;color:#91d9ff}
-#app .rs-access-copy{position:relative;z-index:2;display:grid;gap:5px;padding:2px 5px 5px}
-#app .rs-access-copy>small{color:#77bfe9;font-size:7px;letter-spacing:.19em;font-weight:900}
-#app .rs-access-copy>strong{font-size:clamp(12px,1.4vw,16px);font-weight:950;letter-spacing:-.025em;color:#f3f8ff}
-#app .rs-access-copy>em{display:flex;align-items:center;justify-content:space-between;margin-top:8px;color:#7395bb;font-size:7px;font-style:normal;font-weight:900;letter-spacing:.14em}
-#app .rs-access-copy>em b{font-size:14px;color:#90d9ff}
-#app .access-general .access-art{background:radial-gradient(ellipse at 53% 43%,rgba(56,156,255,.34),transparent 56%),linear-gradient(140deg,#163c69,#08182f)}
-#app .access-pay .access-art{background:radial-gradient(ellipse at 53% 43%,rgba(60,218,193,.25),transparent 57%),linear-gradient(140deg,#124b57,#071c30);color:#9cf2dc}
-#app .access-pay:after{background:linear-gradient(90deg,transparent,#49dbb8,transparent)}
-#app .access-team .access-art{background:radial-gradient(ellipse at 53% 43%,rgba(140,124,255,.25),transparent 57%),linear-gradient(140deg,#302e69,#10172f);color:#c0baff}
-#app .access-team:after{background:linear-gradient(90deg,transparent,#9788ff,transparent)}
-#app .rs-hub-foot{display:flex;justify-content:space-between;gap:12px;padding:20px 2px 0;margin-top:22px;border-top:1px solid rgba(111,166,221,.13);color:#6d89ab;font-size:8px;line-height:1.5}
-#app .rs-hub-foot span:first-child{color:#6ab6e8;font-weight:950;letter-spacing:.18em}
-@keyframes rs-access-spin{to{transform:rotate(360deg)}}
-@media(max-width:700px){
- main:has(.three-access){padding:0 13px 28px!important}
- #app:has(.three-access){padding-bottom:20px}
- #app .hub-heading{padding:27px 0 20px}
- #app .hub-heading h1{font-size:36px}
- #app .hub-heading p{font-size:11px;max-width:85%}
- #app .hub-heading:before{right:12px;top:23px;width:78px;height:78px}
- #app .three-access{grid-template-columns:1fr;gap:10px;margin-top:0}
- #app .access-game{grid-template-columns:105px minmax(0,1fr);grid-template-rows:1fr;align-items:center;gap:14px;min-height:112px;padding:9px!important;border-radius:18px!important}
- #app .access-art{min-height:91px;min-width:0;border-radius:13px}
- #app .access-art svg{width:37px;height:37px}
- #app .access-art:before{width:76px;height:76px;box-shadow:0 0 0 8px rgba(127,205,255,.025)}
- #app .access-art:after{width:54px;height:54px}
- #app .rs-access-copy{gap:5px;padding:8px 4px}
- #app .rs-access-copy>strong{font-size:14px}
- #app .rs-access-copy>small{font-size:7px}
- #app .rs-access-copy>em{margin-top:7px}
- #app .rs-hub-foot{font-size:7px;margin-top:18px}
-}
-@media(max-width:390px){
- #app .access-game{grid-template-columns:88px minmax(0,1fr);min-height:100px}
- #app .access-art{min-height:80px}
- #app .rs-hub-secure{font-size:6px;padding:6px 8px}
-}
-@media(prefers-reduced-motion:reduce){#app .access-art:after{animation:none}}
-</style>
-<style>
-/* Refills Pay: módulo de recepción con estética de terminal segura */
-body:has(#app #payStart){background:radial-gradient(ellipse at 75% 10%,rgba(24,126,172,.21),transparent 34%),radial-gradient(ellipse at 7% 70%,rgba(28,87,170,.14),transparent 37%),#030a16!important}
-body:has(#app #payStart):before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.11;background-image:linear-gradient(rgba(103,179,233,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(103,179,233,.18) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(#000,transparent 80%)}
-#app:has(#payStart)>small{margin-top:24px!important;color:#75cfff!important;font-size:8px!important;letter-spacing:.2em!important}
-#app:has(#payStart)>h1{font-size:clamp(37px,9vw,55px)!important;letter-spacing:-.07em!important;margin:12px 0 9px!important}
-#app:has(#payStart)>p{font-size:12px;max-width:560px;line-height:1.65;margin-bottom:22px}
-.rs-pay-topbar{min-height:63px;margin:0 -14px 18px!important;padding:10px 14px!important;background:rgba(3,12,25,.88)!important;border-bottom:1px solid rgba(95,176,232,.18)!important}
-.rs-pay-topbar>strong{font-size:10px!important;letter-spacing:.15em!important}
-.rs-pay-menu-button{min-height:39px!important;border-radius:12px!important;font-size:10px!important;background:linear-gradient(135deg,#155c71,#102a4e)!important;border-color:rgba(109,221,218,.33)!important}
-#app:has(#payStart)>.card{position:relative;overflow:hidden;padding:clamp(17px,4vw,25px)!important;border:1px solid rgba(103,189,232,.2)!important;border-radius:21px!important;background:linear-gradient(145deg,rgba(11,42,64,.96),rgba(5,17,34,.98))!important;box-shadow:inset 0 1px rgba(255,255,255,.06),0 22px 60px rgba(0,0,0,.25)!important}
-#app:has(#payStart)>.card:first-of-type:before{content:"";position:absolute;right:-45px;top:-61px;width:170px;height:170px;border:1px solid rgba(95,214,221,.2);border-radius:50%;box-shadow:0 0 0 12px rgba(95,214,221,.035),0 0 0 27px rgba(95,214,221,.025),inset 0 0 25px rgba(73,206,215,.06);pointer-events:none}
-#app:has(#payStart)>.card:first-of-type:after{content:"SECURE GATEWAY";position:absolute;right:18px;top:18px;color:rgba(117,211,224,.5);font-size:7px;font-weight:950;letter-spacing:.17em;pointer-events:none}
-#app:has(#payStart) #payTitle{position:relative;z-index:1;max-width:75%;font-size:19px;letter-spacing:-.04em;color:#edfbff}
-#app:has(#payStart) #payDescription{position:relative;z-index:1;max-width:540px;font-size:11px;line-height:1.65;color:#9abbd1}
-#app:has(#payStart) .pay-checklist{gap:8px;margin:19px 0}
-#app:has(#payStart) .pay-checklist>div{position:relative;overflow:hidden;min-height:64px;padding:11px 13px;border-radius:14px;border-color:rgba(114,186,221,.15);background:linear-gradient(110deg,rgba(9,31,53,.95),rgba(6,22,41,.95))}
-#app:has(#payStart) .pay-checklist>div>span{width:32px;height:32px;border-radius:11px;background:linear-gradient(135deg,#73f0db,#2ca5d7);box-shadow:0 6px 16px rgba(47,184,193,.2);color:#032033}
-#app:has(#payStart) .pay-checklist strong{font-size:11px;color:#d8eaf6}
-#app:has(#payStart) .pay-checklist b{font-size:9px;color:#73dbc9}
-#app:has(#payStart) #payStart{min-height:51px;border-radius:14px!important;background:linear-gradient(100deg,#65e8da,#4bb7ec 55%,#4789ee)!important;border:0!important;color:#03182a!important;font-size:12px;font-weight:950;letter-spacing:.02em;box-shadow:0 12px 28px rgba(56,172,207,.2),inset 0 1px rgba(255,255,255,.45)!important}
-#app:has(#payStart) #smsSettings{background:rgba(29,85,116,.35)!important;border-color:rgba(104,206,219,.26)!important}
-#app:has(#payStart) details.method{border-top:1px solid rgba(120,190,218,.14);padding:10px 0 0;margin-top:16px}
-#app:has(#payStart) details.method summary{font-size:10px;color:#9bbbd2}
-#app:has(#payStart) #payConnection{font-size:12px;color:#c0deed}
-#app:has(#payStart) #payLastEvent{font-size:10px;line-height:1.6;color:#7fa4bf}
-#app:has(#payStart) #stopPay{min-height:43px;border-radius:12px!important;font-size:10px;background:rgba(120,43,61,.17)!important;border-color:rgba(233,113,137,.35)!important;color:#ffb7c6!important}
-#app:has(#payStart) .backHome{border-radius:11px!important;font-size:10px!important;color:#8fc9eb!important}
-@media(max-width:520px){
- #app:has(#payStart)>h1{font-size:39px!important}
- #app:has(#payStart) #payTitle{max-width:79%;font-size:17px}
- #app:has(#payStart)>.card:first-of-type:after{font-size:6px;right:12px;top:14px}
- #app:has(#payStart) .pay-checklist>div{grid-template-columns:34px minmax(0,1fr) auto;gap:9px;padding:10px}
- #app:has(#payStart) .pay-checklist strong{font-size:10px}
- #app:has(#payStart) .pay-checklist b{font-size:8px}
-}
-</style><style>
-/* Hub y Refills Pay: tarjetas sencillas, jerarquía clara y sin deformaciones. */
-#vx-ambient{display:none!important}
-html,body{max-width:100%;overflow-x:hidden;background:#07111f!important;color:#edf5ff}
-*,*::before,*::after{box-sizing:border-box}
-body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;padding:0 13px!important}
-main{width:100%;max-width:760px;margin:0 auto;padding-bottom:28px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0!important;margin:0 0 10px!important;border-bottom:1px solid #263d58!important;background:transparent!important;box-shadow:none!important}
-.rs-admin-shop-logo{height:42px!important;gap:8px!important}
-.rs-admin-shop-logo>img{width:35px!important;height:35px!important;border-radius:9px!important;box-shadow:none!important}
-.rs-admin-shop-logo strong{font-size:17px!important}
-.rs-admin-shop-logo small{font-size:7px!important}
-.top>.btn{min-height:35px;padding:7px 11px;border:1px solid #304a65;border-radius:9px;background:#13273d;color:#dcecff;font-size:10px}
-#app{width:100%;min-width:0;padding-bottom:15px}
-#app .rs-hub-intro{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 14px;border:0;border-bottom:1px solid #263d58}
-#app .rs-hub-brand img{width:32px;height:32px;border-radius:9px;box-shadow:none}
-#app .rs-hub-brand b{font-size:11px;letter-spacing:.08em}
-#app .rs-hub-brand small{font-size:7px;letter-spacing:.12em}
-#app .rs-hub-secure{padding:5px 8px;font-size:7px;border-radius:8px;box-shadow:none}
-#app .hub-heading{padding:20px 0 15px!important;margin:0!important;text-align:left!important}
-#app .hub-heading:before{display:none!important}
-#app .hub-heading>small{font-size:8px;letter-spacing:.12em;color:#81bde9}
-#app .hub-heading h1{font-size:clamp(25px,5vw,34px)!important;line-height:1.1!important;letter-spacing:-.04em!important;margin:6px 0!important;color:#f4f8ff!important;background:none!important;-webkit-text-fill-color:initial!important}
-#app .hub-heading p{font-size:11px;line-height:1.5;margin:0;color:#9aafc7}
-#app .three-access{display:grid;grid-template-columns:1fr!important;gap:9px;max-width:100%;margin:4px 0 0!important}
-#app .access-game{display:grid!important;grid-template-columns:52px minmax(0,1fr) 20px!important;grid-template-rows:1fr!important;align-items:center;gap:12px;min-width:0;min-height:82px;padding:10px!important;border:1px solid #293f58!important;border-radius:13px!important;background:#0d1b2c!important;color:#eef6ff!important;text-align:left!important;box-shadow:none!important;transform:none}
-#app .access-game:before,#app .access-game:after{display:none!important}
-#app .access-art{grid-column:1;grid-row:1;display:grid;place-items:center;width:50px;min-width:50px;height:50px;min-height:50px;aspect-ratio:1;border:1px solid #315474!important;border-radius:11px!important;background:#142d46!important;box-shadow:none!important;color:#9edbff!important}
-#app .access-art:before,#app .access-art:after{display:none!important}
-#app .access-art svg{width:26px!important;height:26px!important;filter:none!important}
-#app .rs-access-index{display:none!important}
-#app .rs-access-arrow{display:none!important}
-#app .rs-access-copy{grid-column:2;grid-row:1;display:grid;gap:3px;min-width:0;padding:0!important}
-#app .rs-access-copy>small{font-size:8px;letter-spacing:.1em;color:#8baac8}
-#app .rs-access-copy>strong{font-size:13px;line-height:1.25;color:#f1f7ff}
-#app .rs-access-copy>em{margin:2px 0 0;font-size:8px;letter-spacing:.06em;color:#80b9e6}
-#app .rs-access-copy>em b{font-size:12px;color:#a8d9ff}
-#app .access-game:after{content:"›"!important;display:block!important;position:absolute;right:12px;top:50%;left:auto;bottom:auto;width:auto;height:auto;background:none!important;transform:translateY(-50%);color:#94cfff;font-size:23px;opacity:1}
-#app .access-pay .access-art{background:#123b3c!important;color:#a1edda!important;border-color:#2c6a61!important}
-#app .access-team .access-art{background:#252746!important;color:#c6c8ff!important;border-color:#4d4f7c!important}
-#app .rs-hub-foot{display:flex;justify-content:space-between;gap:10px;margin-top:17px;padding:12px 0 0;border-top:1px solid #263d58;color:#829ab4;font-size:8px}
-#app .rs-hub-foot span:first-child{color:#8fcfff}
-#app .card,#app section.card{border:1px solid #293f58!important;border-radius:14px!important;background:#0d1b2c!important;box-shadow:none!important;padding:16px!important}
-#app h1{font-size:26px!important;line-height:1.15;letter-spacing:-.035em;color:#f2f7ff!important;background:none!important;-webkit-text-fill-color:initial!important}
-#app h2{font-size:16px!important;color:#f1f6ff}
-#app p{font-size:11px;line-height:1.55;color:#9aafc7}
-#app .btn,#app button{min-height:42px;padding:9px 12px;border:1px solid #31506d;border-radius:10px;background:#142a40;color:#e8f3ff;font-size:11px;box-shadow:none}
-#app .btn.primary,#app button.primary{background:#2488df;border-color:#3a9bf0;color:#fff}
-#app .full{width:100%}
-#app input,#app select,#app textarea{width:100%;min-width:0;max-width:100%;min-height:43px;padding:10px 11px;border:1px solid #304b65;border-radius:10px;background:#081524;color:#eef6ff;box-shadow:none;font-size:12px}
-#app label{font-size:11px;color:#d0dfef}
-#app .pay-checklist{display:grid;gap:7px;margin:16px 0}
-#app .pay-checklist>div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:5px 10px;align-items:center;padding:11px;border:1px solid #263f58;border-radius:11px;background:#0a1726}
-#app .pay-checklist>div>span{grid-row:1/3;width:27px;height:27px;border-radius:8px;background:#173d5d;color:#9fe1ff;font-size:11px}
-#app .pay-checklist strong{font-size:11px;line-height:1.3}
-#app .pay-checklist b{grid-column:2;font-size:10px;text-align:left;color:#8ec8f2}
-#app .notice{border:1px solid #304d69;border-radius:11px;background:#12283e;color:#cde0f4;padding:12px;font-size:11px}
-#app .notice a{display:flex;margin-top:10px}
-#app .backHome{width:auto;min-height:35px;margin:12px 0;padding:7px 10px;font-size:10px;justify-content:flex-start}
-#app .method{border-top:1px solid #294057;margin-top:13px;padding-top:8px}
-#app .method summary{font-size:11px}
-#app .pay-checklist,#app .card{min-width:0;max-width:100%}
-@media(max-width:450px){
- body{padding:0 10px!important}
- .top{margin-bottom:5px!important}
- #app .hub-heading{padding:17px 0 12px!important}
- #app .hub-heading h1{font-size:27px!important}
- #app .access-game{grid-template-columns:46px minmax(0,1fr) 14px!important;min-height:74px;padding:9px!important;gap:10px}
- #app .access-art{width:44px;min-width:44px;height:44px;min-height:44px}
- #app .access-art svg{width:23px!important;height:23px!important}
- #app .rs-hub-foot{flex-direction:column}
- #app .pay-checklist>div{grid-template-columns:27px minmax(0,1fr)}
-}
-@media(prefers-reduced-motion:reduce){#app *{animation:none!important;transition:none!important}}
-</style><style>
-/* Alineación final de hub y Refills Pay: quitar decoraciones pseudo y normalizar texto. */
-#app,#app *{box-sizing:border-box;min-width:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:normal;font-kerning:normal;hyphens:none;word-break:normal}
-#app h1,#app h2,#app h3,#app p,#app small,#app label,#app button{line-height:1.35;text-transform:none;overflow-wrap:break-word}
-#app *::before,#app *::after{content:none!important;display:none!important;box-shadow:none!important}
-#app .three-access{grid-template-columns:1fr!important;gap:9px!important;align-items:stretch}
-#app .access-game{
- position:relative!important;display:grid!important;grid-template-columns:50px minmax(0,1fr)!important;
- grid-template-rows:1fr!important;align-items:center!important;gap:11px!important;
- width:100%;min-height:76px!important;padding:10px!important;
- border:1px solid #2a4058!important;border-radius:12px!important;
- background:#0d1b2b!important;box-shadow:none!important;text-align:left!important
-}
-#app .access-art{
- display:grid!important;place-items:center!important;grid-column:1;grid-row:1;
- width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;
- aspect-ratio:1/1!important;border:1px solid #315474!important;border-radius:10px!important;
- background:#142d46!important;box-shadow:none!important
-}
-#app .access-art svg{display:block;width:25px!important;height:25px!important;flex:none;filter:none!important}
-#app .rs-access-copy{grid-column:2;grid-row:1;display:grid;gap:3px;padding:0!important}
-#app .rs-access-copy>small{font-size:8px!important;line-height:1.3}
-#app .rs-access-copy>strong{font-size:13px!important;line-height:1.25}
-#app .rs-access-copy>em{display:flex;justify-content:flex-start;gap:7px;margin-top:3px;font-size:8px;line-height:1.3}
-#app .rs-access-copy>em b{font-size:11px}
-#app .access-pay .access-art{background:#123b3c!important;color:#a1edda!important;border-color:#2c6a61!important}
-#app .access-team .access-art{background:#252746!important;color:#c6c8ff!important;border-color:#4d4f7c!important}
-#app .rs-hub-foot{display:flex;justify-content:space-between;gap:10px;align-items:center}
-#app .rs-admin-shop-logo>img{display:block;width:35px!important;height:35px!important;object-fit:contain!important;flex:0 0 35px}
-#app .card,#app section.card{border-radius:13px!important;box-shadow:none!important}
-#app .pay-checklist>div{grid-template-columns:29px minmax(0,1fr)!important}
-#app .pay-checklist>div>span{grid-column:1;grid-row:1/3;display:grid;place-items:center}
-#app .pay-checklist strong{grid-column:2;grid-row:1}
-#app .pay-checklist b{grid-column:2;grid-row:2;text-align:left}
-#app .btn,#app button{white-space:normal;overflow-wrap:break-word;line-height:1.3}
-#app img{max-width:100%;object-fit:contain}
-@media(max-width:450px){
- #app .access-game{grid-template-columns:44px minmax(0,1fr)!important;min-height:70px!important;padding:9px!important;gap:9px!important}
- #app .access-art{width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important}
- #app .access-art svg{width:22px!important;height:22px!important}
- #app .rs-access-copy>strong{font-size:12px!important}
- #app .rs-hub-foot{align-items:flex-start;flex-direction:column}
-}
-</style><link rel="stylesheet" href="/REFILLSHOP/admin/refills-panel-organization-v1.css?v=4"><style>
-/* Acceso privado: navegación compacta y táctil en teléfonos. */
-@media(max-width:740px){
- body{padding:0 10px!important;min-height:100dvh}
- main{width:100%;max-width:100%;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
- .top{padding:12px 0;margin-bottom:14px;gap:8px}
- .brand{font-size:14px;gap:8px}
- .brand img{width:34px;height:34px}
- .hub-heading{text-align:left;padding:8px 0 0}
- .hub-heading h1{font-size:24px;margin:8px 0 8px}
- .hub-heading p{font-size:13px;line-height:1.45;margin:6px 0 12px}
- .three-access{grid-template-columns:1fr;gap:10px;margin:14px auto 28px;max-width:100%;align-items:stretch}
- .access-game{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px;padding:10px!important;border:1px solid #294e75!important;border-radius:16px!important;background:linear-gradient(145deg,#102b49,#08182b)!important}
- .access-art{width:72px;height:72px;aspect-ratio:1;border-radius:14px}
- .access-art svg{width:38px;height:38px}
- .access-game strong{text-align:left;font-size:14px;line-height:1.35;min-height:0}
- .card{padding:15px;border-radius:16px!important}
- .card.option{grid-template-columns:44px minmax(0,1fr) 14px;gap:10px;padding:14px;min-height:84px}
- .card.option small{width:42px;height:42px}
- .btn,button{min-height:46px;font-size:13px}
- .row{display:grid;grid-template-columns:1fr}
- .row .btn,.row button{width:100%}
-}
-@media(max-width:380px){
- body{padding:0 8px!important}
- .access-game{grid-template-columns:62px minmax(0,1fr);gap:9px;padding:8px!important}
- .access-art{width:62px;height:62px}
- .hub-heading h1{font-size:22px}
-}
-</style><link rel="stylesheet" href="/REFILLSHOP/admin/refills-appearance.css?v=1"><link rel="stylesheet" href="/REFILLSHOP/assets/refills-motion.css?v=2">
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08111f">
+<meta name="robots" content="noindex,nofollow">
+<title>REFILLS SHOP · Acceso</title>
+<link rel="icon" href="/REFILLSHOP/assets/refills-icon.png">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-entry-v2.css?v=20261221-entry1">
+<script defer src="/REFILLSHOP/assets/refills-work-alerts-v1.js?v=5"></script>
+</head>
+<body>
+<main id="app" aria-live="polite" aria-busy="true"></main>
+<script>
 
-
-
-
-<style id="rs-access-fullscreen-horizontal">
-/* Keep the original blue/black visual language; widen the hub and restore horizontal access rows. */
-html,body{width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;overflow-x:hidden!important}
-body{padding:0 14px!important}
-body>main,main:has(.three-access){display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0 auto!important;padding:0 0 30px!important;box-sizing:border-box!important}
-body>main>.top{width:100%!important;max-width:none!important;margin:0 0 12px!important;padding:13px 0!important}
-#app:has(.three-access){display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0 0 24px!important;box-sizing:border-box!important}
-#app .rs-hub-intro,#app .hub-heading,#app .three-access,#app .rs-hub-foot{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
-#app .three-access{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin:8px 0 0!important;align-items:stretch!important}
-#app .access-game{
- display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;
- align-items:center!important;gap:16px!important;width:100%!important;min-width:0!important;min-height:104px!important;
- padding:12px 16px!important;text-align:left!important;overflow:hidden!important
-}
-#app .access-art{grid-column:1!important;grid-row:1!important;display:grid!important;place-items:center!important;width:76px!important;min-width:76px!important;height:76px!important;min-height:76px!important;aspect-ratio:1!important}
-#app .access-art svg{width:38px!important;height:38px!important}
-#app .rs-access-copy{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:4px!important;min-width:0!important;text-align:left!important}
-#app .rs-access-copy small{display:block!important;max-width:100%!important;overflow-wrap:anywhere!important}
-#app .rs-access-copy strong{display:block!important;min-height:0!important;text-align:left!important;max-width:100%!important;overflow-wrap:anywhere!important;font-size:clamp(13px,2vw,17px)!important}
-#app .rs-access-copy em{display:block!important;margin-top:3px!important}
-#app .rs-access-index{left:9px!important;top:8px!important}
-#app .rs-access-arrow{right:10px!important;top:8px!important}
-@media(min-width:900px){
- body{padding-inline:22px!important}
- #app .three-access{gap:14px!important}
- #app .access-game{grid-template-columns:88px minmax(0,1fr)!important;min-height:118px!important;padding:14px 18px!important}
- #app .access-art{width:88px!important;min-width:88px!important;height:88px!important;min-height:88px!important}
-}
-@media(max-width:480px){
- body{padding:0 10px!important}
- body>main>.top{gap:8px!important}
- #app .three-access{gap:10px!important}
- #app .access-game{grid-template-columns:58px minmax(0,1fr)!important;gap:11px!important;min-height:82px!important;padding:9px 10px!important}
- #app .access-art{width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;border-radius:13px!important}
- #app .access-art svg{width:29px!important;height:29px!important}
- #app .rs-access-copy small{font-size:8px!important;letter-spacing:.1em!important}
- #app .rs-access-copy strong{font-size:12px!important}
- #app .rs-access-copy em{font-size:8px!important}
-}
-@media(max-width:350px){
- body{padding:0 8px!important}
- #app .access-game{grid-template-columns:50px minmax(0,1fr)!important;gap:9px!important}
- #app .access-art{width:50px!important;min-width:50px!important;height:50px!important;min-height:50px!important}
-}
-</style><link rel="stylesheet" href="/REFILLSHOP/admin/refills-access-hub-2026.css?v=20261221-pro1">
-</head><body><div id="vx-ambient" aria-hidden="true"><div class="vx-layer vx-aurora"></div><div class="vx-layer vx-aurora b"></div><div class="vx-layer vx-aurora c"></div><div class="vx-layer vx-grid"></div><div class="vx-layer vx-traces"></div><div class="vx-layer vx-grain"></div><div class="vx-layer vx-vignette"></div><div class="vx-layer vx-scan"></div></div><main><header class="top"><div class="brand"><span class="rs-admin-shop-logo"><img src="/REFILLSHOP/assets/refills-icon.png" alt="" width="43" height="43"><span><strong>REFILLS <b>SHOP</b></strong><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></span></div><a class="btn" href="/REFILLSHOP/">Tienda</a></header><div id="app"><div class="card">Comprobando acceso…</div></div><div class="foot">REFILLS SHOP · Centro de administración</div></main><script>
 (()=>{'use strict';const SB='https://kcgjlnymhmxylrjchcvl.supabase.co',KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc',$=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=s=>s?new Date(s).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'Nunca';let session,user,me,owner,view='hub';
 function read(){for(const store of [localStorage,sessionStorage])for(const key of ['refills_shop_supabase_session_v1','sb-kcgjlnymhmxylrjchcvl-auth-token'])try{const x=JSON.parse(store.getItem(key)||'null'),s=x?.currentSession||x?.session||x;if(s?.access_token&&s.refresh_token)return{store,key,s}}catch{}return null}
 async function auth(path,{method='GET',body,token}={}){const h={apikey:KEY,accept:'application/json'};if(token)h.authorization='Bearer '+token;if(body)h['content-type']='application/json';const r=await fetch(SB+'/auth/v1'+path,{method,headers:h,body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.msg||j.message||'Sesión no válida');return j}
@@ -420,22 +33,54 @@ function routeScreen(){
  if(id!=='hub'){const map={summary:'overview',messages:'movements',history:'movements',support:'chat',methods:'payments',order:'orders',dls:'orders'};location.replace('/REFILLSHOP/admin/index.html?panel=trabajador#'+(map[id]||id));return;}
  ownerPanel();
 }
-function ownerPanel(){if(!owner&&!me.active)return denied();view='hub';document.body.classList.remove('worker-open');
-app.innerHTML=
- '<div class="rs-hub-intro"><div class="rs-hub-brand"><img src="/REFILLSHOP/assets/refills-icon.png" alt=""><span><b>REFILLS</b><small>PRIVATE OPERATIONS</small></span></div><span class="rs-hub-secure"><i></i> CONEXIÓN SEGURA</span></div>'+
- '<section class="hub-heading"><small>REFILLS SHOP / ACCESOS</small><h1>Paneles de administración</h1><p>Elige dónde quieres trabajar. Cada espacio tiene sus propias herramientas y permisos.</p></section>'+
- '<div class="three-access">'+[
-  ['general','ADM GENERAL','CONTROL TOTAL','01','M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z'],
-  ['pay','REFILLS PAY','COBROS Y CONEXIONES','02','M3 5h18v14H3zM3 10h18M7 15h4M16 14v4'],
-  ['team','ADM REFILLS SHOP','OPERACIONES DEL EQUIPO','03','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M17 11h6']
- ].filter(x=>owner||x[0]!=='general').map(([id,label,sub,index,path])=>'<button class="access-game access-'+id+'" data-access="'+id+'" aria-label="'+label+' · '+sub+'"><span class="access-art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="'+path+'"/></svg><b class="rs-access-index">'+index+'</b><i class="rs-access-arrow">↗</i></span><span class="rs-access-copy"><small>'+sub+'</small><strong>'+label+'</strong><em>ABRIR ESPACIO <b>→</b></em></span></button>').join('')+'</div>'+
- '<div class="rs-hub-foot"><span>RS / OPS</span><span>Los permisos se aplican automáticamente a cada cuenta.</span></div><div id="msg" class="notice hidden"></div>';
-document.querySelectorAll('[data-access]').forEach(el=>el.onclick=async()=>{
- try{me=await api('/staff/me')}catch(e){msg(e.message,true);return}
- if(el.dataset.access==='general'){if(owner)location.href='/REFILLSHOP/admin/index.html';else msg('ADM GENERAL es exclusivo del dueño.',true)}
- if(el.dataset.access==='pay'){if(owner||me.active)location.href=screenUrl('pay');else msg('Necesitas acceso de trabajador concedido por el dueño.',true)}
- if(el.dataset.access==='team'){if(!owner&&!me.active)join();else location.href='/REFILLSHOP/admin/index.html?panel=trabajador'}
-});
+function ownerPanel(){
+ if(!owner&&!me.active)return denied();
+ view='hub';
+ document.body.classList.remove('worker-open');
+ app.innerHTML=
+  '<header class="rs-entry-head">'+
+   '<a class="rs-entry-brand" href="/REFILLSHOP/" aria-label="REFILLS SHOP inicio"><img src="/REFILLSHOP/assets/refills-icon.png" alt=""><span><b>REFILLS <em>SHOP</em></b><small>OPERATIONS WORKSPACE</small></span></a>'+
+   '<span class="rs-entry-secure"><i></i> SESIÓN SEGURA</span>'+
+  '</header>'+
+  '<section class="rs-entry-hero">'+
+   '<span class="rs-entry-kicker">CENTRO DE OPERACIONES</span>'+
+   '<h1>¿Dónde vamos a trabajar?</h1>'+
+   '<p>Accede a tus herramientas de administración. Cada espacio respeta los permisos de tu cuenta.</p>'+
+  '</section>'+
+  '<section class="rs-entry-spaces" aria-label="Espacios de trabajo">'+
+   [
+    ['general','ADM GENERAL','Control completo de la tienda, catálogo, pedidos y finanzas','01','<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
+    ['pay','REFILLS PAY','Vinculación de teléfonos y recepción de pagos','02','<rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M9 6h6M8 10h8M8 14h5M10 18h4"/>'],
+    ['team','ADM REFILLS SHOP','Pedidos asignados, clientes y tareas del equipo','03','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 8h5M19.5 5.5v5"/>']
+   ].filter(x=>owner||x[0]!=='general').map(([id,title,description,number,path])=>
+    '<button type="button" class="rs-entry-card" data-access="'+id+'" aria-label="Abrir '+title+'">'+
+     '<span class="rs-entry-card-top"><span class="rs-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg></span><small>ESPACIO '+number+'</small></span>'+
+     '<span class="rs-entry-card-copy"><strong>'+title+'</strong><span>'+description+'</span></span>'+
+     '<span class="rs-entry-card-bottom"><b>ABRIR ESPACIO</b><i aria-hidden="true">↗</i></span>'+
+    '</button>'
+   ).join('')+
+  '</section>'+
+  '<footer class="rs-entry-footer"><span>REFILLS SHOP <b>·</b> ADMINISTRACIÓN PRIVADA</span><span>Los permisos se verifican antes de entrar.</span></footer>'+
+  '<div id="msg" class="notice" role="status" hidden></div>';
+ document.querySelectorAll('[data-access]').forEach(el=>el.onclick=async()=>{
+  const id=el.dataset.access;
+  if(el.disabled)return;
+  document.querySelectorAll('[data-access]').forEach(x=>x.disabled=true);
+  try{
+   me=await api('/staff/me');
+   if(id==='general'){
+    if(owner)location.href='/REFILLSHOP/admin/index.html';
+    else msg('ADM GENERAL está reservado para la cuenta propietaria.',true);
+   }else if(id==='pay'){
+    if(owner||me.active)location.href=screenUrl('pay');
+    else msg('Tu cuenta todavía no tiene acceso autorizado.',true);
+   }else if(id==='team'){
+    if(!owner&&!me.active)join();
+    else location.href='/REFILLSHOP/admin/index.html?panel=trabajador';
+   }
+  }catch(e){msg(e.message,true)}
+  finally{document.querySelectorAll('[data-access]').forEach(x=>x.disabled=false)}
+ });
 }
 function backButton(){return '<a class="btn backHome" href="/REFILLSHOP/admin/roles.html" aria-label="Volver a REFILLS SHOP / ACCESOS" title="Volver a REFILLS SHOP / ACCESOS">⌂</a>'}
 function bindBack(){document.querySelectorAll('.backHome').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();location.href='/REFILLSHOP/admin/roles.html'}))}
@@ -487,10 +132,16 @@ function paymentPanel(){
 }
 boot().catch(e=>{app.innerHTML='<section class="card"><h1>No se pudo abrir</h1><p>'+esc(e.message)+'</p><button onclick="location.reload()">Reintentar</button></section>'})
 })();
-</script><script>
+
+</script>
+<script>
+
 (()=>{const app=document.getElementById('app');if(!app)return;const install=()=>{if(!/^Refills Pay$/.test(app.querySelector('h1')?.textContent?.trim()||'')||app.querySelector('.rs-pay-topbar'))return;
 const bar=document.createElement('div');bar.className='rs-pay-topbar';bar.innerHTML='<strong>REFILLS PAY · CONTROL DE COBROS</strong><button class="rs-pay-menu-button" type="button" aria-expanded="false">☰ Menú</button>';
 const menu=document.createElement('nav');menu.className='rs-pay-menu';menu.innerHTML='<button data-target="payTitle">Estado de activación</button><button data-target="payStart">Vincular teléfono y activar SMS</button><button data-target="smsSettings">Permisos de Android</button><button data-target="payConnection">Conexión con la web</button><button data-target="payLastEvent">Último SMS registrado</button><button data-target="msg">Avisos e incidencias</button>';
 app.prepend(bar);document.body.append(menu);const trigger=bar.querySelector('button');const close=()=>{menu.classList.remove('open');trigger.setAttribute('aria-expanded','false')};trigger.addEventListener('click',()=>{const open=!menu.classList.contains('open');menu.classList.toggle('open',open);trigger.setAttribute('aria-expanded',String(open))});menu.addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(!b)return;const target=document.getElementById(b.dataset.target);if(target){close();target.scrollIntoView({behavior:'smooth',block:'center'});target.focus?.({preventScroll:true})}});document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!bar.contains(e.target))close()});};
 new MutationObserver(install).observe(app,{childList:true,subtree:true});install();})();
-</script><script defer src="/REFILLSHOP/assets/refills-motion.js?v=2"></script></body></html>
+
+</script>
+</body>
+</html>
