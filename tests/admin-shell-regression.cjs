@@ -1,183 +1,106 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-
 const html=fs.readFileSync('admin/index.html','utf8');
 const control=fs.readFileSync('admin/refills-control.js','utf8');
 const worker=fs.readFileSync('admin/refills-worker.js','utf8');
-const css=fs.readFileSync('admin/refills-admin-v4.css','utf8');
+const css=fs.readFileSync('admin/refills-admin-v5.css','utf8');
 const shell=fs.readFileSync('admin/refills-admin-v4-shell.js','utf8');
-const menuSearch=fs.readFileSync('admin/refills-menu-search.js','utf8');
-const roles=fs.readFileSync('admin/roles.html','utf8');
+const entry=fs.readFileSync('admin/roles.html','utf8');
+const entryCss=fs.readFileSync('admin/refills-entry-v2.css','utf8');
 const workerPage=fs.readFileSync('admin/worker.html','utf8');
-
 function ids(source){return [...source.matchAll(/\bid=["']([^"']+)["']/g)].map(m=>m[1]);}
 
-test('ADM v4 is a clean standalone shell with unique operational hooks',()=>{
- const all=ids(html);
- const duplicates=[...new Set(all.filter((id,i)=>all.indexOf(id)!==i))];
+test('new admin shell exposes unique stable hooks for auth, navigation and overlays',()=>{
+ const all=ids(html),duplicates=[...new Set(all.filter((id,i)=>all.indexOf(id)!==i))];
  assert.deepEqual(duplicates,[]);
- for(const id of ['auth-shell','admin-login','retry-auth','console','menu-drawer','menu-search','menu-groups','whoami','sign-out','refresh-all','main','crumb-name','view-eyebrow','view-title','view-description','refresh-view','rs-admin-subnav','rs-store-availability','admin-view','rs-admin-bottom-nav','notify','modal-root'])assert.ok(all.includes(id),'Missing '+id);
- assert.match(html,/refills-admin-v4\.css\?v=20261221-v4g/);
- assert.match(html,/refills-control\.js/);
- assert.match(html,/refills-worker\.js/);
- assert.match(html,/refills-admin-v4-shell\.js/);
- assert.doesNotMatch(html,/refills-admin-pro-2026\.css|refills-admin-redesign\.js|refills-vx|refills-appearance/);
+ for(const id of ['auth-shell','admin-login','retry-auth','console','menu-drawer','menu-open','menu-close','menu-backdrop','menu-search','menu-search-empty','menu-groups','whoami','sign-out','refresh-all','main','crumb-name','view-eyebrow','view-title','view-description','rs-admin-subnav','rs-store-availability','admin-view','rs-admin-bottom-nav','notify','modal-root','rs-admin-search-trigger','rs-admin-search-overlay','rs-admin-global-search','rs-admin-search-close','rs-admin-search-results'])assert.ok(all.includes(id),'Missing '+id);
+ assert.match(html,/refills-admin-v5\.css\?v=20261221-admin5/);
+ assert.match(html,/refills-control\.js\?v=20261221-admin5/);
+ assert.match(html,/refills-worker\.js\?v=20261221-admin5/);
 });
-test('Owner admin does not embed Android phone pairing screens or payment app controls',()=>{
- assert.doesNotMatch(html,/RefillsPayments|payStart|smsSettings|Refills Pay|screen=pay/);
- assert.match(roles,/payStart/);
- assert.match(worker,/roles\.html\?screen=pay/);
-});
-test('Existing real operational modules stay connected in the new interface',()=>{
- for(const fn of ['drawOverview','drawOrders','drawGames','drawOffers','drawPayments','drawCustomers','drawResellers','drawCentral','drawMarketing','drawSales','drawCash','drawMovements','drawReviews','drawTickets','drawChat'])assert.match(control,new RegExp('function '+fn+'\\('));
- assert.match(html,/refills-control\.js/);
- assert.match(html,/refills-worker\.js/);
- assert.match(worker,/function drawDevices/);
-});
-test('All owner categories and support tickets are reachable without duplicate navigation groups',()=>{
- assert.match(control,/\['orders','Operaciones','orders',\['orders','movements','chat','tickets'\]\]/);
- assert.match(control,/\['tickets','Tickets'/);
- assert.match(control,/\['payments','Ajustes'/);
-});
-test('Desktop sidebar is not hidden when navigating; mobile category navigation remains separate',()=>{
- assert.match(control,/if\(document\.body\.classList\.contains\('menu-is-open'\)\)setMenuOpen\(false\)/);
- assert.match(control,/#rs-admin-bottom-nav \[data-admin-group\]/);
- assert.match(shell,/matchMedia\('\(max-width:760px\)'\)/);
- assert.match(css,/\.admin-bottom-nav\s*\{display:none\}/);
- assert.match(css,/\.admin-sidebar\s*\{display:none!important\}/);
-});
-test('Responsive component system prevents mobile distortion and horizontal overflow',()=>{
- for(const selector of ['.main-content{overflow-x:clip}','#admin-view .record>*{min-width:0;max-width:100%;overflow-wrap:anywhere}','#admin-view table{display:block;width:100%;max-width:100%;overflow-x:auto'])assert.ok(css.includes(selector),'Missing responsive rule '+selector);
- for(const component of ['.rs-games-cards','.rs-admin-horizontal-order','.rs-live-support','.rs-cash-grid','.rs-marketing-layout','.rs-staff-finance-grid'])assert.ok(css.includes(component),'Missing component '+component);
-});
-test('Access hub remains a separate entry page instead of being embedded in the ADM',()=>{
- assert.match(html,/admin\/roles\.html/);
- assert.match(roles,/REFILLS SHOP/);
- assert.doesNotMatch(html,/id="payStart"|id="smsSettings"/);
-});
-
-test('V4 restores the real module foundation and has no remote font dependency',()=>{
- const foundation=fs.readFileSync('admin/refills-admin-v4-components.css','utf8');
- assert.ok(html.indexOf('refills-admin-v4-components.css')<html.indexOf('refills-admin-v4.css'));
+test('new shell removes the stacked legacy admin visual layers',()=>{
+ for(const legacy of ['refills-admin-v4.css','refills-admin-simple-v1.css','refills-admin-quality-v1.css','refills-admin-layout-v2.css','refills-admin-redesign.js','refills-admin-hub.js'])assert.equal(html.includes(legacy),false,'Legacy layer '+legacy);
+ assert.match(html,/refills-admin-v4-components\.css/);
  assert.match(html,/assets\/refills-dialog\.css/);
- assert.doesNotMatch(foundation,/@import\s+url/);
- assert.match(foundation,/\.record\s*\{/);
- assert.match(foundation,/\.empty\s*\{/);
- assert.match(foundation,/\.rs-hor-row\s*\{/);
 });
-test('Staff finance panel has a vertical worker selector and a separate details column',()=>{
- assert.match(css,/#admin-view #staffFinance\.list\s*\{[^}]*grid-template-columns:minmax\(190px/);
- assert.match(css,/#admin-view \.rs-staff-worker-list\s*\{[^}]*display:grid/);
- assert.match(css,/#admin-view \.rs-staff-finance-detail\s*\{[^}]*display:grid/);
- assert.match(css,/@media\(max-width:760px\)\{[^}]*#admin-view #staffFinance\.list\{grid-template-columns:minmax\(0,1fr\)\}/);
+test('original operational renderers remain available',()=>{
+ for(const fn of ['drawOverview','drawOrders','drawGames','drawOffers','drawPayments','drawCustomers','drawResellers','drawCentral','drawMarketing','drawSales','drawCash','drawMovements','drawReviews','drawTickets','drawChat','drawStaffAccess','drawTraffic'])assert.match(control,new RegExp('function '+fn+'\\('),'Missing '+fn);
+ assert.match(control,/function request\(path,options=\{\}\)/);
+ assert.match(control,/function navigate\(page,first=false\)/);
+ assert.match(control,/function runAction\(action,el\)/);
+ assert.match(html,/refills-worker\.js/);
 });
-test('Traffic charts render their actual height values and stay scrollable on phones',()=>{
- assert.match(css,/height:var\(--height,4%\)/);
- assert.match(css,/#admin-view \.rs-traffic-chart>div\s*\{[^}]*grid-template-rows:auto minmax\(0,1fr\) auto/);
- assert.match(css,/overflow-x:auto/);
+test('owner and worker permissions remain protected by the original session and staff APIs',()=>{
+ assert.match(control,/await request\('\/admin\/session'\)/);
+ assert.match(worker,/function verify\(/);
+ assert.match(worker,/cap\(/);
+ assert.match(workerPage,/panel=trabajador/);
+ assert.match(entry,/api\('\/staff\/me'\)/);
+ assert.match(entry,/owner=user\.app_metadata\?\.role==='refills_admin'/);
 });
-test('Order cards use five columns on desktop and the intended compact three-column phone layout',()=>{
- assert.match(css,/#admin-view \.rs-hor-row\s*\{[^}]*minmax\(150px,1\.75fr\).*108px/);
- assert.match(css,/#admin-view \.rs-hor-row\s*\{[^}]*minmax\(0,1\.38fr\).*76px/);
- assert.match(css,/#admin-view \.rs-hor-customer\{display:none\}/);
+test('new access gateway keeps ADM GENERAL, REFILLS PAY and team workspace routes',()=>{
+ assert.match(entry,/rs-entry-spaces/);
+ assert.match(entry,/rs-entry-card/);
+ assert.match(entry,/function paymentPanel\(\)/);
+ assert.match(entry,/RefillsPayments/);
+ assert.match(entry,/requestSmsPermission/);
+ assert.match(entry,/screenUrl\('pay'\)/);
+ assert.match(entry,/refills-pay-state/);
+ assert.match(entryCss,/\.rs-entry-spaces\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(entryCss,/@media\(max-width:760px\)[\s\S]*?\.rs-entry-spaces\{grid-template-columns:minmax\(0,1fr\)\}/);
 });
-test('Empty states, standard records and game creation panels have internal spacing',()=>{
- assert.match(css,/#admin-view \.record\s*\{[^}]*padding:13px 14px/);
- assert.match(css,/#admin-view \.empty\s*\{[^}]*display:flex/);
- assert.match(css,/#admin-view \.rs-games-create\s*\{padding:18px!important\}/);
+test('same five functional categories remain in the navigation',()=>{
+ for(const id of ['overview','orders','games','customers','payments'])assert.ok(control.includes("'"+id+"'"));
+ assert.match(control,/function renderBottomNavigation\(\)/);
+ assert.match(control,/data-admin-group/);
+ assert.match(control,/data-page/);
+ assert.match(control,/function renderMenu\(\)/);
+ assert.match(html,/id="rs-admin-bottom-nav"/);
 });
-
-test('Mobile records wrap action controls instead of crushing content into one column',()=>{
- assert.match(css,/@media\(max-width:760px\)\{[\s\S]*?#admin-view \.record\s*\{\s*flex-direction:row;\s*flex-wrap:wrap/);
- assert.match(css,/#admin-view \.record>\.row-actions\s*\{\s*flex:1 1 100%/);
+test('new UI enforces horizontal writing and consistent button sizing',()=>{
+ assert.match(css,/writing-mode:horizontal-tb/);
+ assert.match(css,/text-orientation:mixed/);
+ assert.match(css,/#admin-view :where\(button,\.btn,\[role=button\],a\.btn\)[\s\S]*?min-height:38px/);
+ assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.doesNotMatch(css,/writing-mode:\s*vertical/);
+ assert.doesNotMatch(css,/word-break:\s*break-all/);
 });
-
-test('Global admin search opens from the header and supports keyboard navigation',()=>{
+test('responsive sidebar, mobile drawer, bottom navigation and quick submenu are present',()=>{
+ assert.match(css,/\.admin-sidebar\s*\{[\s\S]*?position:sticky/);
+ assert.match(css,/body\.menu-is-open \.admin-sidebar\{transform:translateX\(0\)\}/);
+ assert.match(css,/\.menu-backdrop:not\(\[hidden\]\)/);
+ assert.match(css,/#rs-admin-bottom-nav\{/);
+ assert.match(css,/#rs-admin-subnav:not\(\[hidden\]\)/);
+ assert.match(css,/padding-bottom:calc\(70px \+ env\(safe-area-inset-bottom\)\)/);
+ assert.match(shell,/matchMedia\('\(max-width:760px\)'\)/);
+ assert.match(control,/function setMenuOpen\(open\)/);
+});
+test('global search and refresh keep their real controllers',()=>{
  assert.match(html,/id="rs-admin-search-trigger"/);
  assert.match(html,/id="rs-admin-search-overlay"/);
- assert.match(html,/id="rs-admin-global-search"/);
  assert.match(shell,/function openSearch\(\)/);
  assert.match(shell,/event\.key==='ArrowDown'/);
  assert.match(shell,/event\.key==='Enter'/);
- assert.match(menuSearch,/rs-admin-search-overlay/);
-});
-test('Heading search has its own layout and game search targets game cards',()=>{
- assert.match(css,/\.page-heading \.rs-admin-compact-search\s*\{/);
- assert.match(control,/\.rs-games-cards > \.rs-game-card/);
- assert.match(control,/filterVisibleRecords\(e\.target\.value,\$\('admin-view \.rs-games-list'\)\)/);
- assert.match(control,/filterVisibleRecords\(e\.target\.value,\$\('admin-view \.rs-offer-list'\)\)/);
- assert.doesNotMatch(control,/id="filter-games"/);
-});
-test('Refresh actions call the real loader and show a visible busy state',()=>{
  assert.match(control,/async function refreshAdminView\(button,includeAlerts=false\)/);
  assert.match(control,/await load\(S\.page\)/);
- assert.match(control,/button\.classList\.add\('is-refreshing'\)/);
- assert.match(css,/#refresh-all\.is-refreshing svg,#refresh-view\.is-refreshing svg/);
+ assert.match(control,/\$\('refresh-all'\)\.addEventListener/);
 });
-test('Visual style follows the REFILLS SHOP reference texture, component rhythm and icon alignment',()=>{
- assert.match(css,/linear-gradient\(rgba\(96,165,250,\.045\) 1px,transparent 1px\)/);
- assert.match(css,/feTurbulence type='fractalNoise'/);
- assert.match(css,/\.rs-admin-search-dialog/);
- assert.match(css,/\.page-heading \.rs-admin-compact-search/);
- assert.match(css,/\.admin-topbar/);
- assert.match(css,/#admin-view \.record/);
+test('page context is compact and removes the oversized title and per-page refresh button',()=>{
+ assert.match(html,/class="breadcrumb"/);
+ assert.match(html,/class="heading-actions"/);
+ assert.doesNotMatch(html,/id="refresh-view"/);
+ assert.match(css,/\.page-heading h1,\.page-heading p\{display:none!important\}/);
 });
-
-test('Global refresh still loads the current panel if notification polling fails',()=>{
- assert.match(control,/if\(includeAlerts&&window\.RSWorkAlerts\?\.poll\)\{try\{await window\.RSWorkAlerts\.poll\(\)\}catch\{\}\}/);
- assert.match(control,/await load\(S\.page\)/);
- assert.match(control,/finally\{button\.disabled=false;button\.classList\.remove\('is-refreshing'\)/);
+test('major admin components have responsive layout contracts',()=>{
+ for(const selector of ['#admin-view .record','#admin-view .metric','#admin-view .form-grid','#admin-view .table-wrap','#admin-view .rs-hor-row','#admin-view .panel-head','#admin-view .tabs'])assert.ok(css.includes(selector),'Missing '+selector);
+ assert.match(css,/@media\(max-width:760px\)[\s\S]*?#admin-view \.record\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/@media\(max-width:760px\)[\s\S]*?#admin-view \.form-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
 });
-
-test('Global search describes its real scope as admin sections, not records',()=>{
- assert.match(html,/Buscar una sección del administrador/);
- assert.match(html,/Buscar secciones: pedidos, catálogo, clientes, finanzas/);
- assert.match(html,/Elige una sección para abrirla/);
-});
-
-test('Admin workstation uses a real sidebar on desktop and a working drawer on mobile',()=>{
- const simple=fs.readFileSync('admin/refills-admin-simple-v1.css','utf8');
- assert.match(html,/id="menu-open"/);
- assert.match(control,/\$\('menu-open'\)\?\.addEventListener\('click',\(\)=>setMenuOpen\(true\)\)/);
- assert.match(simple,/\.console\{display:grid!important;grid-template-columns:258px minmax\(0,1fr\)!important/);
- assert.match(simple,/\.admin-sidebar\{[\s\S]*?display:flex!important;position:sticky/);
- assert.match(simple,/body\.menu-is-open \.admin-sidebar\{transform:translateX\(0\)\}/);
- assert.match(simple,/\.admin-bottom-nav\{display:none!important\}/);
- assert.match(simple,/\.admin-mobile-subnav\{display:none!important\}/);
- assert.match(simple,/@media\(max-width:760px\)[\s\S]*?\.mobile-menu-trigger\{display:inline-flex/);
- assert.match(html,/refills-admin-simple-v1\.css\?v=20261221-workstation2/);
-});
-
-test('Mobile drawer starts closed and opens through the existing accessible menu controller',()=>{
- const shell=fs.readFileSync('admin/refills-admin-v4-shell.js','utf8');
- assert.match(shell,/if\(query\.matches&&!document\.body\.classList\.contains\('menu-is-open'\)\)drawer\.hidden=true/);
- assert.match(shell,/else if\(!query\.matches\)drawer\.hidden=false/);
- assert.match(control,/function setMenuOpen\(open\)/);
- assert.match(control,/drawer\.hidden=!open/);
- assert.match(html,/refills-admin-v4-shell\.js\?v=20261221-workstation2/);
-});
-
-test('Admin uses one quality layer instead of stacking the previous conflicting layout override',()=>{
- const quality=fs.readFileSync('admin/refills-admin-quality-v1.css','utf8');
- assert.match(html,/refills-admin-quality-v1\.css\?v=20261221-quality1/);
- assert.doesNotMatch(html,/refills-admin-layout-v2\.css/);
- assert.match(quality,/#admin-view \.record\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) auto/);
- assert.match(quality,/#admin-view :where\(\.form-grid,\.rs-game-form,\.rs-cash-entry-form\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
- assert.match(quality,/#admin-view :where\(\.table-wrap,\.table-scroll,\.scroll-table,\.rs-table-wrap\)[\s\S]*?overflow-x:auto/);
- assert.match(quality,/@media\(max-width:760px\)[\s\S]*?#admin-view \.record\{grid-template-columns:minmax\(0,1fr\)/);
-});
-test('Admin text and buttons cannot split every word or stack glyphs on narrow screens',()=>{
- const quality=fs.readFileSync('admin/refills-admin-quality-v1.css','utf8');
- assert.match(quality,/#admin-view :where\(button,\.btn,\[role=button\]\)[\s\S]*?white-space:normal[\s\S]*?word-break:normal/);
- assert.match(quality,/#admin-view :where\(h1,h2,h3,h4,p,strong,small,span,label,li\)\{overflow-wrap:break-word;word-break:normal\}/);
- assert.doesNotMatch(quality,/#admin-view :is\(h2,h3,h4,p,strong,small,span,label,button\)\{overflow-wrap:anywhere\}/);
- assert.match(quality,/@media\(max-width:760px\)[\s\S]*?\.admin-bottom-nav\{display:grid!important/);
- assert.match(quality,/@media\(max-width:760px\)[\s\S]*?\.admin-mobile-subnav:not\(\[hidden\]\)\{display:block!important/);
-});
-test('Admin order rows reflow into readable two-column cards on mobile',()=>{
- const quality=fs.readFileSync('admin/refills-admin-quality-v1.css','utf8');
- assert.match(quality,/#admin-view \.rs-hor-primary\{grid-column:1\/-1;grid-row:1\}/);
- assert.match(quality,/#admin-view \.rs-hor-customer\{grid-column:1;grid-row:2/);
- assert.match(quality,/#admin-view \.rs-hor-toggle\{grid-column:2;grid-row:3/);
+test('admin and entry pages remain private and contain no privileged key',()=>{
+ assert.match(html,/robots" content="noindex,nofollow"/);
+ assert.match(entry,/robots" content="noindex,nofollow"/);
+ assert.doesNotMatch(html+entry,/service_role|sb_secret_[A-Za-z0-9_-]{20,}/i);
+ assert.match(entry,/auth\('\/user'/);
+ assert.match(entry,/refresh_token/);
 });
