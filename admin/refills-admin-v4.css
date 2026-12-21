@@ -527,3 +527,9 @@ p{color:var(--rs-muted)}
 .main-content{overflow-x:clip}
 #admin-view .record>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 #admin-view table{display:block;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+
+/* Generic unclassed module buttons inherit the same control language. */
+#admin-view button:not([class]){min-height:36px;padding:7px 11px;border:1px solid var(--rs-border);border-radius:9px;background:#10263e;color:#dceaf7;font-size:10px;font-weight:750}
+#admin-view button:not([class]):hover{border-color:#3a6b98;background:#153451}
+#admin-view button:disabled{opacity:.46;cursor:not-allowed}
+@media(max-width:760px){.rs-bottom-tab small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:7.5px}}
