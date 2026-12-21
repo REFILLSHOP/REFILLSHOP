@@ -135,3 +135,12 @@ test('new dark blue storefront and admin themes are loaded',()=>{
  assert.match(html,/refills-visual-upgrade-v1\.css/);
  assert.match(admin,/refills-admin-v4\.css\?v=20261221-v4/);
 });
+
+test('automatic player ID verification also starts for guest customers',()=>{
+ const queue=fn('queuePlayerVerification','verifyPlayerIdentity');
+ assert.match(queue,/if\(s\.page!==\x27detalle\x27\|\|!offer\|\|/);
+ assert.doesNotMatch(queue,/!s\.user/,'La cola no debe bloquearse porque el comprador aún no tiene sesión; verifyPlayerIdentity crea la sesión invitada.');
+ assert.match(queue,/void verifyPlayerIdentity\(generation\)/);
+ const verify=fn('verifyPlayerIdentity','rsDlsAttachOffers');
+ assert.match(verify,/if\(!s\.user\)\{try\{await ensureGuestSession\(\)\}/,'La verificación debe crear o recuperar la sesión invitada.');
+});
