@@ -133,5 +133,5 @@ test('new dark blue storefront and admin themes are loaded',()=>{
  const html=fs.readFileSync('index.html','utf8');
  const admin=fs.readFileSync('admin/index.html','utf8');
  assert.match(html,/refills-visual-upgrade-v1\.css/);
- assert.match(admin,/refills-admin-pro-2026\.css\?v=20261221-pro1/);
+ assert.match(admin,/refills-admin-v4\.css\?v=20261221-v4/);
 });
