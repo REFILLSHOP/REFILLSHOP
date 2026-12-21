@@ -457,14 +457,10 @@ async function adminPollOrders(visibleStatus=false){
     n.onclick=()=>{window.focus();navigate('orders');n.close()};
    }catch{}}
   }
-  const actionable=added.filter(o=>o.status==='pending');
-  if(actionable.length)flash('Llegaron '+actionable.length+' pedidos pendientes. Revisa Pedidos.');
-  const current=oldState!==orders.map(o=>o.id+':'+o.status).join(',');
-  if(S.page==='overview'&&$('rs-admin-order-alert-box'))$('rs-admin-order-alert-box').innerHTML=adminOrderAlertPanel();
-  if(S.page==='orders'&&!S.busy&&(current||Date.now()-Number(S.lastOrdersAutoRefresh||0)>30000)&&document.activeElement?.id!=='filter-orders'){const currentOrders=await request(adminHistoryPath());S.cache.orders=currentOrders;S.lastOrdersAutoRefresh=Date.now();drawOrders()}
+    const current=oldState!==orders.map(o=>o.id+':'+o.status).join(',');
+    if(S.page==='orders'&&!S.busy&&(current||Date.now()-Number(S.lastOrdersAutoRefresh||0)>30000)&&document.activeElement?.id!=='filter-orders'){const currentOrders=await request(adminHistoryPath());S.cache.orders=currentOrders;S.lastOrdersAutoRefresh=Date.now();drawOrders()}
   else if(S.page==='orders'){const el=$('rs-admin-pending-number');if(el)el.textContent=String(S.orderAlerts.pendingCount)}
-  if(visibleStatus)flash('Pedidos sincronizados: '+S.orderAlerts.pendingCount+' pendientes.');
- }catch(error){if(visibleStatus)guarded(error);else console.warn('Avisos:',error?.message||error)}
+   }catch(error){if(visibleStatus)guarded(error);else console.warn('Avisos:',error?.message||error)}
  finally{S.orderAlertBusy=false}
 }
 function startAdminOrderAlerts(){
