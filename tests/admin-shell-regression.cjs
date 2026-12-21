@@ -38,3 +38,12 @@ test('long order references and tables cannot widen the admin viewport',()=>{
  assert.match(css,/#admin-view table\s*\{display:block;max-width:100%;overflow-x:auto/);
  assert.match(css,/#admin-view \.record>\*\s*\{min-width:0;overflow-wrap:anywhere\}/);
 });
+
+test('Admin v4 keeps the operational renderer and worker entry available',()=>{
+ const control=fs.readFileSync('admin/refills-control.js','utf8');
+ const worker=fs.readFileSync('admin/worker.html','utf8');
+ assert.match(html,/refills-control\.js/);
+ assert.match(html,/refills-worker\.js/);
+ assert.match(worker,/index\.html\?panel=trabajador/);
+ for(const fn of ['drawOverview','drawOrders','drawGames','drawOffers','drawPayments','drawCustomers','drawResellers','drawCentral','drawMarketing','drawSales','drawCash','drawMovements','drawReviews','drawTickets','drawChat'])assert.match(control,new RegExp('function '+fn+'\\('));
+});
