@@ -15,9 +15,9 @@ test('new admin shell exposes unique stable hooks for auth, navigation and overl
  const all=ids(html),duplicates=[...new Set(all.filter((id,i)=>all.indexOf(id)!==i))];
  assert.deepEqual(duplicates,[]);
  for(const id of ['auth-shell','admin-login','retry-auth','console','menu-drawer','menu-close','menu-backdrop','menu-search','menu-search-empty','menu-groups','whoami','sign-out','refresh-all','main','crumb-name','view-eyebrow','view-title','view-description','rs-admin-subnav','rs-store-availability','admin-view','rs-admin-bottom-nav','notify','modal-root','rs-admin-search-trigger','rs-admin-search-overlay','rs-admin-global-search','rs-admin-search-close','rs-admin-search-results'])assert.ok(all.includes(id),'Missing '+id);
- assert.match(html,/refills-admin-v5\.css\?v=20261221-admin5/);
- assert.match(html,/refills-control\.js\?v=20261221-admin5/);
- assert.match(html,/refills-worker\.js\?v=20261221-admin5/);
+ assert.match(html,/refills-admin-v5\.css\?v=20261221-admin6/);
+ assert.match(html,/refills-control\.js\?v=20261221-admin6/);
+ assert.match(html,/refills-worker\.js\?v=20261221-admin6/);
 });
 test('new shell removes the stacked legacy admin visual layers',()=>{
  for(const legacy of ['refills-admin-v4.css','refills-admin-simple-v1.css','refills-admin-quality-v1.css','refills-admin-layout-v2.css','refills-admin-redesign.js','refills-admin-hub.js'])assert.equal(html.includes(legacy),false,'Legacy layer '+legacy);
@@ -116,5 +116,5 @@ test('overview and schedule panels have dedicated responsive visual components',
  assert.match(control,/¿Qué necesita atención\?/);
  assert.match(control,/rs-intelligence-grid/);
  for(const selector of ['#admin-view .rs-overview-intro','#admin-view .work-lanes','#admin-view .owner-shortcuts','#admin-view .rs-dashboard-line','#admin-view .owner-revenue','#rs-store-availability .rs-availability-card'])assert.ok(css.includes(selector),'Missing '+selector);
- assert.match(css,/@media\(max-width:760px\)[\s\S]*?#admin-view \.rs-intelligence-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(css,/@media\(max-width:760px\)[\s\S]*?#admin-view \.rs-intelligence-grid\{grid-template-columns:minmax\(0,1fr\);gap:/);
 });
