@@ -171,3 +171,14 @@ test('guest buyers are labelled without registration and excluded from public we
  assert.doesNotMatch(migration,/limit 3/i);
  assert.match(migration,/public\.rs_rewards_spending_rank\(b\.week_date\)/);
 });
+
+test('guest status is snapshotted on new orders so later registration cannot add old guest purchases to ranking',()=>{
+ const backend=fs.readFileSync('supabase/functions/rs10-api/index.ts','utf8');
+ const migration=fs.readFileSync('supabase/migrations/20261221200000_rs49_guest_order_registration_snapshot.sql','utf8');
+ assert.match(backend,/is_anonymous\?:boolean/);
+ assert.match(backend,/customer_is_guest:user\.is_anonymous===true/);
+ assert.match(migration,/add column if not exists customer_is_guest boolean not null default false/);
+ assert.match(migration,/o\.customer_is_guest is not true/);
+ assert.match(migration,/e\.customer_is_guest is true or p\.user_id is null/);
+ assert.match(migration,/d\.customer_is_guest is true or p\.user_id is null/);
+});
