@@ -28,6 +28,7 @@ alert:'<path d="M12 2 2 21h20z"/><path d="M12 9v5M12 17h.01"/>'
 const ico=(name)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.shield)+'</svg>';
 const MENU=[
  ['chat','Soporte en directo','customers','Conversaciones con clientes'],
+ ['tickets','Tickets','customers','Solicitudes de soporte de clientes'],
  ['marketing','Marketing y publicidad','offers','Publicaciones para la tienda'],
  ['overview','Inicio','overview','Qué necesita atención y cómo va la tienda'],
  ['games','Juegos','games','Crear y administrar juegos'],
@@ -47,11 +48,11 @@ const MENU=[
  ['traffic','Visitas','overview','Personas y páginas vistas']
 ];
 const GROUPS=[
- ['overview','Resumen','overview',['overview','traffic','sales','marketing']],
- ['orders','Pedidos','orders',['orders','movements','chat']],
+ ['overview','Resumen','overview',['overview','sales','traffic','marketing']],
+ ['orders','Operaciones','orders',['orders','movements','chat','tickets']],
  ['games','Catálogo','games',['games','offers','rewards']],
  ['customers','Personas','customers',['customers','resellers','staff','reviews']],
- ['payments','Configuración','payments',WORKER_MODE?['payments','centralone','partnerapi']:['payments','centralone','partnerapi','finances']]
+ ['payments','Finanzas e integraciones','payments',WORKER_MODE?['payments','centralone','partnerapi']:['payments','centralone','partnerapi','finances']]
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
 let activeSubnavGroup='overview';
@@ -60,7 +61,7 @@ function renderBottomNavigation(){
  const nav=$('rs-admin-bottom-nav'),sub=$('rs-admin-subnav');if(!nav||!sub)return;
  nav.innerHTML=GROUPS.map(g=>'<button type="button" class="rs-bottom-tab '+(activeSubnavGroup===g[0]?'active':'')+'" data-admin-group="'+g[0]+'" aria-expanded="'+(subnavOpen&&activeSubnavGroup===g[0])+'"><span>'+ico(g[2])+'</span><small>'+esc(g[1])+'</small></button>').join('');
  const group=GROUPS.find(g=>g[0]===activeSubnavGroup)||GROUPS[0];
- const categories={overview:'notes',orders:'orders,dls',chat:'support',movements:'messages',resellers:'deposits'};
+ const categories={overview:'notes',orders:'orders,dls',chat:'support',tickets:'tickets',movements:'messages',resellers:'deposits'};
  sub.innerHTML='<div class="rs-subnav-head"><strong>'+esc(group[1])+'</strong><button type="button" data-subnav-close aria-label="Cerrar submenú">✕</button></div><div class="rs-subnav-items">'+group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="rs-subnav-item '+(S.page===id?'active':'')+'" data-page="'+id+'"><span>'+ico(m[2])+'</span><b>'+esc(m[1])+'</b>'+adminWorkBadge(categories[id]||'')+'</button>':''}).join('')+'</div>';
  sub.hidden=!subnavOpen;
 }
@@ -179,7 +180,7 @@ function updateMobileDockBadges(){
 }
 function renderMenu(){
  const active=groupFor(S.page),badges={overview:'notes',orders:'orders,dls,support,messages',customers:'deposits',payments:'devices,methods'};
- const cats={overview:'notes',orders:'orders,dls',chat:'support',movements:'messages',resellers:'deposits'};
+ const cats={overview:'notes',orders:'orders,dls',chat:'support',tickets:'tickets',movements:'messages',resellers:'deposits'};
  const root=$('menu-groups');if(!root)return;
  root.innerHTML=GROUPS.map(g=>{
   const expanded=g[0]===active[0];
