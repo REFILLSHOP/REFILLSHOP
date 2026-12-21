@@ -135,3 +135,16 @@ test('Global search describes its real scope as admin sections, not records',()=
  assert.match(html,/Buscar secciones: pedidos, catálogo, clientes, finanzas/);
  assert.match(html,/Elige una sección para abrirla/);
 });
+
+test('Admin workstation uses a real sidebar on desktop and a working drawer on mobile',()=>{
+ const simple=fs.readFileSync('admin/refills-admin-simple-v1.css','utf8');
+ assert.match(html,/id="menu-open"/);
+ assert.match(control,/\$\('menu-open'\)\?\.addEventListener\('click',\(\)=>setMenuOpen\(true\)\)/);
+ assert.match(simple,/\.console\{display:grid!important;grid-template-columns:258px minmax\(0,1fr\)!important/);
+ assert.match(simple,/\.admin-sidebar\{[\s\S]*?display:flex!important;position:sticky/);
+ assert.match(simple,/body\.menu-is-open \.admin-sidebar\{transform:translateX\(0\)\}/);
+ assert.match(simple,/\.admin-bottom-nav\{display:none!important\}/);
+ assert.match(simple,/\.admin-mobile-subnav\{display:none!important\}/);
+ assert.match(simple,/@media\(max-width:760px\)[\s\S]*?\.mobile-menu-trigger\{display:inline-flex/);
+ assert.match(html,/refills-admin-simple-v1\.css\?v=20261221-workstation2/);
+});
