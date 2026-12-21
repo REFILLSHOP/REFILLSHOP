@@ -7,6 +7,7 @@ const control=fs.readFileSync('admin/refills-control.js','utf8');
 const worker=fs.readFileSync('admin/refills-worker.js','utf8');
 const css=fs.readFileSync('admin/refills-admin-v4.css','utf8');
 const shell=fs.readFileSync('admin/refills-admin-v4-shell.js','utf8');
+const menuSearch=fs.readFileSync('admin/refills-menu-search.js','utf8');
 const roles=fs.readFileSync('admin/roles.html','utf8');
 const workerPage=fs.readFileSync('admin/worker.html','utf8');
 
