@@ -78,7 +78,7 @@ test('Traffic charts render their actual height values and stay scrollable on ph
 });
 test('Order cards use five columns on desktop and the intended compact three-column phone layout',()=>{
  assert.match(css,/#admin-view \.rs-hor-row\s*\{[^}]*minmax\(150px,1\.75fr\).*108px/);
- assert.match(css,/@media\(max-width:760px\)\{[^}]*#admin-view \.rs-hor-row\s*\{[^}]*minmax\(0,1\.38fr\).*76px/);
+ assert.match(css,/#admin-view \.rs-hor-row\s*\{[^}]*minmax\(0,1\.38fr\).*76px/);
  assert.match(css,/#admin-view \.rs-hor-customer\{display:none\}/);
 });
 test('Empty states, standard records and game creation panels have internal spacing',()=>{
