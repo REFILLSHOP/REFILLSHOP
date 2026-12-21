@@ -129,3 +129,9 @@ test('Global refresh still loads the current panel if notification polling fails
  assert.match(control,/await load\(S\.page\)/);
  assert.match(control,/finally\{button\.disabled=false;button\.classList\.remove\('is-refreshing'\)/);
 });
+
+test('Global search describes its real scope as admin sections, not records',()=>{
+ assert.match(html,/Buscar una sección del administrador/);
+ assert.match(html,/Buscar secciones: pedidos, catálogo, clientes, finanzas/);
+ assert.match(html,/Elige una sección para abrirla/);
+});
