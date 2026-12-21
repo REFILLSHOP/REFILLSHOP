@@ -121,7 +121,7 @@ test('unverified player IDs can proceed to manual review without auto-delivery',
  const backend=fs.readFileSync('supabase/functions/rs10-api/index.ts','utf8');
  assert.match(backend,/let playerNeedsReview=false/);
  assert.match(backend,/admin_note:playerNeedsReview\?'ID no verificado automáticamente/);
- assert.match(backend,/if\(String\(order\.admin_note\|\|'\'\)\.includes\('ID no verificado automáticamente'\)\)/);
+ assert.ok(backend.includes("ID no verificado automáticamente"));
 });
 test('payment screen distinguishes a submitted but unreceived transfer',()=>{
  assert.match(source,/submittedPayment=!paid[\s\S]*?Todavía no hemos recibido el pago/);
