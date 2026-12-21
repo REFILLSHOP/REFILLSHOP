@@ -331,14 +331,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* REFILLS SHOP · Mobile bottom-sheet navigation and dashboard refinement. */
 @media(max-width:760px){
- #rs-admin-subnav{
+ #rs-admin-subnav:not([hidden]){
   position:fixed;inset:0;z-index:990;display:flex!important;align-items:flex-end;justify-content:center;
   width:100%;max-height:none;overflow:hidden;margin:0;padding:12px 10px calc(64px + env(safe-area-inset-bottom));
   border:0;border-radius:0;background:linear-gradient(180deg,transparent 24%,rgba(2,8,18,.55) 100%);
   opacity:0;visibility:hidden;pointer-events:none;transform:translateY(14px);
   transition:opacity .2s ease,transform .24s cubic-bezier(.2,.75,.25,1),visibility .24s
  }
- #rs-admin-subnav.is-open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+ #rs-admin-subnav:not([hidden]).is-open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
  #rs-admin-subnav[aria-hidden="true"]{pointer-events:none}
  #rs-admin-subnav .rs-subnav-sheet{
   display:flex;flex-direction:column;gap:9px;width:min(100%,620px);max-height:min(45dvh,390px);min-width:0;
