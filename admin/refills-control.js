@@ -56,14 +56,15 @@ const GROUPS=[
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
 let activeSubnavGroup='overview';
-let subnavOpen=true;
+let subnavOpen=false;
 function renderBottomNavigation(){
  const nav=$('rs-admin-bottom-nav'),sub=$('rs-admin-subnav');if(!nav||!sub)return;
- nav.innerHTML=GROUPS.map(g=>'<button type="button" class="rs-bottom-tab '+(activeSubnavGroup===g[0]?'active':'')+'" data-admin-group="'+g[0]+'" aria-expanded="'+(subnavOpen&&activeSubnavGroup===g[0])+'"><span>'+ico(g[2])+'</span><small>'+esc(g[1])+'</small></button>').join('');
+ nav.innerHTML=GROUPS.map(g=>'<button type="button" class="rs-bottom-tab '+(activeSubnavGroup===g[0]?'active':'')+'" data-admin-group="'+g[0]+'" aria-controls="rs-admin-subnav" aria-expanded="'+(subnavOpen&&activeSubnavGroup===g[0])+'"><span>'+ico(g[2])+'</span><small>'+esc(g[1])+'</small></button>').join('');
  const group=GROUPS.find(g=>g[0]===activeSubnavGroup)||GROUPS[0];
  const categories={overview:'notes',orders:'orders,dls',chat:'support',tickets:'tickets',movements:'messages',resellers:'deposits'};
- sub.innerHTML='<div class="rs-subnav-items">'+group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="rs-subnav-item '+(S.page===id?'active':'')+'" data-page="'+id+'"><span>'+ico(m[2])+'</span><b>'+esc(m[1])+'</b>'+adminWorkBadge(categories[id]||'')+'</button>':''}).join('')+'</div>';
- sub.hidden=!subnavOpen;
+ sub.innerHTML='<div class="rs-subnav-sheet"><span class="rs-subnav-handle" aria-hidden="true"></span><div class="rs-subnav-header"><div><small>SECCIONES DE</small><strong>'+esc(group[1])+'</strong></div><button type="button" class="rs-subnav-close" data-subnav-close aria-label="Cerrar submenú">×</button></div><div class="rs-subnav-items">'+group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="rs-subnav-item '+(S.page===id?'active':'')+'" data-page="'+id+'"><span>'+ico(m[2])+'</span><b>'+esc(m[1])+'</b>'+adminWorkBadge(categories[id]||'')+'<i aria-hidden="true">›</i></button>':''}).join('')+'</div></div>';
+ sub.classList.toggle('is-open',subnavOpen);
+ sub.setAttribute('aria-hidden',String(!subnavOpen));
 }
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,ordersHistory:true,orderViewFilter:'all',cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
 function flash(message,error=false){
@@ -595,7 +596,14 @@ async function pollProviderBalance(){
  }catch(e){S.providerBalance={verified:false,reason:e.message||'No se pudo consultar el saldo'};}
  finally{S.providerBusy=false;const box=$('rs-provider-balance-box');if(box&&!box.contains(document.activeElement))box.innerHTML=providerBalancePanel(S.page==='overview');}
 }
-function rsAvailabilityPanel(){const a=S.cache.commerce?.availability,known=typeof a?.paused==='boolean';return '<section class="surface section" style="border:1px solid #4178aa;padding:16px;margin-bottom:12px"><div class="panel-head"><div><h2>Horario y pagos</h2><small>Atención manual: 10:00 a 22:00 · horario del negocio</small></div>'+tag(!known?'Consultando':a.open?'Pagos activos':a.paused?'Pagos pausados':'Cerrada',a?.open?'good':'warn')+'</div><p>'+esc(!known?'Consulta el estado antes de cambiar los pagos.':a.paused?'Ningún cliente puede iniciar un pago nuevo.':!a.baseEnabled?'Ventas generales desactivadas en Finanzas.':'Se reciben pedidos las 24 horas.')+'</p><button type="button" class="btn '+(!known||a.paused?'primary':'danger')+' full" data-action="'+(!known?'refresh-store-pause':'toggle-store-pause')+'">'+(!known?'Consultar estado de pagos':a.paused?'Activar todos los pagos':'Desactivar todos los pagos')+'</button></section>'}
+function rsAvailabilityPanel(){
+ const a=S.cache.commerce?.availability,known=typeof a?.paused==='boolean';
+ const state=!known?'Consultando':a.open?'Pagos activos':a.paused?'Pagos pausados':'Cerrada';
+ const description=!known?'Consulta el estado antes de cambiar los pagos.':a.paused?'Ningún cliente puede iniciar un pago nuevo.':!a.baseEnabled?'Ventas generales desactivadas en Finanzas.':'Se reciben pedidos las 24 horas.';
+ const action=!known?'Consultar estado de pagos':a.paused?'Activar todos los pagos':'Desactivar todos los pagos';
+ const actionType=!known?'refresh-store-pause':'toggle-store-pause';
+ return '<section class="rs-availability-card"><span class="rs-availability-icon">'+ico('payments')+'</span><div class="rs-availability-copy"><div class="rs-availability-heading"><h2>Horario y pagos</h2>'+tag(state,a?.open?'good':'warn')+'</div><p>'+esc(description)+'</p></div><div class="rs-availability-action"><button type="button" class="btn '+(!known||a.paused?'primary':'danger')+'" data-action="'+actionType+'">'+action+'</button><small>Atención manual · 10:00 a 22:00</small></div></section>';
+}
 function rsPaintAvailability(){if(WORKER_MODE){$('rs-store-availability').hidden=true;return}const box=$('rs-store-availability');if(box){box.hidden=S.page!=='overview';box.innerHTML=rsAvailabilityPanel()}}
 let lastAdminInteraction=Date.now();
 for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,()=>{lastAdminInteraction=Date.now()},{passive:true});
@@ -603,7 +611,7 @@ async function rsAdminPresence(paused){if(typeof paused!=='boolean'&&(document.v
 function dashboardOrder(o){
  const paid=o.paymentStatus==='paid';
  const payment=paid?'<span class="rs-dashboard-payment is-paid">Pago confirmado</span>':'<span class="rs-dashboard-payment is-unpaid">Pago pendiente</span>';
- return '<article class="rs-dashboard-line"><div class="rs-dashboard-order-main"><strong>'+esc(o.game||'Pedido')+' · '+esc(o.offer||'Oferta')+'</strong><small>'+esc(o.code||'')+' · '+date(o.created)+'</small></div><div class="rs-dashboard-order-state">'+status(o.status)+payment+'</div></article>';
+ return '<article class="rs-dashboard-line"><div class="rs-dashboard-order-main"><span class="rs-dashboard-order-icon">'+ico('orders')+'</span><div><strong>'+esc(o.game||'Pedido')+' · '+esc(o.offer||'Oferta')+'</strong><small>'+esc(o.code||'Pedido sin código')+' · '+date(o.created)+'</small></div></div><div class="rs-dashboard-order-state">'+status(o.status)+payment+'</div></article>';
 }
 function drawOverview(){
  rsPaintAvailability();
@@ -611,32 +619,33 @@ function drawOverview(){
  const unpaid=orders.filter(o=>o.status==='pending'&&o.paymentStatus!=='paid').length;
  const paid=orders.filter(o=>o.paymentStatus==='paid'&&o.status!=='completed').length;
  const processing=orders.filter(o=>['processing','partially_completed'].includes(o.status)).length;
+ const attention=unpaid+paid+processing;
  const latest=orders.slice().sort((a,b)=>new Date(b.created)-new Date(a.created)).slice(0,5);
  $('admin-view').innerHTML=
- '<section class="rs-overview-intro"><div><small>RESUMEN DEL NEGOCIO</small><h2>¿Qué necesita atención?</h2><p>Revisa los pedidos y continúa tu trabajo desde aquí.</p></div><span class="rs-overview-status"><i></i> Sistema activo</span></section>'+
- '<section class="rs-overview-block"><div class="rs-overview-title"><h2>Estado de los pedidos</h2><span>Actualizado al entrar</span></div>'+
+ '<section class="rs-overview-intro"><div class="rs-overview-intro-copy"><small>REFILLS SHOP · CENTRO DE OPERACIONES</small><h2>¿Qué necesita atención?</h2><p>Una vista rápida de los pedidos y las tareas que puedes resolver ahora.</p></div><div class="rs-overview-status"><span><i></i> Sistema activo</span><strong>'+attention+'</strong><small>'+(attention===1?'tarea pendiente':'tareas pendientes')+'</small></div></section>'+
+ '<section class="rs-overview-block rs-overview-orders"><div class="rs-overview-title"><div><h2>Estado de los pedidos</h2><p>Prioridades actuales de la tienda</p></div><span>Vista general</span></div>'+
  '<div class="work-lanes">'+
- '<button class="work-lane rs-lane-unpaid" data-page="orders"><span class="rs-lane-icon">'+ico('payments')+'</span><span class="rs-lane-label">Esperan pago</span><b>'+unpaid+'</b><small>Ver pedidos <i>→</i></small></button>'+
- '<button class="work-lane rs-lane-paid" data-page="orders"><span class="rs-lane-icon">'+ico('check')+'</span><span class="rs-lane-label">Pagados por entregar</span><b>'+paid+'</b><small>Ver entregas <i>→</i></small></button>'+
- '<button class="work-lane rs-lane-process" data-page="orders"><span class="rs-lane-icon">'+ico('refresh')+'</span><span class="rs-lane-label">En proceso</span><b>'+processing+'</b><small>Ver seguimiento <i>→</i></small></button>'+
+ '<button class="work-lane rs-lane-unpaid" data-page="orders"><span class="rs-lane-icon">'+ico('payments')+'</span><span class="rs-lane-copy"><strong>Esperan pago</strong><small>Revisar comprobantes</small></span><b>'+unpaid+'</b><i aria-hidden="true">›</i></button>'+
+ '<button class="work-lane rs-lane-paid" data-page="orders"><span class="rs-lane-icon">'+ico('check')+'</span><span class="rs-lane-copy"><strong>Pagados por entregar</strong><small>Completar recargas</small></span><b>'+paid+'</b><i aria-hidden="true">›</i></button>'+
+ '<button class="work-lane rs-lane-process" data-page="orders"><span class="rs-lane-icon">'+ico('refresh')+'</span><span class="rs-lane-copy"><strong>En proceso</strong><small>Seguir la entrega</small></span><b>'+processing+'</b><i aria-hidden="true">›</i></button>'+
  '</div></section>'+
- '<section class="rs-overview-block"><div class="rs-overview-title"><h2>Accesos directos</h2><span>Elige una tarea</span></div>'+
+ '<section class="rs-overview-block rs-overview-shortcuts"><div class="rs-overview-title"><div><h2>Accesos directos</h2><p>Abre las herramientas que más utilizas.</p></div></div>'+
  '<div class="owner-shortcuts">'+
- '<button class="owner-shortcut rs-shortcut-orders" data-page="orders"><span class="owner-icon">'+ico('orders')+'</span><span><strong>Pedidos</strong><small>Pagos y entregas</small></span><i>→</i></button>'+
- '<button class="owner-shortcut rs-shortcut-chat" data-page="chat"><span class="owner-icon">'+ico('customers')+'</span><span><strong>Conversaciones</strong><small>Atender clientes</small></span><i>→</i></button>'+
- '<button class="owner-shortcut rs-shortcut-catalog" data-page="games"><span class="owner-icon">'+ico('games')+'</span><span><strong>Catálogo</strong><small>Juegos y ofertas</small></span><i>→</i></button>'+
- '<button class="owner-shortcut rs-shortcut-payments" data-page="payments"><span class="owner-icon">'+ico('payments')+'</span><span><strong>Pagos</strong><small>Tasas y métodos</small></span><i>→</i></button>'+
- '<button class="owner-shortcut rs-shortcut-finances" data-page="finances"><span class="owner-icon">'+ico('payments')+'</span><span><strong>Caja y finanzas</strong><small>Tu saldo e ingresos</small></span><i>→</i></button>'+
+ '<button class="owner-shortcut rs-shortcut-orders" data-page="orders"><span class="owner-icon">'+ico('orders')+'</span><span><strong>Pedidos</strong><small>Pagos y entregas</small></span><i>›</i></button>'+
+ '<button class="owner-shortcut rs-shortcut-chat" data-page="chat"><span class="owner-icon">'+ico('customers')+'</span><span><strong>Conversaciones</strong><small>Atender clientes</small></span><i>›</i></button>'+
+ '<button class="owner-shortcut rs-shortcut-catalog" data-page="games"><span class="owner-icon">'+ico('games')+'</span><span><strong>Catálogo</strong><small>Juegos y ofertas</small></span><i>›</i></button>'+
+ '<button class="owner-shortcut rs-shortcut-payments" data-page="payments"><span class="owner-icon">'+ico('payments')+'</span><span><strong>Pagos</strong><small>Tasas y métodos</small></span><i>›</i></button>'+
+ '<button class="owner-shortcut rs-shortcut-finances" data-page="finances"><span class="owner-icon">'+ico('payments')+'</span><span><strong>Caja y finanzas</strong><small>Saldo e ingresos</small></span><i>›</i></button>'+
  '</div></section>'+
  '<div class="owner-columns rs-intelligence-grid">'+
- '<section class="surface section rs-recent-card"><div class="panel-head"><div><h2>Últimos pedidos</h2><small>Actividad reciente de la tienda</small></div><button class="btn secondary small" data-page="orders">Ver todos</button></div>'+
+ '<section class="surface section rs-recent-card"><div class="panel-head"><div><h2>Últimos pedidos</h2><small>Los cinco pedidos más recientes</small></div><button class="btn secondary small" data-page="orders">Ver todos <span aria-hidden="true">›</span></button></div>'+
  (latest.length?'<div class="rs-recent-list">'+latest.map(dashboardOrder).join('')+'</div>':empty('Aún no hay pedidos','Los pedidos nuevos aparecerán aquí.'))+
  '</section>'+
- '<section class="surface section rs-stats-card"><div class="panel-head"><div><h2>Tu tienda en cifras</h2><small>Actividad reciente</small></div></div>'+
- '<div class="owner-revenue"><span>Visitas de hoy</span><strong>'+esc(traffic?.todayVisitors??'—')+'</strong></div>'+
- '<div class="owner-revenue"><span>Clientes en línea</span><strong>'+esc(traffic?.activeVisitors??'—')+'</strong></div>'+
- '<div class="owner-revenue"><span>Ventas · 30 días</span><strong>'+esc(sales?.count??'—')+'</strong></div>'+
- '<button data-page="traffic" class="btn secondary full">Ver estadísticas</button>'+
+ '<section class="surface section rs-stats-card"><div class="panel-head"><div><h2>Tu tienda en cifras</h2><small>Indicadores de actividad</small></div><span class="rs-stats-mark">'+ico('overview')+'</span></div>'+
+ '<div class="owner-revenue"><span>Visitas de hoy</span><strong>'+esc(traffic?.todayVisitors??'—')+'</strong><small>Personas que visitaron la tienda</small></div>'+
+ '<div class="owner-revenue"><span>Clientes en línea</span><strong>'+esc(traffic?.activeVisitors??'—')+'</strong><small>Sesiones activas ahora</small></div>'+
+ '<div class="owner-revenue"><span>Ventas · 30 días</span><strong>'+esc(sales?.count??'—')+'</strong><small>Pedidos contabilizados</small></div>'+
+ '<button data-page="traffic" class="btn secondary full">Ver estadísticas <span aria-hidden="true">›</span></button>'+
  '</section></div>'+
  '<details class="rs-overview-more"><summary>Más herramientas y avisos <span>Mostrar</span></summary><div class="rs-overview-more-grid">'+
  '<section class="surface section"><h2>Avisos de pedidos</h2><div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div></section>'+
@@ -1201,8 +1210,20 @@ $('menu-groups')?.addEventListener('click',event=>{
 });
 document.addEventListener('click',e=>{
  const groupButton=e.target.closest('button[data-admin-group]');
- if(groupButton){activeSubnavGroup=groupButton.dataset.adminGroup;subnavOpen=true;renderBottomNavigation();return}
+ if(groupButton){
+  const nextGroup=groupButton.dataset.adminGroup;
+  if(activeSubnavGroup===nextGroup&&subnavOpen)subnavOpen=false;
+  else{activeSubnavGroup=nextGroup;subnavOpen=true}
+  renderBottomNavigation();return;
+ }
  if(e.target.closest('[data-subnav-close]')){subnavOpen=false;renderBottomNavigation();return}
+});
+document.addEventListener('click',e=>{
+ if(!subnavOpen||e.target.closest('#rs-admin-subnav .rs-subnav-sheet,#rs-admin-bottom-nav'))return;
+ subnavOpen=false;renderBottomNavigation();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&subnavOpen){subnavOpen=false;renderBottomNavigation()}
 });
 document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-page],button[data-action]');
@@ -1341,7 +1362,7 @@ $('refresh-all').addEventListener('click',()=>void refreshAdminView($('refresh-a
 $('sign-out').addEventListener('click',async()=>{await S.client.auth.signOut();for(const storage of [localStorage,sessionStorage]){storage.removeItem('refills_shop_supabase_session_v1');storage.removeItem('sb-kcgjlnymhmxylrjchcvl-auth-token');}location.replace('/REFILLSHOP/');});
 $('modal-root').addEventListener('click',e=>{if(e.target.id==='modal-root')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-window.addEventListener('hashchange',()=>{if(S.user){S.page=pageFromHash();navigate(S.page,true)}});
+window.addEventListener('hashchange',()=>{if(S.user){subnavOpen=false;S.page=pageFromHash();navigate(S.page,true)}});
 async function start(){
  S.client=createAdminClient();
  try{
