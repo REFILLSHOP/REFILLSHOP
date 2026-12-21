@@ -73,8 +73,9 @@ test('desktop sidebar and mobile slide-up submenu use the bottom navigation',()=
  assert.match(css,/body\.menu-is-open \.admin-sidebar\{transform:translateX\(0\)\}/);
  assert.match(css,/\.menu-backdrop:not\(\[hidden\]\)/);
  assert.match(css,/#rs-admin-bottom-nav\{/);
- assert.match(css,/#rs-admin-subnav\.is-open/);
+ assert.match(css,/#rs-admin-subnav:not\(\[hidden\]\)\.is-open/);
  assert.match(css,/\.rs-subnav-sheet/);
+ assert.match(css,/#rs-admin-subnav:not\(\[hidden\]\)\{[\s\S]*?position:fixed/);
  assert.doesNotMatch(html,/id="menu-open"/);
  assert.match(css,/padding-bottom:calc\(70px \+ env\(safe-area-inset-bottom\)\)/);
  assert.match(shell,/matchMedia\('\(max-width:760px\)'\)/);
