@@ -1,0 +1,44 @@
+/* REFILLS SHOP / ACCESOS — nuevo hub de entrada, conserva la lógica segura de roles */
+html,body{min-height:100%;background:#030817!important;color:#eff6ff!important}
+body{padding:0 18px!important;font-family:Inter,"Segoe UI",system-ui,sans-serif!important;background-image:radial-gradient(900px 520px at 80% -12%,rgba(0,105,255,.24),transparent 65%),radial-gradient(700px 460px at -10% 100%,rgba(0,143,255,.12),transparent 65%),linear-gradient(rgba(82,142,218,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(82,142,218,.03) 1px,transparent 1px)!important;background-size:auto,auto,36px 36px,36px 36px!important}
+body>main,main:has(#app){width:min(100%,1180px)!important;max-width:1180px!important;margin:0 auto!important;padding:0 0 36px!important;position:relative;z-index:1}
+body>main>.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 26px!important;padding:18px 0!important;border-bottom:1px solid #1b416e!important;background:rgba(3,10,23,.84)!important}
+.rs-admin-shop-logo{display:flex!important;align-items:center!important;gap:11px!important;width:auto!important;height:auto!important}
+.rs-admin-shop-logo>img{width:44px!important;height:44px!important;border-radius:14px!important;box-shadow:0 8px 26px #0878ff44}
+.rs-admin-shop-logo>span{display:grid;gap:4px}.rs-admin-shop-logo strong{font-size:18px!important;letter-spacing:.03em!important;background:none!important;-webkit-text-fill-color:#f4f8ff!important;color:#f4f8ff!important}.rs-admin-shop-logo strong b{color:#52bdff!important}.rs-admin-shop-logo small{font-size:8px!important;letter-spacing:.15em!important;color:#83a5cc!important}
+body>main>.top>.btn{min-height:40px;padding:0 15px;border:1px solid #285582;border-radius:11px;background:#0b203b;color:#cde7ff;font-size:11px;font-weight:850}
+#app{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+#app .rs-hub-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:19px 22px;border:1px solid #1b4779;border-radius:18px;background:linear-gradient(125deg,#0c2a4e,#071629);box-shadow:0 12px 30px #0003}
+#app .rs-hub-brand{display:flex;align-items:center;gap:10px}.rs-hub-brand img{width:36px;height:36px;border-radius:11px}.rs-hub-brand span{display:grid;gap:3px}.rs-hub-brand b{font-size:13px;letter-spacing:.08em}.rs-hub-brand small{font-size:8px;letter-spacing:.15em;color:#80a8d2}
+#app .rs-hub-secure{display:inline-flex;align-items:center;gap:8px;color:#8ce9ca;font-size:9px;font-weight:900;letter-spacing:.1em}.rs-hub-secure i{width:7px;height:7px;border-radius:50%;background:#32d6a0;box-shadow:0 0 12px #32d6a088}
+#app .hub-heading{text-align:left;padding:34px 5px 8px;max-width:780px}.hub-heading>small{color:#5bbcff;font-size:10px;font-weight:950;letter-spacing:.19em}.hub-heading h1{margin:10px 0 8px;font-size:clamp(27px,4vw,40px);line-height:1.08;letter-spacing:-.045em;background:linear-gradient(95deg,#fff,#9bd5ff 68%,#4f9fff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}.hub-heading p{max-width:620px;color:#91a9c8;font-size:13px;line-height:1.65}
+#app .three-access{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;max-width:none!important;margin:22px 0 28px!important;align-items:stretch!important}
+#app .access-game{position:relative;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:15px!important;min-width:0!important;min-height:225px!important;padding:19px!important;border:1px solid #1d4776!important;border-radius:20px!important;background:linear-gradient(150deg,#0d2340,#061326)!important;box-shadow:0 14px 34px #0004,inset 0 1px #ffffff09!important;text-align:left!important;color:#eff7ff!important;transition:transform .18s,border-color .18s,box-shadow .18s!important}
+#app .access-game:hover{transform:translateY(-3px)!important;border-color:#329eff!important;box-shadow:0 18px 40px #0006,0 0 0 1px #0878ff22!important}
+#app .access-art{position:relative;display:grid!important;place-items:center!important;width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;aspect-ratio:1!important;border:1px solid #2b6aa3!important;border-radius:17px!important;background:radial-gradient(ellipse at 70% 0%,#2868a6,transparent 67%),linear-gradient(155deg,#12365f,#07172c)!important;color:#8bd8ff!important;box-shadow:0 9px 22px #0005,inset 0 1px #b9e7ff30!important}
+#app .access-art svg{width:32px!important;height:32px!important}.rs-access-index{position:absolute;top:8px;left:8px;font-size:8px;color:#8eafd3!important}.rs-access-arrow{position:absolute;right:10px;top:8px;font-size:15px;color:#77cfff!important;font-style:normal}
+#app .rs-access-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important;text-align:left!important;min-width:0}
+#app .rs-access-copy small{font-size:9px!important;font-weight:900!important;letter-spacing:.14em!important;color:#76a8d6!important}
+#app .rs-access-copy strong{min-height:0!important;text-align:left!important;font-size:17px!important;line-height:1.25!important;font-weight:950!important;color:#f3f8ff!important;overflow-wrap:anywhere}
+#app .rs-access-copy em{font-size:9px!important;font-weight:900!important;font-style:normal!important;letter-spacing:.1em!important;color:#58bdff!important}
+#app .rs-hub-foot{display:flex;justify-content:space-between;gap:12px;padding:16px 3px;border-top:1px solid #1b416e;color:#718eaf;font-size:9px}
+#app .card,#app .notice{border:1px solid #214b79!important;border-radius:18px!important;background:linear-gradient(145deg,#0d2340,#061326)!important;color:#eaf4ff!important;box-shadow:0 12px 32px #0004!important}
+#app .btn{border:1px solid #285582;border-radius:11px;background:#0b203b;color:#cde7ff;font-size:11px;font-weight:850}
+#app .btn.primary{background:linear-gradient(130deg,#1689ff,#0755dc)!important;border-color:#278cff!important;color:white!important}
+#app input{background:#040e1e!important;border-color:#244b78!important;color:white!important}
+.foot{padding:18px 0!important;border-top:1px solid #1b416e;color:#6f8cac!important;font-size:9px!important}
+@media(max-width:760px){
+ body{padding:0 12px!important}
+ body>main>.top{padding:13px 0!important;margin-bottom:16px!important}
+ #app .rs-hub-intro{padding:14px;border-radius:15px}
+ #app .three-access{grid-template-columns:1fr!important;gap:11px!important;margin-top:17px!important}
+ #app .access-game{display:grid!important;grid-template-columns:62px minmax(0,1fr)!important;grid-template-rows:1fr!important;align-items:center!important;min-height:96px!important;padding:12px!important;gap:12px!important;border-radius:16px!important}
+ #app .access-art{grid-column:1!important;grid-row:1!important;width:62px!important;height:62px!important;min-width:62px!important;min-height:62px!important;border-radius:14px!important}
+ #app .access-art svg{width:30px!important;height:30px!important}
+ #app .rs-access-copy{grid-column:2!important;grid-row:1!important;gap:4px!important}
+ #app .rs-access-copy strong{font-size:14px!important}
+ #app .rs-access-copy small{font-size:8px!important}
+ #app .rs-hub-foot{flex-direction:column;gap:5px}
+}
+@media(max-width:380px){body{padding:0 8px!important}#app .access-game{grid-template-columns:54px minmax(0,1fr)!important;min-height:84px!important;padding:9px!important;gap:10px!important}#app .access-art{width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important}#app .rs-access-copy strong{font-size:12px!important}}
+@media(prefers-reduced-motion:reduce){#app .access-game{transition:none!important}}
