@@ -52,7 +52,7 @@ const GROUPS=[
  ['orders','Operaciones','orders',['orders','movements','chat','tickets']],
  ['games','Catálogo','games',['games','offers','rewards']],
  ['customers','Personas','customers',['customers','resellers','staff','reviews']],
- ['payments','Finanzas e integraciones','payments',WORKER_MODE?['payments','centralone','partnerapi']:['payments','centralone','partnerapi','finances']]
+ ['payments','Ajustes','payments',WORKER_MODE?['payments','centralone','partnerapi']:['payments','centralone','partnerapi','finances']]
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
 let activeSubnavGroup='overview';
