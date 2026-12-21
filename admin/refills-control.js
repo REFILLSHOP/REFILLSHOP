@@ -169,7 +169,7 @@ function startSupportAlerts(){
 }
 function adminWorkBadge(names){const n=names.split(',').reduce((s,k)=>s+(window.RSWorkAlerts?.badge(k)||0),0);return n?'<b class="work-badge" aria-label="'+n+' pendientes">'+(n>99?'99+':n)+'</b>':''}
 function updateMobileDockBadges(){
- const mapping={overview:'notes',orders:'orders,dls,support,messages',games:'',customers:'deposits',payments:'devices,methods'};
+ const mapping={overview:'notes',orders:'orders,dls,support,messages,tickets',games:'',customers:'deposits',payments:'devices,methods'};
  document.querySelectorAll('#rs-admin-bottom-nav [data-admin-group]').forEach(button=>{
   button.querySelector('.work-badge')?.remove();
   const keys=mapping[button.dataset.adminGroup];if(!keys)return;
@@ -1205,7 +1205,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-page],button[data-action]');
  if(!el||el.disabled)return;
- if(el.dataset.page){subnavOpen=false;if($('menu-drawer')&&!$('menu-drawer').hidden)setMenuOpen(false);if(el.dataset.page==='offers'){if(S.page==='games'&&el.dataset.game){S.offerGame=el.dataset.game;S.offerTab='list'}else if(S.page==='centralone'){S.offerTab='create';S.offerMode='centralone'}}navigate(el.dataset.page);return}
+ if(el.dataset.page){subnavOpen=false;if(document.body.classList.contains('menu-is-open'))setMenuOpen(false);if(el.dataset.page==='offers'){if(S.page==='games'&&el.dataset.game){S.offerGame=el.dataset.game;S.offerTab='list'}else if(S.page==='centralone'){S.offerTab='create';S.offerMode='centralone'}}navigate(el.dataset.page);return}
  if(el.dataset.action)runAction(el.dataset.action,el).catch(guarded);
 });
 document.addEventListener('submit',async e=>{
