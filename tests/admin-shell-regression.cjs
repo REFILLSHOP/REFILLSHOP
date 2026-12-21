@@ -55,3 +55,34 @@ test('Access hub remains a separate entry page instead of being embedded in the 
  assert.match(roles,/REFILLS SHOP/);
  assert.doesNotMatch(html,/id="payStart"|id="smsSettings"/);
 });
+
+test('V4 restores the real module foundation and has no remote font dependency',()=>{
+ const foundation=fs.readFileSync('admin/refills-admin-v4-components.css','utf8');
+ assert.ok(html.indexOf('refills-admin-v4-components.css')<html.indexOf('refills-admin-v4.css'));
+ assert.match(html,/assets\/refills-dialog\.css/);
+ assert.doesNotMatch(foundation,/@import\s+url/);
+ assert.match(foundation,/\.record\s*\{/);
+ assert.match(foundation,/\.empty\s*\{/);
+ assert.match(foundation,/\.rs-hor-row\s*\{/);
+});
+test('Staff finance panel has a vertical worker selector and a separate details column',()=>{
+ assert.match(css,/#admin-view #staffFinance\.list\s*\{[^}]*grid-template-columns:minmax\(190px/);
+ assert.match(css,/#admin-view \.rs-staff-worker-list\s*\{[^}]*display:grid/);
+ assert.match(css,/#admin-view \.rs-staff-finance-detail\s*\{[^}]*display:grid/);
+ assert.match(css,/@media\(max-width:760px\)\{[^}]*#admin-view #staffFinance\.list\{grid-template-columns:minmax\(0,1fr\)\}/);
+});
+test('Traffic charts render their actual height values and stay scrollable on phones',()=>{
+ assert.match(css,/height:var\(--height,4%\)/);
+ assert.match(css,/#admin-view \.rs-traffic-chart>div\s*\{[^}]*grid-template-rows:auto minmax\(0,1fr\) auto/);
+ assert.match(css,/overflow-x:auto/);
+});
+test('Order cards use five columns on desktop and the intended compact three-column phone layout',()=>{
+ assert.match(css,/#admin-view \.rs-hor-row\s*\{[^}]*minmax\(150px,1\.75fr\).*108px/);
+ assert.match(css,/@media\(max-width:760px\)\{[^}]*#admin-view \.rs-hor-row\s*\{[^}]*minmax\(0,1\.38fr\).*76px/);
+ assert.match(css,/#admin-view \.rs-hor-customer\{display:none\}/);
+});
+test('Empty states, standard records and game creation panels have internal spacing',()=>{
+ assert.match(css,/#admin-view \.record\s*\{[^}]*padding:13px 14px/);
+ assert.match(css,/#admin-view \.empty\s*\{[^}]*display:flex/);
+ assert.match(css,/#admin-view \.rs-games-create\s*\{padding:18px!important\}/);
+});
