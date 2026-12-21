@@ -412,3 +412,38 @@ body.rs-admin-v5{background:radial-gradient(1000px 520px at 60% -180px,rgba(32,1
 @media(prefers-reduced-motion:reduce){
   .rs-admin-v5 *, .rs-admin-v5 *:before,.rs-admin-v5 *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Ajustes de componentes adicionales */
+.rs-admin-v5 .rs-availability-card{
+ display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:15px;
+ padding:17px 20px;margin:0 0 16px;border:1px solid rgba(89,173,247,.27);border-radius:19px;
+ background:linear-gradient(110deg,rgba(17,63,109,.72),rgba(8,27,49,.94));box-shadow:0 12px 28px rgba(0,8,22,.19)
+}
+.rs-admin-v5 .rs-availability-icon{width:50px;height:50px;display:grid;place-items:center;border-radius:15px;background:rgba(70,157,235,.18);color:#91d8ff;font-size:21px}
+.rs-admin-v5 .rs-availability-copy{min-width:0}
+.rs-admin-v5 .rs-availability-heading{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.rs-admin-v5 .rs-availability-heading h2{font-size:17px;margin:0;color:#f3f8ff}
+.rs-admin-v5 .rs-availability-copy p{font-size:12px;line-height:1.45;color:#b1c9e2;margin:5px 0 0}
+.rs-admin-v5 .rs-availability-action{display:grid;gap:6px;justify-items:end}
+.rs-admin-v5 .rs-availability-action small{font-size:10px;color:#8faac7}
+.rs-admin-v5 .rs-attention-cta{margin-top:15px;min-height:44px;box-shadow:0 9px 22px rgba(33,126,221,.22)}
+.rs-admin-v5 .rs-customer-row .record-main{display:flex;align-items:center;gap:12px;min-width:0}
+.rs-admin-v5 .rs-customer-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;background:#12385f;border:2px solid rgba(124,200,255,.35)}
+.rs-admin-v5 .rs-customer-avatar-large{width:64px;height:64px;flex-basis:64px}
+.rs-admin-v5 .rs-customer-detail{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.rs-admin-v5 .rs-customer-detail .record-main{display:flex;align-items:center;gap:13px;min-width:0}
+.rs-admin-v5 .rs-staff-empty{padding:17px;border:1px dashed rgba(132,180,225,.24);border-radius:14px;background:rgba(6,22,40,.42);color:#a9c0d9;line-height:1.5}
+.rs-admin-v5 .rs-support-online{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;background:rgba(27,165,117,.11);border:1px solid rgba(79,211,161,.18);color:#89e5c0;font-size:10px;font-weight:800;white-space:nowrap}
+.rs-admin-v5 .rs-support-online i{width:6px;height:6px;border-radius:50%;background:#48d99d;box-shadow:0 0 0 4px rgba(72,217,157,.1)}
+.rs-admin-v5 .rs-chat-typing,.rs-admin-v5 .rs-chat-closed-note{padding:8px 14px;color:#9eb8d2;font-size:11px}
+.rs-admin-v5 .rs-chat-closed-note{color:#e9c98e;background:rgba(185,132,49,.1)}
+.rs-admin-v5 .rs-traffic-line text{fill:#9eb8d2;font-size:10px}
+@media(max-width:760px){
+ .rs-admin-v5 .rs-availability-card{grid-template-columns:42px minmax(0,1fr);gap:11px;padding:14px}
+ .rs-admin-v5 .rs-availability-icon{width:42px;height:42px}
+ .rs-admin-v5 .rs-availability-action{grid-column:1/-1;justify-items:stretch;display:flex;align-items:center;flex-wrap:wrap}
+ .rs-admin-v5 .rs-availability-action .btn{flex:1 1 190px}
+ .rs-admin-v5 .rs-availability-action small{flex:1 1 100%;text-align:left}
+ .rs-admin-v5 .rs-customer-detail{align-items:flex-start;flex-wrap:wrap}
+}
