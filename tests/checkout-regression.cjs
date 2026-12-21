@@ -114,3 +114,24 @@ test('Roblox username checkout skips account verification and sends only the use
  assert.match(backend,/if\(order\.game_id==='roblox-usuario'\)[\s\S]*?payload\.player_id=username/);
  assert.match(backend,/target\.player_id=username/);
 });
+
+
+test('unverified player IDs can proceed to manual review without auto-delivery',()=>{
+ assert.match(source,/\['valid','unverified'\]\.includes\(s\.playerCheck\?\.status\)/);
+ const backend=fs.readFileSync('supabase/functions/rs10-api/index.ts','utf8');
+ assert.match(backend,/let playerNeedsReview=false/);
+ assert.match(backend,/admin_note:playerNeedsReview\?'ID no verificado automáticamente/);
+ assert.match(backend,/if\(String\(order\.admin_note\|\|'\'\)\.includes\('ID no verificado automáticamente'\)\)/);
+});
+test('payment screen distinguishes a submitted but unreceived transfer',()=>{
+ assert.match(source,/submittedPayment=!paid[\s\S]*?Todavía no hemos recibido el pago/);
+ assert.match(source,/Pulsaste “Ya pagué”\. Estamos comprobando el ingreso real/);
+ assert.match(source,/RS_OFFLINE_PAYMENT_QUEUE/);
+ assert.match(source,/window\.addEventListener\('online',\(\)=>\{void rsSyncOfflinePayments\(\)\}\)/);
+});
+test('new dark blue storefront and admin themes are loaded',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ const admin=fs.readFileSync('admin/index.html','utf8');
+ assert.match(html,/refills-visual-upgrade-v1\.css/);
+ assert.match(admin,/refills-appearance\.css\?v=20261220-visual1/);
+});
