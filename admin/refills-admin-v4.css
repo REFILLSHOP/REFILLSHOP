@@ -522,3 +522,8 @@ p{color:var(--rs-muted)}
  .rs-admin-orders-summary strong{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Overflow guardrails for long IDs, supplier data and compact workspaces. */
+.main-content{overflow-x:clip}
+#admin-view .record>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#admin-view table{display:block;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
