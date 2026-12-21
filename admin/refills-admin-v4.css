@@ -934,3 +934,23 @@ p{color:var(--rs-muted)}
  #admin-view .rs-hor-toggle{width:68px;max-width:68px;font-size:8px}
  #admin-view .rs-hor-money strong{font-size:10px}
 }
+
+
+/* Mobile records: preserve compact side-by-side content and wrap actions cleanly. */
+@media(max-width:760px){
+ #admin-view .record{
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  gap:9px 11px;
+ }
+ #admin-view .record>div:first-child{flex:1 1 170px;min-width:0}
+ #admin-view .record>.row-actions{
+  flex:1 1 100%;
+  width:100%;
+  justify-content:flex-start;
+ }
+ #admin-view .record>label{flex:1 1 145px;min-width:0}
+ #admin-view .record>button{flex:0 1 auto;max-width:100%}
+ #admin-view .record .pill{max-width:100%;white-space:normal}
+}
