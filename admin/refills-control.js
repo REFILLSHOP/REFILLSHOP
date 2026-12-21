@@ -197,7 +197,7 @@ function startWorkAlerts(){
 window.addEventListener('rs-work-alerts-ready',()=>startWorkAlerts());
 async function drawStaffAccess(){
  $('admin-view').innerHTML='<section class="rs-staff-console"><header class="rs-staff-intro"><span class="rs-staff-kicker">GESTIÓN DEL EQUIPO</span><h2>Trabajadores</h2><p>Controla los accesos, el capital que asignas y las ganancias generadas por cada persona.</p></header>'+
- '<section class="rs-staff-section rs-staff-finance"><div class="rs-staff-section-head"><div><h3>Capital y ganancias</h3><small>Consulta el dinero asignado, lo utilizado y lo que queda disponible. Cuando se agote, podrás asignar nuevo capital manualmente.</small></div><span class="rs-staff-section-icon">＄</span></div><div id="staffFinance" class="list"><p>Consultando cuentas…</p></div></section>'+
+ '<section class="rs-staff-section rs-staff-finance"><div class="rs-staff-section-head"><div><h3>Capital y ganancias</h3><small>Consulta el dinero asignado, lo utilizado y lo que queda disponible. Cuando se agote, podrás asignar nuevo capital manualmente.</small></div><span class="rs-staff-section-icon">'+ico('payments')+'</span></div><div id="staffFinance" class="list"><p>Consultando cuentas…</p></div></section>'+
  '<details class="rs-staff-section" open><summary><span><b>Equipo autorizado</b><small>Accesos activos y dispositivos vinculados</small></span><i>⌄</i></summary><div id="staffTeam" class="list"></div></details>'+
  '<details class="rs-staff-section"><summary><span><b>Agregar trabajador</b><small>Busca una cuenta registrada y concede acceso</small></span><i>⌄</i></summary><form id="staffSearchForm" class="rs-staff-search-form"><label>Nombre o teléfono<input id="staffSearch" placeholder="Escribe para buscar…"></label><button class="btn primary">Buscar cuenta</button></form><div id="staffCandidates" class="list"></div></details>'+
  '<details class="rs-staff-section"><summary><span><b>Datos de cobro</b><small>Configura los métodos autorizados para cada trabajador</small></span><i>⌄</i></summary><div id="staffPaymentEditor"></div></details>'+
@@ -290,7 +290,7 @@ function navigate(page,first=false){document.body.classList.remove('rs-marketing
  $('view-description').textContent=page==='overview'?'':meta[3];
  const searchId={orders:'filter-orders',customers:'filter-customers',games:'filter-games',offers:'filter-offers'}[page];
  const heading=document.querySelector('.heading-actions');
- if(heading)heading.innerHTML=(searchId?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'')+'<button type="button" id="refresh-view" class="btn secondary small"><span>Actualizar</span>'+ico('refresh')+'</button>';
+ if(heading)heading.innerHTML=(searchId?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'')+'<button type="button" id="refresh-view" class="btn secondary small" title="Actualizar esta sección" aria-label="Actualizar '+esc(meta[1])+'"><span>Actualizar</span>'+ico('refresh')+'</button>';
  $('view-eyebrow').textContent=group[3].length>1?meta[1].toUpperCase():'ADMINISTRACIÓN';
  $('admin-view').innerHTML='<div class="surface loading">Consultando información de Refills Shop…</div>';
  load(page);
@@ -668,13 +668,14 @@ function drawMovements(){const orders=S.cache.orders?.orders||[],sm=S.cache.payE
 function drawGames(){
  const games=S.cache.games||[],editing=games.find(g=>g.id===S.editingGameId)||null;
  $('admin-view').innerHTML='<section class="rs-games-workspace"><header class="rs-games-heading"><div><span>CATÁLOGO DE REFILLS SHOP</span><h2>Juegos</h2><p>Crea un juego en pocos pasos y administra sus ofertas sin complicaciones.</p></div><b>'+games.filter(g=>g.active).length+' publicados</b></header>'+
- '<div class="rs-games-create surface"><div class="rs-games-create-title"><span class="rs-games-create-icon">＋</span><div><h3>'+(editing?'Editar juego':'Agregar un juego nuevo')+'</h3><small>'+(editing?'Actualiza los datos del juego. El identificador no cambia.':'Completa los datos principales. El identificador se genera automáticamente.')+'</small></div></div>'+
+ '<div class="rs-games-create surface"><div class="rs-games-create-title"><span class="rs-games-create-icon">'+ico('plus')+'</span><div><h3>'+(editing?'Editar juego':'Agregar un juego nuevo')+'</h3><small>'+(editing?'Actualiza los datos del juego. El identificador no cambia.':'Completa los datos principales. El identificador se genera automáticamente.')+'</small></div></div>'+
  '<form id="game-form" class="rs-game-form" novalidate><label>Nombre del juego<input name="name" maxlength="90" placeholder="Ej. Mobile Legends" value="'+esc(editing?.name||'')+'" required></label><label>Categoría<select name="category" required><option value="Juegos" '+((editing?.tag||'Juegos')==='Juegos'?'selected':'')+'>Juegos</option><option value="Tarjetas regalo" '+(editing?.tag==='Tarjetas regalo'?'selected':'')+'>Tarjetas regalo</option><option value="Productos digitales" '+(editing?.tag==='Productos digitales'?'selected':'')+'>Productos digitales</option><option value="Otros" '+(editing?.tag==='Otros'?'selected':'')+'>Otros</option></select></label><label>Identificador interno<input name="id" value="'+esc(editing?.id||'')+'" placeholder="Se genera al escribir el nombre" '+(editing?'readonly':'readonly')+' required><small>Se crea automáticamente a partir del nombre.</small></label><label>Imagen del juego (URL HTTPS)<input name="imageUrl" type="url" placeholder="https://…" value="'+esc(editing?.imageUrl||'')+'"><small>Opcional. Puedes agregarla más tarde.</small></label>'+
  (editing?'<label>Ganancia general (%)<input type="number" name="marginPercent" min="0" max="300" step="0.01" value="'+esc(editing.marginPercent??0)+'" required></label><label class="rs-game-check"><input type="checkbox" name="applyAllMargins"> Aplicar a todas las ofertas de este juego</label>':'')+
  '<label class="rs-game-check"><input name="featured" type="checkbox" '+(editing?.featured?'checked':'')+'> Destacar en la página principal</label><div class="rs-game-form-actions"><button class="btn primary" type="button" data-action="save-game">'+(editing?'Guardar cambios':'Crear juego')+'</button>'+(editing?'<button class="btn secondary" type="button" data-action="cancel-edit-game">Cancelar</button>':'')+'</div></form></div>'+
- '<section class="rs-games-list"><div class="rs-games-list-head"><div><h3>Juegos registrados</h3><small>'+games.length+' en total · '+games.filter(g=>g.active).length+' visibles en la tienda</small></div><input id="filter-games" type="search" placeholder="Buscar juego…" aria-label="Buscar juego"></div>'+
+ '<section class="rs-games-list"><div class="rs-games-list-head"><div><h3>Juegos registrados</h3><small>'+games.length+' en total · '+games.filter(g=>g.active).length+' visibles en la tienda</small></div><span class="rs-games-list-total">'+games.length+' juegos</span></div>'+
  (games.length?'<div class="rs-games-cards">'+games.map(g=>'<article class="rs-game-card"><img src="'+esc(/^https:\/\//.test(g.imageUrl||'')?g.imageUrl:'/REFILLSHOP/assets/refills-icon.png')+'" alt="" loading="lazy"><div class="rs-game-card-info"><strong>'+esc(g.name)+'</strong><small>'+esc(g.tag||'Juegos')+' · '+esc(g.id)+'</small><span class="rs-game-state '+(g.active?'active':'archived')+'">'+(g.active?'Publicado':'Archivado')+'</span></div><div class="rs-game-card-actions"><button class="btn secondary small" data-action="edit-game" data-id="'+esc(g.id)+'">Editar</button>'+(g.active?'<button class="btn secondary small" data-page="offers" data-game="'+esc(g.id)+'">Ofertas</button>':'<button class="btn secondary small" data-action="restore-game" data-id="'+esc(g.id)+'">Restaurar</button>')+'<button class="btn danger small" data-action="delete-game" data-id="'+esc(g.id)+'">Eliminar</button></div></article>').join('')+'</div>':empty('Todavía no hay juegos','Crea el primero usando el formulario de arriba.'))+'</section></section>';
  const form=$('game-form');if(form&&!editing){const name=form.elements.name,id=form.elements.id;name.addEventListener('input',()=>{id.value=name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)});}
+ if(S.search)filterVisibleRecords(S.search,$('admin-view .rs-games-list'));
 }
 
 
@@ -805,7 +806,7 @@ function drawOffers(){
  '<form id="link-offer-form" class="form-grid spacer"><label>Juego creado en la tienda<select name="gameId" required>'+games.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('')+'</select></label><label>Producto Central One<select name="productId" id="co-selected-product" required>'+((S.cache.coProducts||[]).map(p=>'<option value="'+esc(p.productId)+'" '+(S.product===p.productId?'selected':'')+'>'+esc(p.name)+'</option>').join(''))+'</select></label><label>Nombre que verá el cliente<input name="displayName" placeholder="Nombre del paquete"></label><label>Ganancia en SM<input name="gainSm" type="number" min="0" step=".01" value="0" required></label><label class="check wide"><input type="checkbox" name="featured"> Destacar oferta</label><div class="form-actions wide"><button type="submit" class="btn primary" '+(!games.length||!(S.cache.coProducts||[]).length?'disabled':'')+'>Vincular oferta real</button></div></form><div class="alert-note">Las compras permanecen pausadas hasta que habilites los cobros y verifiques Central One. La oferta solo se publica si el proveedor confirma existencias.</div>')
  +'</div><div class="spacing"></div><div class="rs-offer-advanced" '+(tab==='advanced'?'':'hidden')+'>'+regionMarginPanel()+bulkOffersPanel()+'</div><section class="surface section rs-offer-list" '+(tab==='list'?'':'hidden')+'><div class="panel-head"><div><h2>Ofertas de la tienda</h2><small>'+offers.length+' registradas · '+offers.filter(x=>x.active).length+' visibles</small></div>'+ico('offers')+'</div>'
  +(filtered.length?'<div class="list">'+filtered.map(o=>'<article class="record"><div><h3>'+esc(o.display_name||o.name)+'</h3><small>'+esc(games.find(g=>g.id===o.game_id)?.name||o.game_id)+' · '+esc(o.provider_region||'Global')+' · '+previews(o)+'</small></div><div class="row-actions">'+tag(o.active?'Visible':'Borrador',o.active?'good':'warn')+'<button class="btn ghost small" data-action="edit-offer" data-id="'+esc(o.id)+'">Precio</button><button class="btn secondary small" data-action="toggle-offer" data-id="'+esc(o.id)+'">'+(o.active?'Ocultar':'Publicar')+'</button><button class="btn danger small" data-action="delete-offer" data-id="'+esc(o.id)+'">Eliminar</button></div></article>').join('')+'</div>':empty('No hay ofertas','Crea una oferta manual o vincula un producto de Central One.'))+'</section>';
- if(S.offerSearch)filterVisibleRecords(S.offerSearch,$('filter-offers')?.closest('.surface'));updateSimpleOfferPreview();
+ if(S.offerSearch)filterVisibleRecords(S.offerSearch,$('admin-view .rs-offer-list'));updateSimpleOfferPreview();
 }
 function renderCoResults(){
  const ps=S.cache.coProducts||[];
@@ -903,6 +904,7 @@ function drawCustomers(){
  const list=S.cache.customers||[];
  const filtered=list;
  $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cuentas registradas · '+list.length+'</h2><small>Las cuentas existentes permanecen en Supabase</small></div>'+ico('customers')+'</div><div class="list">'+(filtered.length?filtered.map(x=>'<div class="record"><div class="record-main"><span class="avatar">'+esc(String(x.name||'RS').slice(0,2).toUpperCase())+'</span><div><h3>'+esc(x.name||'Cliente')+'</h3><small>'+esc(x.phone||'')+' · '+(x.orders||0)+' pedidos'+(WORKER_MODE?'':' · '+usd(x.balanceUsdt||0)+' USDT')+'</small></div></div><div class="row-actions"><button class="btn ghost small" data-action="customer-details" data-id="'+esc(x.id)+'">Detalles</button><button class="btn secondary small" data-action="adjust-wallet" data-id="'+esc(x.id)+'">Ajustar saldo</button><button class="btn primary small" data-action="grant-plan" data-id="'+esc(x.id)+'">Regalar plan</button><button class="btn secondary small" data-action="customer-reset" data-id="'+esc(x.id)+'">Contraseña</button></div></div>').join(''):empty('Sin resultados','No se encontraron cuentas coincidentes.'))+'</div></section>';
+ if(S.search)filterVisibleRecords(S.search,$('admin-view'));
 }
 function drawResellers(){
  const data=S.cache.reseller||{},m=data.memberships||[],d=data.deposits||[],orders=data.orders||[];
@@ -1265,11 +1267,19 @@ document.addEventListener('submit',async e=>{
  });
 });
 function filterVisibleRecords(value,root){
- const q=String(value||'').trim().toLowerCase();
- const container=root||$('admin-view');
- for(const item of container.querySelectorAll('.list > .record, .list > .surface')){
-  item.hidden=!!q&&!item.textContent.toLowerCase().includes(q);
- }
+ const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+ const q=normalize(value),container=root||$('admin-view');if(!container)return 0;
+ const items=[...container.querySelectorAll('.list > .record, .list > .surface, .rs-games-cards > .rs-game-card')];
+ let visible=0;
+ for(const item of items){const match=!q||normalize(item.textContent).includes(q);item.hidden=!match;if(match)visible++;}
+ let empty=container.querySelector('[data-rs-filter-empty]');
+ if(q&&items.length&&visible===0){
+  if(!empty){empty=document.createElement('div');empty.className='empty rs-search-empty-state';empty.dataset.rsFilterEmpty='true';empty.setAttribute('role','status');}
+  empty.textContent='No se encontraron resultados con esa búsqueda.';
+  const list=container.querySelector('.rs-games-cards, .rs-offer-list .list, .list');
+  (list?.parentElement||container).append(empty);empty.hidden=false;
+ }else if(empty){empty.remove();}
+ return visible;
 }
 document.addEventListener('input',e=>{
  if(e.target?.id==='chat-admin-reply'&&S.chatSelected&&Date.now()-Number(S.chatTypingAt||0)>3000){S.chatTypingAt=Date.now();void request('/admin/typing',{service:'support',method:'POST',body:{id:S.chatSelected}}).catch(()=>{})}
@@ -1279,10 +1289,10 @@ document.addEventListener('input',e=>{
  if(e.target?.id==='bulk-margin'){S.bulkMargin=Number(e.target.value);updateBulkPreview();}
  if(e.target?.id==='region-margin-pct'){S.regionMarginPct=e.target.value===''?null:Number(e.target.value);updateRegionMarginPreview();}
  const id=e.target.id;
- if(id==='filter-games'){S.search=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
- if(id==='filter-offers'){S.offerSearch=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
+ if(id==='filter-games'){S.search=e.target.value;filterVisibleRecords(e.target.value,$('admin-view .rs-games-list'))}
+ if(id==='filter-offers'){S.offerSearch=e.target.value;filterVisibleRecords(e.target.value,$('admin-view .rs-offer-list'))}
  if(id==='filter-orders'){S.search=e.target.value;S.ordersHistory=true;S.historyOffset=0;clearTimeout(S.historySearchTimer);S.historySearchTimer=setTimeout(()=>void load('orders'),450);}
- if(id==='filter-customers'){S.search=e.target.value;filterVisibleRecords(e.target.value,e.target.closest('.surface')||$('admin-view'))}
+ if(id==='filter-customers'){S.search=e.target.value;filterVisibleRecords(e.target.value,$('admin-view'))}
 });
 document.addEventListener('change',e=>{
  if(e.target?.id==='rs-admin-chat-file'&&e.target.files?.[0]){void adminChatUpload(e.target.files[0]).catch(guarded);e.target.value='';return}
@@ -1314,8 +1324,16 @@ document.addEventListener('change',e=>{
  if(e.target.id==='co-kind')S.coKind=e.target.value;
  if(e.target.id==='co-selected-product')S.product=e.target.value;
 });
-document.querySelector('.heading-actions')?.addEventListener('click',event=>{if(event.target.closest('#refresh-view'))void load()});
-$('refresh-all').addEventListener('click',()=>{void window.RSWorkAlerts?.poll();void load()});
+async function refreshAdminView(button,includeAlerts=false){
+ if(!button||button.disabled)return;
+ button.disabled=true;button.classList.add('is-refreshing');button.setAttribute('aria-busy','true');
+ try{if(includeAlerts)await window.RSWorkAlerts?.poll();await load(S.page);}
+ finally{button.disabled=false;button.classList.remove('is-refreshing');button.removeAttribute('aria-busy');}
+}
+document.querySelector('.heading-actions')?.addEventListener('click',event=>{
+ const button=event.target.closest('#refresh-view');if(button)void refreshAdminView(button);
+});
+$('refresh-all').addEventListener('click',()=>void refreshAdminView($('refresh-all'),true));
  $('enable-work-alerts')?.addEventListener('click',async()=>flash(await window.RSWorkAlerts?.enable()?'Notificaciones activadas. Acepta el permiso en Android.':'Autoriza los avisos para recibir notificaciones.'));
 $('sign-out').addEventListener('click',async()=>{await S.client.auth.signOut();for(const storage of [localStorage,sessionStorage]){storage.removeItem('refills_shop_supabase_session_v1');storage.removeItem('sb-kcgjlnymhmxylrjchcvl-auth-token');}location.replace('/REFILLSHOP/');});
 $('modal-root').addEventListener('click',e=>{if(e.target.id==='modal-root')closeModal()});

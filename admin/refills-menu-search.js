@@ -31,6 +31,7 @@ root.addEventListener('click',event=>{
 });
 new MutationObserver(apply).observe(root,{childList:true,subtree:true});
 document.addEventListener('keydown',event=>{
+ if(document.getElementById('rs-admin-search-overlay'))return;
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
   const target=event.target;
   if(target instanceof HTMLElement&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))return;

@@ -17,7 +17,7 @@ test('ADM v4 is a clean standalone shell with unique operational hooks',()=>{
  const duplicates=[...new Set(all.filter((id,i)=>all.indexOf(id)!==i))];
  assert.deepEqual(duplicates,[]);
  for(const id of ['auth-shell','admin-login','retry-auth','console','menu-drawer','menu-search','menu-groups','whoami','sign-out','refresh-all','main','crumb-name','view-eyebrow','view-title','view-description','refresh-view','rs-admin-subnav','rs-store-availability','admin-view','rs-admin-bottom-nav','notify','modal-root'])assert.ok(all.includes(id),'Missing '+id);
- assert.match(html,/refills-admin-v4\.css\?v=20261221-v4f/);
+ assert.match(html,/refills-admin-v4\.css\?v=20261221-v4g/);
  assert.match(html,/refills-control\.js/);
  assert.match(html,/refills-worker\.js/);
  assert.match(html,/refills-admin-v4-shell\.js/);
@@ -90,4 +90,35 @@ test('Empty states, standard records and game creation panels have internal spac
 test('Mobile records wrap action controls instead of crushing content into one column',()=>{
  assert.match(css,/@media\(max-width:760px\)\{[\s\S]*?#admin-view \.record\s*\{\s*flex-direction:row;\s*flex-wrap:wrap/);
  assert.match(css,/#admin-view \.record>\.row-actions\s*\{\s*flex:1 1 100%/);
+});
+
+test('Global admin search opens from the header and supports keyboard navigation',()=>{
+ assert.match(html,/id="rs-admin-search-trigger"/);
+ assert.match(html,/id="rs-admin-search-overlay"/);
+ assert.match(html,/id="rs-admin-global-search"/);
+ assert.match(shell,/function openSearch\(\)/);
+ assert.match(shell,/event\.key==='ArrowDown'/);
+ assert.match(shell,/event\.key==='Enter'/);
+ assert.match(menuSearch,/rs-admin-search-overlay/);
+});
+test('Heading search has its own layout and game search targets game cards',()=>{
+ assert.match(css,/\.page-heading \.rs-admin-compact-search\s*\{/);
+ assert.match(control,/\.rs-games-cards > \.rs-game-card/);
+ assert.match(control,/filterVisibleRecords\(e\.target\.value,\$\('admin-view \.rs-games-list'\)\)/);
+ assert.match(control,/filterVisibleRecords\(e\.target\.value,\$\('admin-view \.rs-offer-list'\)\)/);
+ assert.doesNotMatch(control,/id="filter-games"/);
+});
+test('Refresh actions call the real loader and show a visible busy state',()=>{
+ assert.match(control,/async function refreshAdminView\(button,includeAlerts=false\)/);
+ assert.match(control,/await load\(S\.page\)/);
+ assert.match(control,/button\.classList\.add\('is-refreshing'\)/);
+ assert.match(css,/#refresh-all\.is-refreshing svg,#refresh-view\.is-refreshing svg/);
+});
+test('Visual style follows the REFILLS SHOP reference texture, component rhythm and icon alignment',()=>{
+ assert.match(css,/linear-gradient\(rgba\(96,165,250,\.045\) 1px,transparent 1px\)/);
+ assert.match(css,/feTurbulence type='fractalNoise'/);
+ assert.match(css,/\.rs-admin-search-dialog/);
+ assert.match(css,/\.page-heading \.rs-admin-compact-search/);
+ assert.match(css,/\.admin-topbar/);
+ assert.match(css,/#admin-view \.record/);
 });

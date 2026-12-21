@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://kcgjlnymhmxylrjchcvl.supabase.co">
 <link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-v4-components.css?v=20261221-components1">
 <link rel="stylesheet" href="/REFILLSHOP/assets/refills-dialog.css?v=62">
-<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-v4.css?v=20261221-v4f">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-v4.css?v=20261221-v4g">
 <script src="/REFILLSHOP/assets/refills-dialog.js?v=62"></script>
 <script defer src="/REFILLSHOP/assets/refills-work-alerts-v1.js?v=4"></script>
 </head>
@@ -65,9 +65,18 @@
    </div>
    <div class="topbar-tools">
     <div class="admin-identity"><span>SESIÓN ACTIVA</span><strong id="whoami">Cuenta propietaria</strong></div>
-    <a id="back-access-hub" class="topbar-icon access-link" href="/REFILLSHOP/admin/roles.html" title="Volver a REFILLS SHOP / ACCESOS" aria-label="Volver a accesos">⌂</a>
-    <button id="enable-work-alerts" class="topbar-button" type="button" title="Activar notificaciones">Avisos</button>
-    <button id="refresh-all" class="topbar-icon" type="button" title="Actualizar información" aria-label="Actualizar información">↻</button>
+    <button id="rs-admin-search-trigger" class="topbar-icon search-trigger" type="button" title="Buscar secciones (Ctrl+K)" aria-label="Buscar secciones">
+     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg>
+    </button>
+    <a id="back-access-hub" class="topbar-icon access-link" href="/REFILLSHOP/admin/roles.html" title="Volver a REFILLS SHOP / ACCESOS" aria-label="Volver a accesos">
+     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+    </a>
+    <button id="enable-work-alerts" class="topbar-button" type="button" title="Activar notificaciones">
+     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Avisos</span>
+    </button>
+    <button id="refresh-all" class="topbar-icon" type="button" title="Actualizar información" aria-label="Actualizar información">
+     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>
+    </button>
     <button id="sign-out" class="topbar-button sign-out" type="button">Salir</button>
    </div>
   </header>
@@ -95,11 +104,26 @@
 
 <div id="notify" class="admin-toast" role="status" aria-live="polite" hidden></div>
 <div id="modal-root" class="admin-modal-root" hidden></div>
+<div id="rs-admin-search-overlay" class="rs-admin-search-overlay" hidden>
+ <section class="rs-admin-search-dialog" role="dialog" aria-modal="true" aria-labelledby="rs-admin-search-title">
+  <div class="rs-admin-search-top">
+   <div><span class="rs-admin-search-kicker">REFILLS SHOP · ACCESO RÁPIDO</span><h2 id="rs-admin-search-title">Buscar en el administrador</h2></div>
+   <button id="rs-admin-search-close" type="button" class="rs-admin-search-close" aria-label="Cerrar búsqueda">×</button>
+  </div>
+  <label class="rs-admin-search-field">
+   <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg>
+   <input id="rs-admin-global-search" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar pedidos, catálogo, clientes, finanzas…">
+   <kbd>ESC</kbd>
+  </label>
+  <div id="rs-admin-search-results" class="rs-admin-search-results" role="listbox" aria-label="Resultados de búsqueda"></div>
+  <div class="rs-admin-search-footer"><span>Selecciona una sección para abrirla</span><span><kbd>↑</kbd><kbd>↓</kbd> Mover · <kbd>↵</kbd> Abrir</span></div>
+ </section>
+</div>
 
 <script defer src="/REFILLSHOP/admin/refills-mode.js?v=4"></script>
-<script defer src="/REFILLSHOP/admin/refills-control.js?v=20261221-v4b"></script>
-<script defer src="/REFILLSHOP/admin/refills-menu-search.js?v=4"></script>
+<script defer src="/REFILLSHOP/admin/refills-control.js?v=20261221-v4g"></script>
+<script defer src="/REFILLSHOP/admin/refills-menu-search.js?v=20261221-v4g"></script>
 <script defer src="/REFILLSHOP/admin/refills-worker.js?v=20261221-v4"></script>
-<script defer src="/REFILLSHOP/admin/refills-admin-v4-shell.js?v=20261221-v4"></script>
+<script defer src="/REFILLSHOP/admin/refills-admin-v4-shell.js?v=20261221-v4g"></script>
 </body>
 </html>
