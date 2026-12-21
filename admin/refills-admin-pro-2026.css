@@ -115,3 +115,6 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
 }
 @media(max-width:390px){.main-content{padding-inline:9px}.brand-lockup strong{font-size:12px}.topbar-actions{gap:3px}.topbar-action{padding:0 6px}.rs-bottom-tab small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important;backdrop-filter:none!important}}
+
+/* Hidden subnavigation must stay out of the layout until a category is opened. */
+#rs-admin-subnav[hidden]{display:none!important}
