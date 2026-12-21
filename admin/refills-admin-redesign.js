@@ -4,14 +4,25 @@
  const root = document.getElementById('console');
  const drawer = document.getElementById('menu-drawer');
  const backdrop = document.getElementById('menu-backdrop');
- const dock = document.querySelector('.mobile-dock');
- const isMobile = () => window.matchMedia('(max-width: 820px)').matches;
+ const isMobile = () => window.matchMedia('(max-width: 720px)').matches;
 
  function syncDock() {
-  if (!dock) return;
-  const active = (location.hash.replace(/^#/, '').split('?')[0] || 'overview');
-  dock.querySelectorAll('[data-page]').forEach(button => {
-   const selected = button.dataset.page === active;
+  const page = (location.hash.replace(/^#/, '').split('?')[0] || 'overview');
+  const groups = {
+   overview: ['overview','traffic','sales','marketing'],
+   orders: ['orders','movements','chat'],
+   games: ['games','offers','rewards'],
+   customers: ['customers','resellers','staff','reviews'],
+   payments: ['payments','centralone','partnerapi','finances']
+  };
+  const activeGroup = Object.keys(groups).find(key => groups[key].includes(page)) || 'overview';
+  document.querySelectorAll('#rs-admin-bottom-nav [data-admin-group]').forEach(button => {
+   const selected = button.dataset.adminGroup === activeGroup;
+   button.classList.toggle('active', selected);
+   button.setAttribute('aria-expanded', String(selected && !document.getElementById('rs-admin-subnav')?.hidden));
+  });
+  document.querySelectorAll('#rs-admin-subnav [data-page]').forEach(button => {
+   const selected = button.dataset.page === page;
    button.classList.toggle('active', selected);
    if (selected) button.setAttribute('aria-current', 'page');
    else button.removeAttribute('aria-current');
@@ -34,29 +45,13 @@
   }
   syncDock();
  }
- if (root) {
-  new MutationObserver(syncFrame).observe(root, { attributes: true, attributeFilter: ['hidden'] });
- }
+ if (root) new MutationObserver(syncFrame).observe(root, { attributes: true, attributeFilter: ['hidden'] });
  window.addEventListener('resize', syncFrame, { passive: true });
  window.addEventListener('hashchange', syncDock);
  document.addEventListener('click', event => {
-  const destination = event.target.closest('button[data-page]');
-  if (!destination) return;
-  if (destination.closest('.mobile-dock')) {
-   document.body.classList.remove('menu-is-open');
-   if (drawer) {
-    drawer.hidden = true;
-    drawer.setAttribute('aria-hidden', 'true');
-   }
-   if (backdrop) backdrop.hidden = true;
-  }
-  // The admin engine navigates with history.replaceState(), which does not emit hashchange.
-  // Run after its delegated click handler so the active dock item reflects the selected module.
-  requestAnimationFrame(syncDock);
+  const destination = event.target.closest('#rs-admin-subnav [data-page]');
+  if (destination) requestAnimationFrame(syncDock);
  });
- if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', syncFrame, { once: true });
- } else {
-  syncFrame();
- }
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncFrame, { once: true });
+ else syncFrame();
 })();
