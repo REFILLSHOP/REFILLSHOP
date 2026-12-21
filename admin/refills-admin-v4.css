@@ -533,3 +533,71 @@ p{color:var(--rs-muted)}
 #admin-view button:not([class]):hover{border-color:#3a6b98;background:#153451}
 #admin-view button:disabled{opacity:.46;cursor:not-allowed}
 @media(max-width:760px){.rs-bottom-tab small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:7.5px}}
+
+
+/* Detail components shared by dashboards, team finance and payments. */
+#admin-view .metric-header{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:9px}
+#admin-view .metric-title{color:#98afc7;font-size:9px;font-weight:900;letter-spacing:.07em}
+#admin-view .metric-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#173756;color:#8bc9f6}
+#admin-view .metric-icon svg{width:16px;height:16px}
+#admin-view .metric>b{display:block;color:#f2f7fc;font-size:22px;line-height:1.12;overflow-wrap:anywhere}
+#admin-view .metric>small{display:block;margin-top:6px;color:#8da5bf;font-size:9px;line-height:1.4}
+#admin-view .pill.good{border-color:#2d6b59;background:#12362e;color:#8be0bf}
+#admin-view .pill.warn{border-color:#725b34;background:#342a1b;color:#efd18c}
+#admin-view .pill.bad{border-color:#79434b;background:#39222a;color:#f4b0b8}
+#admin-view .pill.refund{border-color:#695185;background:#2d2340;color:#d2baf3}
+#admin-view .pill.info{border-color:#2e5e89;background:#142e49;color:#a9d5fa}
+#admin-view .pill.paid{border-color:#42658a;background:#1a304a;color:#c5dcf5}
+#admin-view .rs-dashboard-payment{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:3px 7px;border:1px solid;border-radius:20px;font-size:8px;font-weight:850}
+#admin-view .rs-dashboard-payment.is-paid,#admin-view .rs-admin-paid{border-color:#2f6f59;background:#12382e;color:#8de2bf}
+#admin-view .rs-dashboard-payment.is-unpaid,#admin-view .rs-admin-unpaid{border-color:#765e32;background:#352a1a;color:#f0d38d}
+#admin-view .rs-dashboard-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--rs-border-soft)}
+#admin-view .rs-dashboard-order-main{display:grid;gap:4px;min-width:0}
+#admin-view .rs-dashboard-order-main strong{font-size:11px;overflow-wrap:anywhere}
+#admin-view .rs-dashboard-order-main small{font-size:9px}
+#admin-view .rs-dashboard-order-state{display:grid;justify-items:end;gap:5px;flex:none}
+#admin-view .rs-staff-worker-list{display:grid;gap:6px;min-width:0}
+#admin-view .rs-staff-subheading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 8px}
+#admin-view .rs-staff-subheading b{font-size:11px}
+#admin-view .rs-staff-worker-select{width:100%;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--rs-border-soft);border-radius:10px;background:#0a1a2b;color:#dce8f4;text-align:left}
+#admin-view .rs-staff-worker-select.active{border-color:#397cb7;background:#133553}
+#admin-view .rs-staff-worker-select>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+#admin-view .rs-staff-worker-select b{font-size:10px}
+#admin-view .rs-staff-worker-select small{font-size:9px;overflow-wrap:anywhere}
+#admin-view .rs-staff-worker-select>i{color:#7ea4c8;font-style:normal}
+#admin-view .rs-staff-finance-detail{display:grid;gap:12px;min-width:0}
+#admin-view .rs-staff-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#admin-view .rs-staff-detail-heading h3{margin:4px 0 0}
+#admin-view .rs-staff-credit-state{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid var(--rs-border);border-radius:20px;font-size:9px;font-weight:850}
+#admin-view .rs-staff-credit-state.is-ready{border-color:#316c56;background:#12362c;color:#8ce0bd}
+#admin-view .rs-staff-credit-state.is-empty{border-color:#755b32;background:#34291b;color:#efd18e}
+#admin-view .rs-staff-finance-grid{margin:5px 0}
+#admin-view .rs-staff-finance-metric>small{display:block;color:#93aac2;font-size:8px;font-weight:850;letter-spacing:.06em}
+#admin-view .rs-staff-finance-metric>strong{display:block;margin:5px 0;font-size:16px;overflow-wrap:anywhere}
+#admin-view .rs-staff-finance-metric>span{display:block;color:#8098b1;font-size:9px}
+#admin-view .rs-staff-commission-line{display:flex;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--rs-border-soft);border-radius:10px;background:#0a1b2c;color:#a9bfd5;font-size:10px}
+#admin-view .rs-staff-empty{padding:15px;border:1px dashed var(--rs-border);border-radius:10px;color:#91a8c0;font-size:10px;text-align:center}
+#admin-view .rs-staff-error{padding:10px;border:1px solid #76434d;border-radius:10px;background:#382229;color:#ffd3d8}
+#admin-view .code-hint{display:block;max-width:100%;overflow-wrap:anywhere;word-break:break-word;color:#a9d7ff;font-family:ui-monospace,Consolas,monospace;font-size:10px}
+#admin-view .loading{padding:24px;border:1px solid var(--rs-border);border-radius:13px;background:#0c1d30;color:#a5bad0;font-size:12px}
+#admin-view .rs-announcement-admin{border-left:3px solid #2d8cff!important}
+#admin-view .rs-marketing-live{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #285f52;border-radius:22px;background:#102d29;color:#9be1c7;font-size:9px;font-weight:800}
+#admin-view .rs-marketing-live i{width:6px;height:6px;border-radius:50%;background:var(--rs-green)}
+#admin-view .rs-marketing-note{padding:9px;border:1px solid var(--rs-border-soft);border-radius:9px;background:#0a1929;color:#8ca6bf;font-size:9px;line-height:1.5}
+#admin-view .rs-market-glow{position:absolute;inset:auto -20% -42% 30%;width:75%;height:75%;border-radius:50%;background:#147ad51b;filter:blur(45px);pointer-events:none}
+#admin-view .rs-market-proof{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+#admin-view .rs-market-proof>*{padding:6px 9px;border:1px solid #2b5273;border-radius:20px;background:#0b2239;color:#c6dff4;font-size:9px}
+#admin-view .rs-market-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:15px;padding:10px 15px;border:1px solid #3b8ad0;border-radius:9px;background:#1765a8;color:#fff;font-size:10px;font-weight:850}
+#admin-view .rs-marketing-copy-label{display:block;margin:9px 0 5px;color:#8da6c0;font-size:9px;font-weight:850;letter-spacing:.07em}
+#admin-view .rs-offer-advanced{min-width:0}
+#admin-view .rs-staff-empty,#admin-view .empty{overflow-wrap:anywhere}
+#admin-view .rs-staff-worker-select:focus-visible{outline-offset:2px}
+#admin-view .rs-hor-row{min-width:0}
+@media(max-width:760px){
+ #admin-view .metric>b{font-size:19px}
+ #admin-view .rs-dashboard-line{align-items:flex-start}
+ #admin-view .rs-dashboard-order-state{max-width:40%;text-align:right}
+ #admin-view .rs-staff-detail-heading{align-items:flex-start;flex-direction:column}
+ #admin-view .rs-staff-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #admin-view .rs-market-glow{filter:none}
+}
