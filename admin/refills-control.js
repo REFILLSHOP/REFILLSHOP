@@ -56,7 +56,7 @@ const GROUPS=[
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
 let activeSubnavGroup='overview';
-let subnavOpen=false;
+let subnavOpen=true;
 function renderBottomNavigation(){
  const nav=$('rs-admin-bottom-nav'),sub=$('rs-admin-subnav');if(!nav||!sub)return;
  nav.innerHTML=GROUPS.map(g=>'<button type="button" class="rs-bottom-tab '+(activeSubnavGroup===g[0]?'active':'')+'" data-admin-group="'+g[0]+'" aria-expanded="'+(subnavOpen&&activeSubnavGroup===g[0])+'"><span>'+ico(g[2])+'</span><small>'+esc(g[1])+'</small></button>').join('');
