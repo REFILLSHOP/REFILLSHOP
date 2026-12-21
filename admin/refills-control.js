@@ -64,6 +64,7 @@ function renderBottomNavigation(){
  const categories={overview:'notes',orders:'orders,dls',chat:'support',tickets:'tickets',movements:'messages',resellers:'deposits'};
  sub.innerHTML='<div class="rs-subnav-sheet"><span class="rs-subnav-handle" aria-hidden="true"></span><div class="rs-subnav-header"><div><small>SECCIONES DE</small><strong>'+esc(group[1])+'</strong></div><button type="button" class="rs-subnav-close" data-subnav-close aria-label="Cerrar submenú">×</button></div><div class="rs-subnav-items">'+group[3].map(id=>{const m=MENU.find(x=>x[0]===id);return m?'<button type="button" class="rs-subnav-item '+(S.page===id?'active':'')+'" data-page="'+id+'"><span>'+ico(m[2])+'</span><b>'+esc(m[1])+'</b>'+adminWorkBadge(categories[id]||'')+'<i aria-hidden="true">›</i></button>':''}).join('')+'</div></div>';
  sub.classList.toggle('is-open',subnavOpen);
+ sub.hidden=!subnavOpen;
  sub.setAttribute('aria-hidden',String(!subnavOpen));
 }
  const S={client:null,user:null,page:'overview',busy:false,rememberSession:true,ordersHistory:true,orderViewFilter:'all',cache:{},search:'',offerSearch:'',editingGameId:null,gameFilter:'all',offerFilter:'all',coFilter:'',coKind:'all',product:null,offerMode:'manual',bulkNotice:'',bulkFamily:'',regionGame:'',regionName:'',regionMarginPct:null,orderAlertTimer:null,orderAlertBusy:false,orderAlerts:{orders:[],pendingCount:0},notifyOrdersEnabled:false};
@@ -1208,15 +1209,16 @@ $('menu-groups')?.addEventListener('click',event=>{
  const group=toggle.closest('.menu-group'),items=group?.querySelector('.menu-subitems');if(!items)return;
  const open=items.hidden;items.hidden=!open;toggle.setAttribute('aria-expanded',String(open));group.classList.toggle('is-open',open);
 });
-document.addEventListener('click',e=>{
- const groupButton=e.target.closest('button[data-admin-group]');
- if(groupButton){
-  const nextGroup=groupButton.dataset.adminGroup;
-  if(activeSubnavGroup===nextGroup&&subnavOpen)subnavOpen=false;
-  else{activeSubnavGroup=nextGroup;subnavOpen=true}
-  renderBottomNavigation();return;
- }
- if(e.target.closest('[data-subnav-close]')){subnavOpen=false;renderBottomNavigation();return}
+$('rs-admin-bottom-nav')?.addEventListener('click',e=>{
+ const button=e.target.closest('button[data-admin-group]');if(!button)return;
+ e.preventDefault();e.stopPropagation();
+ const nextGroup=button.dataset.adminGroup;
+ if(activeSubnavGroup===nextGroup&&subnavOpen)subnavOpen=false;
+ else{activeSubnavGroup=nextGroup;subnavOpen=true}
+ renderBottomNavigation();
+});
+$('rs-admin-subnav')?.addEventListener('click',e=>{
+ if(e.target.closest('[data-subnav-close]')){e.preventDefault();e.stopPropagation();subnavOpen=false;renderBottomNavigation()}
 });
 document.addEventListener('click',e=>{
  if(!subnavOpen||e.target.closest('#rs-admin-subnav .rs-subnav-sheet,#rs-admin-bottom-nav'))return;
