@@ -279,7 +279,7 @@ async function refreshStaffFinance(workerId=staffFinanceWorkerId){
   const accumulated=Math.max(0,Number(chosen.workerProfitUsdt||0));
   const metrics=[
    ['Capital asignado',amount(assigned),'dinero entregado al trabajador','capital'],
-   ['Crédito sin utilizar',amount(remaining),remaining>0?'todavía puede operar':'crédito agotado','remaining'],
+   ...(remaining>0?[['Crédito sin utilizar',amount(remaining),'crédito restante para operar','remaining']]:[]),
    ['Costo de proveedor consumido',amount(providerCost),'costo de las recargas completadas','used'],
    ['Valor total vendido',amount(sold),'ventas registradas por el sistema','sales'],
    ['Ganancia por liquidar',amount(due),'importe pendiente de pagar al trabajador','due'],
