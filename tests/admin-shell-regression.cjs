@@ -14,7 +14,7 @@ function ids(source){return [...source.matchAll(/\bid=["']([^"']+)["']/g)].map(m
 test('new admin shell exposes unique stable hooks for auth, navigation and overlays',()=>{
  const all=ids(html),duplicates=[...new Set(all.filter((id,i)=>all.indexOf(id)!==i))];
  assert.deepEqual(duplicates,[]);
- for(const id of ['auth-shell','admin-login','retry-auth','console','menu-drawer','menu-open','menu-close','menu-backdrop','menu-search','menu-search-empty','menu-groups','whoami','sign-out','refresh-all','main','crumb-name','view-eyebrow','view-title','view-description','rs-admin-subnav','rs-store-availability','admin-view','rs-admin-bottom-nav','notify','modal-root','rs-admin-search-trigger','rs-admin-search-overlay','rs-admin-global-search','rs-admin-search-close','rs-admin-search-results'])assert.ok(all.includes(id),'Missing '+id);
+ for(const id of ['auth-shell','admin-login','retry-auth','console','menu-drawer','menu-close','menu-backdrop','menu-search','menu-search-empty','menu-groups','whoami','sign-out','refresh-all','main','crumb-name','view-eyebrow','view-title','view-description','rs-admin-subnav','rs-store-availability','admin-view','rs-admin-bottom-nav','notify','modal-root','rs-admin-search-trigger','rs-admin-search-overlay','rs-admin-global-search','rs-admin-search-close','rs-admin-search-results'])assert.ok(all.includes(id),'Missing '+id);
  assert.match(html,/refills-admin-v5\.css\?v=20261221-admin5/);
  assert.match(html,/refills-control\.js\?v=20261221-admin5/);
  assert.match(html,/refills-worker\.js\?v=20261221-admin5/);
@@ -53,6 +53,8 @@ test('new access gateway keeps ADM GENERAL, REFILLS PAY and team workspace route
 test('same five functional categories remain in the navigation',()=>{
  for(const id of ['overview','orders','games','customers','payments'])assert.ok(control.includes("'"+id+"'"));
  assert.match(control,/function renderBottomNavigation\(\)/);
+ assert.match(control,/let subnavOpen=false/);
+ assert.match(control,/if\(activeSubnavGroup===nextGroup&&subnavOpen\)subnavOpen=false/);
  assert.match(control,/data-admin-group/);
  assert.match(control,/data-page/);
  assert.match(control,/function renderMenu\(\)/);
@@ -66,12 +68,14 @@ test('new UI enforces horizontal writing and consistent button sizing',()=>{
  assert.doesNotMatch(css,/writing-mode:\s*vertical/);
  assert.doesNotMatch(css,/word-break:\s*break-all/);
 });
-test('responsive sidebar, mobile drawer, bottom navigation and quick submenu are present',()=>{
+test('desktop sidebar and mobile slide-up submenu use the bottom navigation',()=>{
  assert.match(css,/\.admin-sidebar\s*\{[\s\S]*?position:sticky/);
  assert.match(css,/body\.menu-is-open \.admin-sidebar\{transform:translateX\(0\)\}/);
  assert.match(css,/\.menu-backdrop:not\(\[hidden\]\)/);
  assert.match(css,/#rs-admin-bottom-nav\{/);
- assert.match(css,/#rs-admin-subnav:not\(\[hidden\]\)/);
+ assert.match(css,/#rs-admin-subnav\.is-open/);
+ assert.match(css,/\.rs-subnav-sheet/);
+ assert.doesNotMatch(html,/id="menu-open"/);
  assert.match(css,/padding-bottom:calc\(70px \+ env\(safe-area-inset-bottom\)\)/);
  assert.match(shell,/matchMedia\('\(max-width:760px\)'\)/);
  assert.match(control,/function setMenuOpen\(open\)/);
@@ -103,4 +107,13 @@ test('admin and entry pages remain private and contain no privileged key',()=>{
  assert.doesNotMatch(html+entry,/service_role|sb_secret_[A-Za-z0-9_-]{20,}/i);
  assert.match(entry,/auth\('\/user'/);
  assert.match(entry,/refresh_token/);
+});
+
+ 
+test('overview and schedule panels have dedicated responsive visual components',()=>{
+ assert.match(control,/rs-availability-card/);
+ assert.match(control,/¿Qué necesita atención\?/);
+ assert.match(control,/rs-intelligence-grid/);
+ for(const selector of ['#admin-view .rs-overview-intro','#admin-view .work-lanes','#admin-view .owner-shortcuts','#admin-view .rs-dashboard-line','#admin-view .owner-revenue','#rs-store-availability .rs-availability-card'])assert.ok(css.includes(selector),'Missing '+selector);
+ assert.match(css,/@media\(max-width:760px\)[\s\S]*?#admin-view \.rs-intelligence-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
 });
