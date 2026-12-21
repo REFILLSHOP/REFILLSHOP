@@ -15,7 +15,7 @@
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
  function syncViewport(){
   document.body.classList.toggle('rs-admin-mobile',query.matches);
-  if(drawer)drawer.setAttribute('aria-hidden',String(query.matches));
+  if(drawer){if(query.matches&&!document.body.classList.contains('menu-is-open'))drawer.hidden=true;else if(!query.matches)drawer.hidden=false;drawer.setAttribute('aria-hidden',String(query.matches&&!document.body.classList.contains('menu-is-open')));}
   if(!query.matches&&subnav)subnav.hidden=true;
  }
  function closeSubnav(){if(subnav)subnav.hidden=true;}
