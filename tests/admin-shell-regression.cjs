@@ -48,7 +48,7 @@ test('new access gateway keeps ADM GENERAL, REFILLS PAY and team workspace route
  assert.match(entry,/screenUrl\('pay'\)/);
  assert.match(entry,/refills-pay-state/);
  assert.match(entryCss,/\.rs-entry-spaces\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(entryCss,/@media\(max-width:760px\)[\s\S]*?\.rs-entry-spaces\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(entryCss,/@media\\(max-width:760px\\)[\\s\\S]*?\\.rs-entry-spaces\\{grid-template-columns:minmax\\(0,1fr\\);gap:10px\\}/);
 });
 test('same five functional categories remain in the navigation',()=>{
  for(const id of ['overview','orders','games','customers','payments'])assert.ok(control.includes("'"+id+"'"));
