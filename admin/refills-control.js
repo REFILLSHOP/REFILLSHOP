@@ -146,7 +146,7 @@ function pageFromHash(){const page=location.hash.replace(/^#/,'').split('?')[0];
 function showLogin(message){
  if(S.supportAlertsTimer){clearInterval(S.supportAlertsTimer);S.supportAlertsTimer=null}
  if(S.availabilityTimer){clearInterval(S.availabilityTimer);S.availabilityTimer=null}
- S.user=null;if(S.providerTimer){clearInterval(S.providerTimer);S.providerTimer=null}if(S.orderAlertTimer){clearInterval(S.orderAlertTimer);S.orderAlertTimer=null}$('auth-shell').hidden=false;$('console').hidden=true;
+ S.user=null;if(S.providerTimer){clearInterval(S.providerTimer);S.providerTimer=null}if(S.orderAlertTimer){clearInterval(S.orderAlertTimer);S.orderAlertTimer=null}if(reviewAlertTimer){clearInterval(reviewAlertTimer);reviewAlertTimer=null}$('auth-shell').hidden=false;$('console').hidden=true;
  const form=$('admin-login');const embedded=/\bwv\b/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('app')==='adm';if(form){form.hidden=!embedded;form.elements.rememberSession.checked=true}const help=$('auth-help');if(help)help.textContent=embedded?'Usa la misma cuenta de Refills Shop. No necesitas otra contraseña.':'Entra con tu cuenta en la tienda. Si ya tienes sesión, vuelve a abrir el ADM. No hay una contraseña separada.';
  if(message)flash(message,true);
 }
@@ -155,7 +155,7 @@ function showConsole(){
  if(WORKER_MODE)return window.RefillsWorker.showConsole();
  $('auth-shell').hidden=true;$('console').hidden=false;
  $('whoami').textContent='Dayron · Dueño';startWorkAlerts();
- S.page=pageFromHash();renderMenu();navigate(S.page,true);startAdminOrderAlerts();startSupportAlerts();if(S.availabilityTimer)clearInterval(S.availabilityTimer);void rsAdminPresence();S.availabilityTimer=setInterval(()=>{if(S.user)void rsAdminPresence()},30000);
+ S.page=pageFromHash();renderMenu();navigate(S.page,true);startAdminOrderAlerts();startSupportAlerts();startReviewAlerts();if(S.availabilityTimer)clearInterval(S.availabilityTimer);void rsAdminPresence();S.availabilityTimer=setInterval(()=>{if(S.user)void rsAdminPresence()},30000);
 }
 function startSupportAlerts(){
  if(S.supportAlertsTimer)clearInterval(S.supportAlertsTimer);
@@ -169,6 +169,29 @@ function startSupportAlerts(){
   }catch{}
  },30000);
 }
+
+let reviewAlertTimer=null,reviewAlertBusy=false;
+async function pollReviewAlerts(){
+ if(!S.user||reviewAlertBusy)return;
+ reviewAlertBusy=true;
+ try{
+  const data=await request('/admin',{service:'reviews'}),rows=Array.isArray(data.reviews)?data.reviews:[];
+  const newest=rows.reduce((best,row)=>!best||Date.parse(row.created_at||0)>Date.parse(best.created_at||0)?row:best,null);
+  const latestAt=newest?Date.parse(newest.created_at||'')||0:0,key='rs_review_seen_at_'+S.user.id;
+  let raw=null,saved=0;try{raw=localStorage.getItem(key);saved=Number(raw||0)||0}catch{}
+  if(raw===null){try{localStorage.setItem(key,String(latestAt))}catch{};return}
+  const fresh=rows.filter(row=>(Date.parse(row.created_at||'')||0)>saved);if(!fresh.length)return;
+  const maxAt=Math.max(saved,...fresh.map(row=>Date.parse(row.created_at||'')||0));try{localStorage.setItem(key,String(maxAt))}catch{}
+  const latest=fresh.sort((a,b)=>(Date.parse(b.created_at||'')||0)-(Date.parse(a.created_at||'')||0))[0],rating=Number(latest.rating)||0;
+  const title=rating>=4?'Nueva reseña positiva':'Nueva reseña',message=(latest.display_name||'Un cliente')+' dejó una valoración de '+rating+'/5.';
+  flash(title+': '+message);
+  if(typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('REFILLS SHOP · '+title,{body:message,icon:'/REFILLSHOP/assets/refills-icon.png',tag:'rs-review-'+latest.id});n.onclick=()=>{window.focus();navigate('reviews');n.close()}}catch{}}
+  if(S.page==='reviews'&&!S.busy)await load('reviews');
+ }catch{}
+ finally{reviewAlertBusy=false}
+}
+function startReviewAlerts(){if(reviewAlertTimer)clearInterval(reviewAlertTimer);void pollReviewAlerts();reviewAlertTimer=window.setInterval(()=>{if(S.user&&document.visibilityState==='visible')void pollReviewAlerts()},45000)}
+
 function adminWorkBadge(names){const n=names.split(',').reduce((s,k)=>s+(window.RSWorkAlerts?.badge(k)||0),0);return n?'<b class="work-badge" aria-label="'+n+' pendientes">'+(n>99?'99+':n)+'</b>':''}
 function updateMobileDockBadges(){
  const mapping={overview:'notes',orders:'orders,dls,support,messages,tickets',games:'',customers:'deposits',payments:'devices,methods'};
@@ -249,24 +272,27 @@ async function refreshStaffFinance(workerId=staffFinanceWorkerId){
   const removed=Math.max(0,Number(chosen.capitalRemovedUsdt||0));
   const remaining=Math.max(0,Number(chosen.creditRemainingUsdt||0));
   const used=Math.max(0,assigned-removed-remaining);
-  const sold=Math.max(0,Number(chosen.creditSoldUsdt||0));
+  const providerCost=Math.max(0,Number(chosen.creditSoldUsdt||0));
+  const sold=Math.max(0,Number(chosen.salesUsdt||0));
   const due=Math.max(0,Number(chosen.workerEarningsDueUsdt||0));
+  const paidToWorker=Math.max(0,Number(chosen.workerPayoutUsdt||0));
   const accumulated=Math.max(0,Number(chosen.workerProfitUsdt||0));
   const metrics=[
-   ['Capital asignado',amount(assigned),'capital que tú le entregaste','capital'],
-   ['Capital utilizado',amount(used),'parte del crédito ya consumida','used'],
-   ['Capital disponible',amount(remaining),remaining>0?'todavía puede operar':'crédito agotado','remaining'],
-   ['Volumen vendido',amount(sold),'ventas registradas por el sistema','sales'],
-   ['Ganancia por pagar',amount(due),'saldo pendiente para el trabajador','due'],
-   ['Ganancia acumulada',amount(accumulated),'ganancia histórica registrada','profit']
+   ['Capital asignado',amount(assigned),'dinero entregado al trabajador','capital'],
+   ...(remaining>0?[['Crédito sin utilizar',amount(remaining),'crédito restante para operar','remaining']]:[]),
+   ['Costo de proveedor consumido',amount(providerCost),'costo de las recargas completadas','used'],
+   ['Valor total vendido',amount(sold),'ventas registradas por el sistema','sales'],
+   ['Ganancia por liquidar',amount(due),'importe pendiente de pagar al trabajador','due'],
+   ['Ganancia ya pagada',amount(paidToWorker),'liquidaciones registradas','profit'],
+   ['Ganancia generada',amount(accumulated),'margen acumulado de sus ventas','profit']
   ];
-  const list=workers.map(w=>'<button type="button" class="rs-staff-worker-select '+(w.userId===chosen.userId?'active':'')+'" data-finance-worker="'+esc(w.userId)+'"><span class="rs-staff-avatar">'+esc(String(w.name||'T').slice(0,1).toUpperCase())+'</span><span><b>'+esc(w.name)+'</b><small>Disponible '+amount(w.creditRemainingUsdt)+' · Ganancia '+amount(w.workerEarningsDueUsdt)+'</small></span><i>›</i></button>').join('');
+  const list=workers.map(w=>'<button type="button" class="rs-staff-worker-select '+(w.userId===chosen.userId?'active':'')+'" data-finance-worker="'+esc(w.userId)+'"><span class="rs-staff-avatar">'+esc(String(w.name||'T').slice(0,1).toUpperCase())+'</span><span><b>'+esc(w.name)+'</b><small>Crédito sin utilizar '+amount(w.creditRemainingUsdt)+' · Por liquidar '+amount(w.workerEarningsDueUsdt)+'</small></span><i>›</i></button>').join('');
   const summary='<div class="rs-staff-finance-grid">'+metrics.map(([label,value,note,key])=>'<article class="rs-staff-finance-metric metric-'+key+'"><small>'+label+'</small><strong>'+value+'</strong><span>'+note+'</span></article>').join('')+'</div>';
   const commission='<div class="rs-staff-commission-line"><span>Comisión del dueño configurada</span><b>'+Number(chosen.commissionPct||2)+'%</b></div>';
   const actions='<form id="staffFinanceForm" class="rs-staff-finance-form"><input type="hidden" name="workerId" value="'+esc(chosen.userId)+'"><label>Movimiento<select name="action"><option value="capital_add">Asignar nuevo capital</option><option value="capital_remove">Retirar capital disponible</option><option value="commission_set">Cambiar comisión del dueño</option><option value="commission_paid">Registrar comisión recibida</option><option value="worker_payout">Registrar ganancia pagada</option></select></label><label id="rsFinanceAmountField">Importe en USDT<input name="amount" type="number" min="0.01" max="100000" step="0.01" placeholder="Ej. 10.00"></label><label id="rsFinanceCommissionField" hidden>Comisión del dueño<select name="commissionPct"><option value="2">2 %</option><option value="2.5">2,5 %</option><option value="3">3 %</option></select></label><label class="wide">Nota o referencia<input name="note" maxlength="200" minlength="3" required placeholder="Ej. capital inicial, reposición, cierre semanal…"></label><button class="btn primary wide" type="submit">Guardar movimiento</button></form>';
   const labels={capital_add:'Capital asignado',capital_remove:'Capital retirado',sale:'Venta registrada',supplier_cost:'Costo del proveedor',owner_commission:'Comisión del dueño',commission_paid:'Comisión recibida',worker_payout:'Ganancia pagada al trabajador',sale_reversal:'Reverso de venta',supplier_cost_reversal:'Reverso de costo',commission_reversal:'Reverso de comisión'};
   const ledger=(data.ledger||[]).map(x=>'<article class="rs-staff-ledger-row"><span><b>'+esc(labels[x.entry_type]||x.entry_type)+'</b><small>'+esc(x.note||'Movimiento registrado')+' · '+date(x.created_at)+'</small></span><strong>'+amount(x.amount_usdt)+'</strong></article>').join('')||'<p class="rs-staff-empty">Todavía no hay movimientos financieros registrados.</p>';
-  box.innerHTML='<div class="rs-staff-worker-list"><div class="rs-staff-subheading"><b>Selecciona un trabajador</b><small>'+workers.length+' cuentas activas</small></div>'+list+'</div><div class="rs-staff-finance-detail"><div class="rs-staff-detail-heading"><div><small>RESUMEN FINANCIERO</small><h3>'+esc(chosen.name)+'</h3></div><span class="rs-staff-credit-state '+(remaining>0?'is-ready':'is-empty')+'">'+(remaining>0?'Capital disponible':'Necesita capital')+'</span></div>'+summary+commission+actions+'<div class="rs-staff-ledger"><h3>Historial de movimientos</h3>'+ledger+'</div></div>';
+  box.innerHTML='<div class="rs-staff-worker-list"><div class="rs-staff-subheading"><b>Selecciona un trabajador</b><small>'+workers.length+' cuentas activas</small></div>'+list+'</div><div class="rs-staff-finance-detail"><div class="rs-staff-detail-heading"><div><small>RESUMEN FINANCIERO</small><h3>'+esc(chosen.name)+'</h3></div><span class="rs-staff-credit-state '+(remaining>0?'is-ready':'is-empty')+'">'+(remaining>0?'Crédito disponible':'Crédito agotado')+'</span></div>'+summary+commission+actions+'<div class="rs-staff-ledger"><h3>Historial de movimientos</h3>'+ledger+'</div></div>';
   box.querySelectorAll('[data-finance-worker]').forEach(b=>b.onclick=()=>void refreshStaffFinance(b.dataset.financeWorker));
   const form=$('staffFinanceForm');
   if(form){const action=form.elements.action,amountField=$('rsFinanceAmountField'),commissionField=$('rsFinanceCommissionField');
@@ -327,8 +353,8 @@ async function load(page=S.page){
    return current()?drawGames():undefined;
   }
   if(page==='offers'){
-   const [g,o,store,co]=await Promise.all([request('/admin/games'),request('/admin/offers'),publicStorefront(),request('/admin/centralone/catalog?kind=all&offset=0').catch(()=>({families:[],products:[]}))]);
-   S.cache.games=g.games||[];S.cache.offers=o.offers||[];S.cache.store=store;
+   const [g,o,store,co,commerce]=await Promise.all([request('/admin/games'),request('/admin/offers'),publicStorefront(),request('/admin/centralone/catalog?kind=all&offset=0').catch(()=>({families:[],products:[]})),request('/admin/commerce/settings').catch(()=>({availability:{paused:true},acceptOrders:false}))]);
+   S.cache.games=g.games||[];S.cache.offers=o.offers||[];S.cache.store=store;S.cache.commerce=commerce;
    S.cache.coFamilies=Array.isArray(co.families)?co.families:[];
    if(!S.cache.coProducts?.length)S.cache.coProducts=co.products||[];
    return current()?drawOffers():undefined;
@@ -349,7 +375,7 @@ async function load(page=S.page){
   if(page==='rewards'||page==='partnerapi'){S.cache.rewards=await request('/admin/rewards');if(current())return drawRewards();return;}
    if(page==='tickets'){S.cache.tickets=await request('/admin/tickets',{service:'engagement'});return current()?drawTickets():undefined;}
    if(page==='reviews'){S.cache.reviews=await request('/admin',{service:'reviews'});return current()?drawReviews():undefined;}
-   if(page==='sales'){S.cache.sales=await request('/admin/stats',{service:'engagement'});return current()?drawSales():undefined;}
+   if(page==='sales'){const [sales,traffic]=await Promise.all([request('/admin/stats',{service:'engagement'}),request('/admin',{service:'traffic'}).catch(()=>null)]);Object.assign(S.cache,{sales,traffic});return current()?drawSales():undefined;}
    if(page==='finances'){S.cache.cash=await request('/admin/finance-cash');return current()?drawCash():undefined;}
   if(page==='centralone'){
    const [central,orderStatus,commerce]=await Promise.all([request('/admin/centralone/status'),request('/admin/centralone/orders/status'),request('/admin/commerce/settings')]);
@@ -365,8 +391,8 @@ async function publicStorefront(){
  return data;
 }
 function drawRewards(){
- const d=S.cache.rewards||{},coupons=d.coupons||[],keys=d.keys||[];
- $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cupones de descuento · '+coupons.length+'</h2><small>El ganador semanal recibe un cupón personal de 8% durante 7 días. Los demás códigos se crean aquí.</small></div>'+ico('offers')+'</div><form id="reward-coupon-form" class="form-grid">'+field('Código (4–40 caracteres)','code','','text')+field('Descuento % (máx. 20)','percent',8,'number')+field('Usos totales','maxUses',1,'number')+field('Vigencia en días','days',7,'number')+'<div class="form-actions wide"><button class="btn primary" type="submit">Crear cupón</button></div></form><div class="spacing"></div>'+ (coupons.length?coupons.map(x=>'<div class="record spacer"><div><h3>'+esc(x.reward_week?'Código privado · '+x.code:x.code)+' · '+esc(x.percent)+'%</h3><small>'+(x.owner_id?'Asignado a '+esc(x.owner?.name||x.owner_id)+' · '+esc(x.owner?.phone||'')+' · ':'')+'Vence '+esc(new Date(x.expires_at).toLocaleDateString('es-CU',{timeZone:'America/Havana'}))+' · Máximo '+esc(x.max_uses)+' usos</small></div>'+tag(x.active?'Activo':'Desactivado',x.active?'good':'warn')+(x.active?'<button class="btn ghost small" data-action="disable-reward-coupon" data-code="'+esc(x.code)+'">Desactivar</button>':'')+'</div>').join(''):empty('Sin cupones','Crea una promoción.'))+'</section><div class="spacing"></div><section class="surface section"><div class="panel-head"><div><h2>API Refills Shop v1</h2><small>Clave de catálogo o clave de compra vinculada a un revendedor con wallet USDT.</small></div>'+ico('centralone')+'</div><p>GET <code style="overflow-wrap:anywhere">https://kcgjlnymhmxylrjchcvl.supabase.co/functions/v1/rs10-api/partner/v1/catalog</code></p><p>Authorization: Bearer TU_CLAVE_API</p><p><a href="/REFILLSHOP/api/" target="_blank" rel="noopener">Documentación de integración</a></p><form id="partner-key-form" class="form-grid">'+field('Nombre de distribuidor','label','','text')+field('ID de cuenta revendedor (opcional, habilita compras)','ownerId','','text')+'<div class="form-actions wide"><button class="btn primary" type="submit">Generar clave API</button></div></form><div id="partner-new-key" hidden></div><div class="spacing"></div>'+ (keys.length?keys.map(x=>'<div class="record spacer"><div><h3>'+esc(x.label)+'</h3><small>'+esc(x.scope==='reseller'?'Compras con wallet · '+(x.owner_id||''):'Solo lectura')+'</small></div>'+tag(x.active?'Activa':'Revocada',x.active?'good':'warn')+(x.active?'<button class="btn ghost small" data-action="revoke-partner-key" data-id="'+esc(x.id)+'">Revocar</button>':'')+'</div>').join(''):empty('Sin claves API','Genera una clave por distribuidor.'))+'</section>';
+ const d=S.cache.rewards||{},allCoupons=d.coupons||[],coupons=allCoupons.filter(x=>x.active&&(!x.expires_at||Date.parse(x.expires_at)>Date.now())),expiredCoupons=allCoupons.filter(x=>x.active&&x.expires_at&&Date.parse(x.expires_at)<=Date.now()),keys=d.keys||[];
+ $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cupones vigentes · '+coupons.length+'</h2><small>El ganador semanal recibe un cupón personal de 8% durante 7 días. Los demás códigos se crean aquí.</small></div>'+ico('offers')+'</div><form id="reward-coupon-form" class="form-grid">'+field('Código (4–40 caracteres)','code','','text')+field('Descuento % (máx. 20)','percent',8,'number')+field('Usos totales','maxUses',1,'number')+field('Vigencia en días','days',7,'number')+'<div class="form-actions wide"><button class="btn primary" type="submit">Crear cupón</button></div></form><div class="spacing"></div>'+ (coupons.length?coupons.map(x=>'<div class="record spacer"><div><h3>'+esc(x.reward_week?'Código privado · '+x.code:x.code)+' · '+esc(x.percent)+'%</h3><small>'+(x.owner_id?'Asignado a '+esc(x.owner?.name||x.owner_id)+' · '+esc(x.owner?.phone||'')+' · ':'')+'Vence '+esc(new Date(x.expires_at).toLocaleDateString('es-CU',{timeZone:'America/Havana'}))+' · Máximo '+esc(x.max_uses)+' usos</small></div>'+tag(x.active?'Activo':'Desactivado',x.active?'good':'warn')+(x.active?'<button class="btn ghost small" data-action="disable-reward-coupon" data-code="'+esc(x.code)+'">Desactivar</button>':'')+'</div>').join(''):empty('Sin cupones','Crea una promoción.'))+'</section>'+(expiredCoupons.length?'<details class="rs-promo-history"><summary>Promociones vencidas · '+expiredCoupons.length+'</summary><div class="rs-promo-history-content">'+expiredCoupons.map(x=>'<article class="record"><div><strong>'+esc(x.code)+'</strong><small>Venció '+esc(new Date(x.expires_at).toLocaleString('es-CU',{timeZone:'America/Havana'}))+'</small></div>'+tag('Vencida','warn')+'</article>').join('')+'</div></details>':'')+'<div class="spacing"></div><section class="surface section"><div class="panel-head"><div><h2>API Refills Shop v1</h2><small>Clave de catálogo o clave de compra vinculada a un revendedor con wallet USDT.</small></div>'+ico('centralone')+'</div><p>GET <code style="overflow-wrap:anywhere">https://kcgjlnymhmxylrjchcvl.supabase.co/functions/v1/rs10-api/partner/v1/catalog</code></p><p>Authorization: Bearer TU_CLAVE_API</p><p><a href="/REFILLSHOP/api/" target="_blank" rel="noopener">Documentación de integración</a></p><form id="partner-key-form" class="form-grid">'+field('Nombre de distribuidor','label','','text')+field('ID de cuenta revendedor (opcional, habilita compras)','ownerId','','text')+'<div class="form-actions wide"><button class="btn primary" type="submit">Generar clave API</button></div></form><div id="partner-new-key" hidden></div><div class="spacing"></div>'+ (keys.length?keys.map(x=>'<div class="record spacer"><div><h3>'+esc(x.label)+'</h3><small>'+esc(x.scope==='reseller'?'Compras con wallet · '+(x.owner_id||''):'Solo lectura')+'</small></div>'+tag(x.active?'Activa':'Revocada',x.active?'good':'warn')+(x.active?'<button class="btn ghost small" data-action="revoke-partner-key" data-id="'+esc(x.id)+'">Revocar</button>':'')+'</div>').join(''):empty('Sin claves API','Genera una clave por distribuidor.'))+'</section>';
  $('admin-view').insertAdjacentHTML('afterbegin','<section class="surface section rs-announcement-admin"><div class="panel-head"><div><h2>Aviso para todos</h2><small>Publica una noticia de cupón, evento o cambio importante. Aparecerá en Inicio y en Novedades.</small></div>'+ico('alert')+'</div><form id="announcement-form" class="form-grid"><label class="wide">Título<input name="title" maxlength="100" minlength="5" placeholder="Ej.: Evento del fin de semana" required></label><label class="wide">Mensaje<textarea name="detail" maxlength="240" minlength="10" rows="3" placeholder="Explica claramente la promoción y su vigencia." required></textarea></label><button class="btn primary wide" type="submit">Publicar aviso</button></form></section><div class="spacing"></div><section class="surface section"><div class="panel-head"><div><h2>Ofertas relámpago y primera compra</h2><small>Publica un cupón temporal visible en Ofertas y novedades</small></div>'+ico('offers')+'</div><form id="rs-promo-form" class="form-grid">'+field('Código','code','','text')+field('Descuento % (máx. 20)','percent','','number')+field('Máximo de usos','maxUses',10,'number')+field('Duración en horas (1–720)','hours',24,'number')+'<label class="check wide"><input type="checkbox" name="firstPurchase"> Solo clientes que todavía no hayan pagado una compra</label><p class="footer-caption wide">Comprueba que el descuento no supere tu margen. No se crean descuentos hasta que guardes el cupón.</p><div class="form-actions wide"><button class="btn primary" type="submit">Publicar promoción</button></div></form></section><div class="spacing"></div>');
  const view=$('admin-view'),api=view.querySelector('#partner-key-form')?.closest('section');
  if(S.page==='partnerapi'){for(const child of [...view.children])if(child!==api)child.remove();}
@@ -553,9 +579,36 @@ async function downloadMarketing(format){
  ctx.font='600 28px sans-serif';ctx.fillText('refillshop.github.io/REFILLSHOP',left,h-125);
  const a=document.createElement('a');a.download='refills-shop-'+(story?'historia':'publicacion')+'.png';a.href=c.toDataURL('image/png');a.click();
 }
+function adminLineChart(rows,key,title){
+ const list=(Array.isArray(rows)?rows:[]).slice(-14);
+ if(!list.length)return '<div class="rs-analytics-panel"><h3>'+esc(title)+'</h3><p>No hay datos suficientes para mostrar el gráfico.</p></div>';
+ const width=760,height=210,left=28,right=24,top=18,bottom=30;
+ const values=list.map(x=>Math.max(0,Number(x[key]||0))),max=Math.max(1,...values);
+ const points=values.map((v,i)=>({x:left+(list.length===1?(width-left-right)/2:i*(width-left-right)/(list.length-1)),y:top+(height-top-bottom)*(1-v/max)}));
+ const pointText=points.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');
+ const area=left+','+(height-bottom)+' '+pointText+' '+(width-right)+','+(height-bottom);
+ const circles=points.map((p,i)=>'<circle class="point" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4"><title>'+esc(list[i][key]||0)+'</title></circle>').join('');
+ const labels=list.map((row,i)=>{if(i!==0&&i!==list.length-1&&i%Math.ceil(list.length/5)!==0)return '';const label=String(row.day||row.hour||row.label||'');return '<text x="'+points[i].x.toFixed(1)+'" y="'+(height-8)+'" text-anchor="middle">'+esc(label.slice(-5))+'</text>'}).join('');
+ return '<div class="rs-analytics-panel"><h3>'+esc(title)+'</h3><p>Datos registrados por REFILLS SHOP</p><svg class="rs-traffic-line" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(title)+'">'+[0,.25,.5,.75,1].map(v=>'<line class="gridline" x1="'+left+'" y1="'+(top+(height-top-bottom)*v)+'" x2="'+(width-right)+'" y2="'+(top+(height-top-bottom)*v)+'"></line>').join('')+'<polygon class="area" points="'+area+'"></polygon><polyline class="line" points="'+pointText+'"></polyline>'+circles+labels+'</svg><div class="rs-chart-legend"><span>'+esc(String(list[0].day||list[0].hour||''))+'</span><b>Máximo: '+esc(max)+'</b><span>'+esc(String(list[list.length-1].day||list[list.length-1].hour||''))+'</span></div></div>';
+}
 function drawSales(){
- const x=S.cache.sales||{};
- $('admin-view').innerHTML='<div class="grid three">'+metric('PEDIDOS PAGADOS Y ENTREGADOS',Number(x.count||0),'Últimos 30 días · clientes','orders')+metric('COSTO ESTIMADO',usd(x.estimatedCostUsdt)+' USDT','Costo actual de las ofertas','payments')+metric('MARGEN BRUTO ESTIMADO',usd(x.estimatedMarginUsdt)+' USDT','No incluye gastos ni comisiones','overview')+'</div><div class="spacing"></div><section class="surface section"><h2>Ingresos por moneda</h2>'+Object.entries(x.revenue||{}).map(([k,v])=>'<div class="record"><strong>'+esc(k)+'</strong><strong>'+money(v)+'</strong></div>').join('')+'<p class="footer-caption">El margen usa las tasas y los costos actuales, no los históricos. Incluye '+Number(x.knownCount||0)+' de '+Number(x.count||0)+' pedidos con costo y conversión conocidos. No representa la ganancia neta real ni incluye ventas mayoristas.</p></section>';
+ const x=S.cache.sales||{},traffic=S.cache.traffic||{};
+ const daily=Array.isArray(traffic.daily)?traffic.daily:[],hourly=Array.isArray(traffic.hourly)?traffic.hourly:[];
+ const count=Number(x.count||0),cost=Number(x.estimatedCostUsdt||0),margin=Number(x.estimatedMarginUsdt||0);
+ const revenue=Object.entries(x.revenue||{});
+ const conversion=count&&Number(traffic.todayVisitors||0)?(100*count/Math.max(1,Number(traffic.todayVisitors||0))).toFixed(1)+'%':'—';
+ $('admin-view').innerHTML=
+ '<section class="rs-overview-intro"><div class="rs-overview-intro-copy"><small>REFILLS SHOP · CONTROL COMERCIAL</small><h2>Análisis del negocio</h2><p>Ventas, costes, margen estimado y comportamiento de las visitas, sin mezclar cifras distintas.</p></div><div class="rs-overview-status"><span>Pedidos contabilizados</span><strong>'+count+'</strong><small>Últimos 30 días</small></div></section>'+
+ '<div class="rs-analytics-grid">'+
+ '<article class="metric"><span class="metric-title">Pedidos pagados</span><b>'+count+'</b><small>Últimos 30 días</small></article>'+
+ '<article class="metric"><span class="metric-title">Costo estimado</span><b>'+usd(cost)+' USDT</b><small>Según costos actuales de las ofertas</small></article>'+
+ '<article class="metric"><span class="metric-title">Margen bruto estimado</span><b>'+usd(margin)+' USDT</b><small>No equivale a ganancia neta</small></article>'+
+ '<article class="metric"><span class="metric-title">Visitantes hoy</span><b>'+esc(traffic.todayVisitors??'—')+'</b><small>Conversión orientativa: '+conversion+'</small></article></div>'+
+ '<section class="surface section"><div class="panel-head"><div><h2>Ingresos por moneda</h2><small>Montos registrados por el servicio de análisis</small></div></div>'+
+ (revenue.length?'<div class="rs-analytics-grid">'+revenue.map(([currency,value])=>'<article class="rs-analytics-panel"><p>'+esc(currency)+'</p><strong style="display:block;font-size:24px;color:#fff;margin-top:9px">'+money(value)+' '+esc(currency)+'</strong></article>').join('')+'</div>':empty('Sin ingresos registrados','Las cifras aparecerán al completarse pedidos contabilizables.'))+
+ '<p class="footer-caption">El margen utiliza tasas y costos actuales. Incluye '+Number(x.knownCount||0)+' de '+count+' pedidos con costo y conversión conocidos; no representa la ganancia neta ni incluye gastos generales.</p></section>'+
+ '<div class="rs-analytics-grid">'+adminLineChart(daily,'visitors','Visitas por día')+adminLineChart(hourly,'visitors','Actividad durante el día')+'</div>'+
+ '<section class="surface section"><div class="panel-head"><div><h2>Proceso de compra</h2><small>Sesiones aproximadas por paso · últimos 7 días</small></div></div><div class="grid four">'+[['offer','Oferta vista'],['account','Registro'],['payment','Pago iniciado'],['order','Pedido creado']].map(([key,title])=>metric(title,Number(traffic.funnel?.[key]||0),'Sesiones distintas','overview')).join('')+'</div></section>';
 }
 function drawCash(){
  const x=S.cache.cash||{},balances=x.balances||{},income=x.income||{},expenses=x.expenses||{},entries=x.entries||[];
@@ -623,7 +676,8 @@ function drawOverview(){
  const attention=orders.filter(o=>(o.status==='pending'&&o.paymentStatus!=='paid')||(o.paymentStatus==='paid'&&o.status!=='completed')||['processing','partially_completed'].includes(o.status)).length;
  const latest=orders.slice().sort((a,b)=>new Date(b.created)-new Date(a.created)).slice(0,5);
  $('admin-view').innerHTML=
- '<section class="rs-overview-intro"><div class="rs-overview-intro-copy"><small>REFILLS SHOP · CENTRO DE OPERACIONES</small><h2>¿Qué necesita atención?</h2><p>Una vista rápida de los pedidos y las tareas que puedes resolver ahora.</p></div><div class="rs-overview-status"><span><i></i> Sistema activo</span><strong>'+attention+'</strong><small>'+(attention===1?'tarea pendiente':'tareas pendientes')+'</small></div></section>'+
+ '<div id="rs-provider-balance-box" class="rs-overview-provider">'+providerBalancePanel(true)+'</div>'+
+ '<section class="rs-overview-intro"><div class="rs-overview-intro-copy"><small>REFILLS SHOP · CENTRO DE OPERACIONES</small><h2>¿Qué necesita atención?</h2><p>Una vista rápida de los pedidos y las tareas que puedes resolver ahora.</p><button type="button" class="btn primary rs-attention-cta" data-page="orders">Revisar '+attention+' pendientes <span aria-hidden="true">›</span></button></div><div class="rs-overview-status"><span><i></i> Sistema activo</span><strong>'+attention+'</strong><small>'+(attention===1?'tarea pendiente':'tareas pendientes')+'</small></div></section>'+
  '<section class="rs-overview-block rs-overview-orders"><div class="rs-overview-title"><div><h2>Estado de los pedidos</h2><p>Prioridades actuales de la tienda</p></div><span>Vista general</span></div>'+
  '<div class="work-lanes">'+
  '<button class="work-lane rs-lane-unpaid" data-page="orders"><span class="rs-lane-icon">'+ico('payments')+'</span><span class="rs-lane-copy"><strong>Esperan pago</strong><small>Revisar comprobantes</small></span><b>'+unpaid+'</b><i aria-hidden="true">›</i></button>'+
@@ -648,9 +702,7 @@ function drawOverview(){
  '<div class="owner-revenue"><span>Ventas · 30 días</span><strong>'+esc(sales?.count??'—')+'</strong><small>Pedidos contabilizados</small></div>'+
  '<button data-page="traffic" class="btn secondary full">Ver estadísticas <span aria-hidden="true">›</span></button>'+
  '</section></div>'+
- '<details class="rs-overview-more"><summary>Más herramientas y avisos <span>Mostrar</span></summary><div class="rs-overview-more-grid">'+
- '<section class="surface section"><h2>Avisos de pedidos</h2><div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div></section>'+
- '<section class="surface section"><h2>Saldo del proveedor</h2><div id="rs-provider-balance-box">'+providerBalancePanel(true)+'</div></section>'+
+ '<details class="rs-overview-more"><summary>Notas y herramientas del equipo <span>Mostrar</span></summary><div class="rs-overview-more-grid">'+
  '<section class="surface section"><h2>Notas del equipo</h2><div id="team-work-notes">Cargando notas…</div></section>'+
  (WORKER_MODE?'':'<section class="surface section rs-team-banner"><div><h2>Administrar trabajadores</h2><p>Accesos, permisos y teléfonos autorizados.</p></div><button class="btn secondary" data-page="staff">Gestionar equipo</button></section>')+
  '</div></details>';
@@ -663,8 +715,9 @@ async function loadTeamNotes(){
 }
 function drawTraffic(){
  const x=S.cache.traffic||{},days=Array.isArray(x.daily)?x.daily:[],hours=Array.isArray(x.hourly)?x.hourly:[];
- const max=Math.max(1,...hours.map(d=>Number(d.visitors||0)));
- $('admin-view').innerHTML='<div class="grid four">'+metric('CONECTADOS AHORA',x.activeVisitors??'—','Sesiones activas · últimos 3 minutos','eye')+metric('VISITANTES HOY',x.todayVisitors??'—','Sesiones aproximadas · horario del negocio','customers')+metric('REGISTRADOS HOY',x.registeredToday??'—','Perfiles nuevos · horario del negocio','customers')+metric('PÁGINAS VISTAS HOY',x.todayViews??'—','Secciones únicas por sesión','overview')+'</div><div class="spacing"></div><section class="surface section"><h2>Actividad durante el día</h2>'+(hours.length?'<div class="rs-traffic-chart">'+hours.map(d=>'<div><small>'+String(d.hour).padStart(2,'0')+':00</small><span class="rs-traffic-bar" style="--height:'+Math.max(4,Math.round(100*Number(d.visitors||0)/max))+'%" title="'+esc(d.visitors)+' visitantes"></span><strong>'+esc(d.visitors)+'</strong></div>').join('')+'</div>':empty('Sin actividad registrada hoy','Aparecerá aquí cuando se registren visitas.'))+'</section><div class="spacing"></div><section class="surface section"><h2>Proceso de compra · últimos 7 días</h2><p class="footer-caption">Sesiones aproximadas por paso. No se guardan datos personales.</p><div class="grid four">'+[['offer','Oferta vista'],['account','Registro requerido'],['payment','Pago iniciado'],['order','Pedido creado']].map(([key,title])=>metric(title,Number(x.funnel?.[key]||0),'Sesiones distintas','overview')).join('')+'</div></section><div class="spacing"></div><section class="surface section"><h2>Visitas por día</h2><p class="footer-caption">Son sesiones de navegador aproximadas. No identifican personas ni muestran país o dispositivo. Las páginas vistas cuentan cada sección una vez por sesión al día.</p>'+(days.length?'<div class="rs-traffic-chart">'+days.map(d=>'<div><small>'+esc(String(d.day||'').slice(5))+'</small><span class="rs-traffic-bar" style="--height:'+Math.max(4,Math.round(100*Number(d.visitors||0)/Math.max(1,...days.map(v=>Number(v.visitors||0)))))+'%" title="'+esc(d.visitors)+' visitantes"></span><strong>'+esc(d.visitors)+'</strong></div>').join('')+'</div>':empty('Aún no hay visitas registradas','Las métricas comenzarán a aparecer tras la primera visita.'))+'</section>';
+ $('admin-view').innerHTML='<div class="grid four">'+metric('CONECTADOS AHORA',x.activeVisitors??'—','Sesiones activas · últimos 3 minutos','eye')+metric('VISITANTES HOY',x.todayVisitors??'—','Sesiones aproximadas · horario del negocio','customers')+metric('REGISTRADOS HOY',x.registeredToday??'—','Perfiles nuevos · horario del negocio','customers')+metric('PÁGINAS VISTAS HOY',x.todayViews??'—','Secciones únicas por sesión','overview')+'</div><div class="spacing"></div>'+
+ '<div class="rs-analytics-grid">'+adminLineChart(hours,'visitors','Actividad durante el día')+adminLineChart(days,'visitors','Visitantes por día')+'</div>'+
+ '<section class="surface section"><div class="panel-head"><div><h2>Proceso de compra · últimos 7 días</h2><small>Sesiones aproximadas por paso. No se guardan datos personales.</small></div></div><div class="grid four">'+[['offer','Oferta vista'],['account','Registro requerido'],['payment','Pago iniciado'],['order','Pedido creado']].map(([key,title])=>metric(title,Number(x.funnel?.[key]||0),'Sesiones distintas','overview')).join('')+'</div></section>';
 }
 
 function teamReceiptsPanel(){
@@ -809,7 +862,7 @@ function drawOffers(){
  const settings=S.cache.store?.config||{};
  const previews=o=>{const rate=Number(settings.buySmPerUsdt||0),cupRate=Number(settings.cupPerSm||0),cost=Math.ceil((Number(o.provider_price_usdt||0)-1e-10)*100)/100,margin=Number(o.margin_percent??games.find(g=>g.id===o.game_id)?.marginPercent??0);const usdt=margin>0?Math.floor((cost*(1+margin/100)+1e-9)*100)/100:cost;const sm=margin>0?Math.ceil(usdt*rate):Math.ceil(cost*rate+Number(o.gain_sm||0));const cup=Math.ceil(sm*cupRate);return sm>0&&cup>0?money(sm)+' SM / '+money(cup)+' CUP':'Revisar tasas'};
  const tab=S.offerTab||'list';
- $('admin-view').innerHTML='<div class="rs-work-tabs" role="group" aria-label="Gestión de ofertas">'+[['list','Mis ofertas'],['create','Crear oferta'],['advanced','Importar y márgenes']].map(([id,label])=>'<button type="button" data-action="offer-work-tab" data-value="'+id+'" class="'+(tab===id?'active':'')+'">'+label+'</button>').join('')+'</div><div class="surface section rs-offer-create" '+(tab==='create'?'':'hidden')+'><div class="panel-head"><div><h2>Crear oferta</h2><small>Juego, nombre y costo. Los precios se calculan con las tasas globales.</small></div>'+ico('plus')+'</div><div class="tabs"><button data-action="mode-centralone" class="'+(S.offerMode==='centralone'?'active':'')+'">Catálogo Central One</button><button data-action="mode-manual" class="'+(S.offerMode==='manual'?'active':'')+'">Crear manualmente</button></div>'
+ $('admin-view').innerHTML='<section class="rs-offer-quick-controls"><div><strong>'+(S.cache.commerce?.availability?.paused?'Pagos pausados':'Pagos activos o pendientes de confirmar')+'</strong><small>Control rápido de recepción de pedidos y acceso a tasas.</small></div><div class="rs-offer-quick-controls-actions"><button type="button" class="btn '+(S.cache.commerce?.availability?.paused?'primary':'secondary')+'" data-action="toggle-store-pause">'+(S.cache.commerce?.availability?.paused?'Activar pagos':'Pausar pagos')+'</button><button type="button" class="btn secondary" data-page="payments">Tasas y cuentas</button></div></section><div class="rs-work-tabs" role="group" aria-label="Gestión de ofertas">'+[['list','Mis ofertas'],['create','Crear oferta'],['advanced','Importar y márgenes']].map(([id,label])=>'<button type="button" data-action="offer-work-tab" data-value="'+id+'" class="'+(tab===id?'active':'')+'">'+label+'</button>').join('')+'</div><div class="surface section rs-offer-create" '+(tab==='create'?'':'hidden')+'><div class="panel-head"><div><h2>Crear oferta</h2><small>Juego, nombre y costo. Los precios se calculan con las tasas globales.</small></div>'+ico('plus')+'</div><div class="tabs"><button data-action="mode-centralone" class="'+(S.offerMode==='centralone'?'active':'')+'">Catálogo Central One</button><button data-action="mode-manual" class="'+(S.offerMode==='manual'?'active':'')+'">Crear manualmente</button></div>'
  +(S.offerMode==='manual'
  ?'<form id="manual-offer-form" class="form-grid spacer"><label>Juego <select name="gameId" required>'+games.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('')+'</select></label><label>Nombre de la oferta<input name="name" required placeholder="Paquete / diamantes"></label><label>Costo proveedor USDT<input type="number" name="providerPriceUsdt" min=".0001" step=".0001" required></label><div class="preview wide" id="simple-offer-preview" aria-live="polite">Introduce el costo para calcular los precios.</div><div class="form-actions wide"><button class="btn primary" type="submit">Crear oferta</button></div></form><div class="alert-note">Los borradores no están visibles ni generan compras hasta vincularlos y verificar el proveedor.</div>'
  :'<div class="toolbar spacer"><input id="co-search-inline" type="search" placeholder="Buscar producto o categoría de Central One…" value="'+esc(S.coFilter)+'"><button class="btn secondary" data-action="search-co">Buscar catálogo</button></div>'+renderCoResults()+
@@ -863,7 +916,7 @@ function drawOrders(){
  const visibleOrders=filtered.filter(o=>visibleIds.has('order:'+o.id)).sort((a,b)=>new Date(b.created)-new Date(a.created));
 
  $('admin-view').innerHTML=
-  '<div id="rs-admin-order-alert-box">'+adminOrderAlertPanel()+'</div>'+
+  '<section class="rs-orders-intro"><div><small>REFILLS SHOP · OPERACIONES</small><h2>Gestión de pedidos</h2><p>Revisa pagos, entregas y pedidos que necesitan seguimiento.</p></div><div class="rs-orders-intro-stats"><span><b>'+orders.length+'</b><small>Total</small></span><span><b>'+pending.length+'</b><small>Por verificar</small></span><span><b>'+paid.length+'</b><small>Pagados por entregar</small></span></div></section>'+
   '<div class="toolbar"><strong>'+Number(S.cache.orders?.history?.total||combined.length)+' pedidos · '+Number(S.cache.orders?.history?.attention||0)+' requieren atención</strong></div>'+rsDlsAdminOrders(visibleIds)+
   '<section class="surface section rs-admin-order-simple"><div class="panel-head"><div><h2>Pedidos</h2><small>Confirma el ingreso real: las recargas elegibles se envían automáticamente a Central One.</small></div>'+ico('orders')+'</div>'+
   '<div class="rs-admin-orders-summary"><span><strong>'+pending.length+'</strong> por verificar</span><span><strong>'+processing.length+'</strong> en proveedor</span><span><strong>'+complete.length+'</strong> entregados</span></div>'+
@@ -911,9 +964,11 @@ function drawOrders(){
  const list=document.createElement('div');list.className='list rs-admin-order-list';const container=document.querySelector('.rs-admin-order-simple');const nodes=new Map([...document.querySelectorAll('[data-order-key]')].map(el=>[el.dataset.orderKey,el]));const legacySection=document.querySelector('[data-order-key^="dls:"]')?.closest('section');for(const row of combined){const el=nodes.get(row.key);if(el)list.append(el);}container?.insertBefore(list,container.querySelector('.list')||container.querySelector('.empty')||container.lastElementChild);legacySection?.remove();if(nodes.size)container?.querySelector('.empty')?.remove();
 }
 function drawCustomers(){
- const list=S.cache.customers||[];
- const filtered=list;
- $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cuentas registradas · '+list.length+'</h2><small>Las cuentas existentes permanecen en Supabase</small></div>'+ico('customers')+'</div><div class="list">'+(filtered.length?filtered.map(x=>'<div class="record"><div class="record-main"><span class="avatar">'+esc(String(x.name||'RS').slice(0,2).toUpperCase())+'</span><div><h3>'+esc(x.name||'Cliente')+'</h3><small>'+esc(x.phone||'')+' · '+(x.orders||0)+' pedidos'+(WORKER_MODE?'':' · '+usd(x.balanceUsdt||0)+' USDT')+'</small></div></div><div class="row-actions"><button class="btn ghost small" data-action="customer-details" data-id="'+esc(x.id)+'">Detalles</button><button class="btn secondary small" data-action="adjust-wallet" data-id="'+esc(x.id)+'">Ajustar saldo</button><button class="btn primary small" data-action="grant-plan" data-id="'+esc(x.id)+'">Regalar plan</button><button class="btn secondary small" data-action="customer-reset" data-id="'+esc(x.id)+'">Contraseña</button></div></div>').join(''):empty('Sin resultados','No se encontraron cuentas coincidentes.'))+'</div></section>';
+ const list=S.cache.customers||[],filtered=list;
+ $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Cuentas registradas · '+list.length+'</h2><small>Perfiles y saldos registrados en REFILLS SHOP</small></div>'+ico('customers')+'</div><div class="list">'+(filtered.length?filtered.map(x=>{
+  const avatar=x.avatarUrl?'<img class="rs-customer-avatar" src="'+esc(x.avatarUrl)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="avatar">'+esc(String(x.name||'RS').slice(0,2).toUpperCase())+'</span>';
+  return '<article class="record rs-customer-row"><div class="record-main">'+avatar+'<div><h3>'+esc(x.name||'Cliente')+'</h3><small>'+esc(x.phone||'')+' · '+(x.orders||0)+' pedidos'+(WORKER_MODE?'':' · '+usd(x.balanceUsdt||0)+' USDT')+'</small></div></div><div class="row-actions"><button class="btn ghost small" data-action="customer-details" data-id="'+esc(x.id)+'">Detalles</button><button class="btn secondary small" data-action="adjust-wallet" data-id="'+esc(x.id)+'">Ajustar saldo</button><button class="btn primary small" data-action="grant-plan" data-id="'+esc(x.id)+'">Regalar plan</button><button class="btn secondary small" data-action="customer-reset" data-id="'+esc(x.id)+'">Contraseña</button></div></article>';
+ }).join(''):empty('Sin resultados','No se encontraron cuentas coincidentes.'))+'</div></section>';
  if(S.search)filterVisibleRecords(S.search,$('admin-view'));
 }
 function drawResellers(){
@@ -1040,7 +1095,8 @@ function changeGame(id){
 }
 async function openCustomer(id){
  const c=(S.cache.customers||[]).find(x=>x.id===id);if(!c)return;
- openModal('Ficha de cliente','<div class="record"><div><h3>'+esc(c.name)+'</h3><small>'+esc(c.phone)+'</small></div>'+tag(c.reviewStatus||'Pendiente')+'</div><div class="grid two spacer">'+metric('PEDIDOS',c.orders||0,'En la tienda','orders')+metric('SALDO',usd(c.balanceUsdt||0)+' USDT','Wallet registrada','resellers')+'</div>');
+ const avatar=c.avatarUrl?'<img class="rs-customer-avatar rs-customer-avatar-large" src="'+esc(c.avatarUrl)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="avatar">'+esc(String(c.name||'RS').slice(0,2).toUpperCase())+'</span>';
+ openModal('Ficha de cliente','<div class="record rs-customer-detail"><div class="record-main">'+avatar+'<div><h3>'+esc(c.name)+'</h3><small>'+esc(c.phone)+'</small></div></div>'+tag(c.reviewStatus||'Pendiente')+'</div><div class="grid two spacer">'+metric('PEDIDOS',c.orders||0,'En la tienda','orders')+metric('WALLET USDT',usd(c.balanceUsdt||0)+' USDT','Saldo registrado','resellers')+metric('WALLET CUP',money(c.balanceCup||0)+' CUP','Saldo registrado','payments')+metric('WALLET SM',money(c.balanceSm||0)+' SM','Saldo registrado','payments')+'</div>');
 }
 async function openCustomerReset(id){
  const c=(S.cache.customers||[]).find(x=>x.id===id);if(!c)return;

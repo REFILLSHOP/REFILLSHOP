@@ -20,6 +20,24 @@ async function avatarUrl(path:unknown):Promise<string|null>{
  const data=await response.json();
  return typeof data.signedURL==='string'?SB+'/storage/v1'+data.signedURL:null;
 }
+
+async function avatarUrls(paths:unknown[]):Promise<Map<string,string>>{
+ const valid=[...new Set(paths.filter((p):p is string=>typeof p==='string'&&/^[-0-9a-f]{36}\/[-0-9a-f]{36}\.(jpg|png|webp)$/.test(p)))];
+ const result=new Map<string,string>();if(!valid.length)return result;
+ try{
+  const response=await fetch(SB+'/storage/v1/object/sign/rs36-avatars',{method:'POST',headers:reqHeaders(SECRET),body:JSON.stringify({expiresIn:3600,paths:valid}),signal:AbortSignal.timeout(12000)});
+  if(!response.ok)return result;
+  const rows=await response.json().catch(()=>[]);
+  if(!Array.isArray(rows))return result;
+  for(let i=0;i<rows.length;i++){
+   const row=rows[i]||{},path=String(row.path||valid[i]||''),signed=String(row.signedURL||row.signedUrl||row.signed_url||'');
+   if(!path||!signed)continue;
+   result.set(path,signed.startsWith('http')?signed:SB+'/storage/v1'+(signed.startsWith('/')?signed:'/'+signed));
+  }
+ }catch{}
+ return result;
+}
+
 function normalizePhone(v:unknown):string|null {
  const raw=String(v||'').trim();if(!/^\+[0-9()\s.\-]+$/.test(raw))return null;
  const s=raw.replace(/[^0-9]/g,'');if(!/^[1-9][0-9]{7,14}$/.test(s))return null;
@@ -1016,14 +1034,14 @@ Deno.serve(async req=>{
    }
    if(action==='/admin/customers'&&req.method==='GET'){
     const [profiles,reviews,wallets,plans,orders]=await Promise.all([
-     service<any[]>('/rest/v1/rs5_profiles?select=user_id,full_name,phone,created_at&order=created_at.desc&limit=1000'),
+     service<any[]>('/rest/v1/rs5_profiles?select=user_id,full_name,phone,created_at,avatar_path&order=created_at.desc&limit=1000'),
      service<any[]>('/rest/v1/rs5_registration_reviews?select=user_id,status,channel,created_at&limit=1000'),
      service<any[]>('/rest/v1/rs5_wallets?select=user_id,balance_usdt,balance_cup,balance_sm&limit=1000'),
      service<any[]>('/rest/v1/rs5_reseller_memberships?select=user_id,expires_at&limit=1000'),
      service<any[]>('/rest/v1/rs5_orders?select=user_id,id&limit=1000')]);
-    const rm=new Map(reviews.map(x=>[x.user_id,x]));const wm=new Map(wallets.map(x=>[x.user_id,x]));const mm=new Map(plans.map(x=>[x.user_id,x]));const counts=new Map<string,number>();
+    const avatars=await avatarUrls(profiles.map(p=>p.avatar_path));const rm=new Map(reviews.map(x=>[x.user_id,x]));const wm=new Map(wallets.map(x=>[x.user_id,x]));const mm=new Map(plans.map(x=>[x.user_id,x]));const counts=new Map<string,number>();
     for(const x of orders)counts.set(x.user_id,(counts.get(x.user_id)||0)+1);
-    const clients=profiles.map(p=>({id:p.user_id,name:p.full_name,phone:p.phone,email:null,createdAt:p.created_at,provider:'phone_password',balanceUsdt:Number(wm.get(p.user_id)?.balance_usdt||0),balanceCup:Number(wm.get(p.user_id)?.balance_cup||0),balanceSm:Number(wm.get(p.user_id)?.balance_sm||0),resellerUntil:mm.get(p.user_id)?.expires_at||null,orders:counts.get(p.user_id)||0,reviewStatus:rm.get(p.user_id)?.status||'pending',reviewChannel:rm.get(p.user_id)?.channel||null,phoneVerified:false}));
+    const clients=profiles.map(p=>({id:p.user_id,name:p.full_name,phone:p.phone,email:null,avatarUrl:avatars.get(p.avatar_path)||null,createdAt:p.created_at,provider:'phone_password',balanceUsdt:Number(wm.get(p.user_id)?.balance_usdt||0),balanceCup:Number(wm.get(p.user_id)?.balance_cup||0),balanceSm:Number(wm.get(p.user_id)?.balance_sm||0),resellerUntil:mm.get(p.user_id)?.expires_at||null,orders:counts.get(p.user_id)||0,reviewStatus:rm.get(p.user_id)?.status||'pending',reviewChannel:rm.get(p.user_id)?.channel||null,phoneVerified:false}));
     return respond({clients,limited:clients.length>=1000},200,cors);
    }
 
