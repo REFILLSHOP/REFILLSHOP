@@ -11,7 +11,7 @@
 <script defer src="/REFILLSHOP/assets/refills-work-alerts-v1.js?v=5"></script>
 </head>
 <body>
-<main id="app" aria-live="polite" aria-busy="true"></main>
+<main id="app" aria-live="polite"></main>
 <script>
 
 (()=>{'use strict';const SB='https://kcgjlnymhmxylrjchcvl.supabase.co',KEY='sb_publishable_sGK_1a5Tp8gY83KI8wiSZg_LP5uxGdc',$=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=s=>s?new Date(s).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'Nunca';let session,user,me,owner,view='hub';
@@ -61,7 +61,7 @@ function ownerPanel(){
    ).join('')+
   '</section>'+
   '<footer class="rs-entry-footer"><span>REFILLS SHOP <b>·</b> ADMINISTRACIÓN PRIVADA</span><span>Los permisos se verifican antes de entrar.</span></footer>'+
-  '<div id="msg" class="notice" role="status" hidden></div>';
+  '<div id="msg" class="notice hidden" role="status"></div>';
  document.querySelectorAll('[data-access]').forEach(el=>el.onclick=async()=>{
   const id=el.dataset.access;
   if(el.disabled)return;
