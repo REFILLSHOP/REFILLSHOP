@@ -17,7 +17,7 @@ test('ADM v4 is a clean standalone shell with unique operational hooks',()=>{
  const duplicates=[...new Set(all.filter((id,i)=>all.indexOf(id)!==i))];
  assert.deepEqual(duplicates,[]);
  for(const id of ['auth-shell','admin-login','retry-auth','console','menu-drawer','menu-search','menu-groups','whoami','sign-out','refresh-all','main','crumb-name','view-eyebrow','view-title','view-description','refresh-view','rs-admin-subnav','rs-store-availability','admin-view','rs-admin-bottom-nav','notify','modal-root'])assert.ok(all.includes(id),'Missing '+id);
- assert.match(html,/refills-admin-v4\.css\?v=20261221-v4c/);
+ assert.match(html,/refills-admin-v4\.css\?v=20261221-v4e/);
  assert.match(html,/refills-control\.js/);
  assert.match(html,/refills-worker\.js/);
  assert.match(html,/refills-admin-v4-shell\.js/);
