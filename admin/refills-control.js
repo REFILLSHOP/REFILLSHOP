@@ -619,7 +619,7 @@ function drawOverview(){
  const unpaid=orders.filter(o=>o.status==='pending'&&o.paymentStatus!=='paid').length;
  const paid=orders.filter(o=>o.paymentStatus==='paid'&&o.status!=='completed').length;
  const processing=orders.filter(o=>['processing','partially_completed'].includes(o.status)).length;
- const attention=unpaid+paid+processing;
+ const attention=orders.filter(o=>(o.status==='pending'&&o.paymentStatus!=='paid')||(o.paymentStatus==='paid'&&o.status!=='completed')||['processing','partially_completed'].includes(o.status)).length;
  const latest=orders.slice().sort((a,b)=>new Date(b.created)-new Date(a.created)).slice(0,5);
  $('admin-view').innerHTML=
  '<section class="rs-overview-intro"><div class="rs-overview-intro-copy"><small>REFILLS SHOP · CENTRO DE OPERACIONES</small><h2>¿Qué necesita atención?</h2><p>Una vista rápida de los pedidos y las tareas que puedes resolver ahora.</p></div><div class="rs-overview-status"><span><i></i> Sistema activo</span><strong>'+attention+'</strong><small>'+(attention===1?'tarea pendiente':'tareas pendientes')+'</small></div></section>'+
