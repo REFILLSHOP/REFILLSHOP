@@ -677,7 +677,7 @@ function drawOverview(){
  const latest=orders.slice().sort((a,b)=>new Date(b.created)-new Date(a.created)).slice(0,5);
  $('admin-view').innerHTML=
  '<div id="rs-provider-balance-box" class="rs-overview-provider">'+providerBalancePanel(true)+'</div>'+
- '<section class="rs-overview-intro"><div class="rs-overview-intro-copy"><small>REFILLS SHOP · CENTRO DE OPERACIONES</small><h2>¿Qué necesita atención?</h2><p>Una vista rápida de los pedidos y las tareas que puedes resolver ahora.</p></div><div class="rs-overview-status"><span><i></i> Sistema activo</span><strong>'+attention+'</strong><small>'+(attention===1?'tarea pendiente':'tareas pendientes')+'</small></div></section>'+
+ '<section class="rs-overview-intro"><div class="rs-overview-intro-copy"><small>REFILLS SHOP · CENTRO DE OPERACIONES</small><h2>¿Qué necesita atención?</h2><p>Una vista rápida de los pedidos y las tareas que puedes resolver ahora.</p><button type="button" class="btn primary rs-attention-cta" data-page="orders">Revisar '+attention+' pendientes <span aria-hidden="true">›</span></button></div><div class="rs-overview-status"><span><i></i> Sistema activo</span><strong>'+attention+'</strong><small>'+(attention===1?'tarea pendiente':'tareas pendientes')+'</small></div></section>'+
  '<section class="rs-overview-block rs-overview-orders"><div class="rs-overview-title"><div><h2>Estado de los pedidos</h2><p>Prioridades actuales de la tienda</p></div><span>Vista general</span></div>'+
  '<div class="work-lanes">'+
  '<button class="work-lane rs-lane-unpaid" data-page="orders"><span class="rs-lane-icon">'+ico('payments')+'</span><span class="rs-lane-copy"><strong>Esperan pago</strong><small>Revisar comprobantes</small></span><b>'+unpaid+'</b><i aria-hidden="true">›</i></button>'+
