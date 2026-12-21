@@ -1,0 +1,26 @@
+/* REFILLS SHOP · Accessibility and touch ergonomics layer. */
+.skip-to-main{
+ position:fixed;z-index:5000;top:10px;left:10px;
+ transform:translateY(-160%);padding:12px 16px;border-radius:12px;
+ background:#fff;color:#092a55;font-weight:800;text-decoration:none;
+ box-shadow:0 8px 24px #0005;transition:transform .16s ease
+}
+.skip-to-main:focus{transform:translateY(0)}
+:where(body.rs-admin-v4,body.rs-admin-v4 *) :focus-visible{
+ outline:2px solid #67b7ff!important;outline-offset:3px
+}
+:where(body.rs-admin-v4,body.rs-admin-v4 *) :focus:not(:focus-visible){outline:none}
+#main{scroll-margin-top:18px}
+#admin-view :where(button,a,input,select,textarea){scroll-margin:12px}
+.admin-bottom-nav :where(button,a){min-height:46px}
+.admin-mobile-subnav :where(button,a){min-height:42px}
+@media(max-width:760px){
+ #menu-open,.topbar-icon,.topbar-button{min-height:40px}
+ #menu-open{width:40px;min-width:40px}
+ .topbar-icon{width:40px;min-width:40px}
+ .topbar-tools{gap:5px}
+ .admin-bottom-nav :where(button,a){min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){
+ .skip-to-main{transition:none}
+}
