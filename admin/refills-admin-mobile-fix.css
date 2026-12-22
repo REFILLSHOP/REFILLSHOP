@@ -1,9 +1,14 @@
 @media (max-width:820px){
-body .topbar-tools{gap:8px!important}
-body .topbar-tools :is(.topbar-icon,.topbar-button){width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important}
-body .topbar-tools .sign-out{width:auto!important;padding:0 12px!important}
-body .admin-bottom-nav{gap:6px!important}
-body #admin-view :is(.btn,.tabs button,input:not([type=checkbox]):not([type=radio]),select),body #modal-root .btn{min-height:44px!important}
-body #admin-view :is(input,select,textarea),body #modal-root :is(input,select,textarea){font-size:16px!important}
-body :is(#admin-view,#modal-root) :is(.form-actions,.toolbar,.row-actions,.rs-chat-filters,.rs-offer-quick-controls-actions,.rs-game-card-actions,.rs-game-form-actions,.rs-marketing-actions){display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+html body .topbar-tools{gap:8px!important}
+html body .topbar-tools :is(.topbar-icon,.topbar-button){width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important}
+html body .topbar-tools .sign-out{width:auto!important;padding:0 12px!important}
+html body #rs-admin-bottom-nav{gap:6px!important;padding-inline:8px!important}
+html body #rs-admin-bottom-nav .rs-bottom-tab{min-height:52px!important}
+html body #rs-admin-bottom-nav .rs-bottom-tab small{font-size:10px!important}
+html body :is(#admin-view,#modal-root,#rs-store-availability) .btn.btn.btn.btn.btn.btn{min-height:44px!important}
+html body #admin-view :is(.tabs,.rs-work-tabs,.rs-order-filter-tabs,.rs-admin-order-tabs) button{min-height:44px!important}
+html body :is(#admin-view,#modal-root) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-height:44px!important;font-size:16px!important}
+html body :is(#admin-view,#modal-root) :is(.form-actions,.toolbar,.row-actions,.rs-hor-action-buttons,.rs-chat-filters,.rs-offer-quick-controls-actions,.rs-game-card-actions,.rs-game-form-actions,.rs-marketing-actions){display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+html body .rs-admin-compact-search{height:44px!important}
+html body .rs-admin-compact-search input{min-height:40px!important;font-size:16px!important}
 }
