@@ -1,0 +1,9 @@
+@media (max-width:820px){
+body .topbar-tools{gap:8px!important}
+body .topbar-tools :is(.topbar-icon,.topbar-button){width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important}
+body .topbar-tools .sign-out{width:auto!important;padding:0 12px!important}
+body .admin-bottom-nav{gap:6px!important}
+body #admin-view :is(.btn,.tabs button,input:not([type=checkbox]):not([type=radio]),select),body #modal-root .btn{min-height:44px!important}
+body #admin-view :is(input,select,textarea),body #modal-root :is(input,select,textarea){font-size:16px!important}
+body :is(#admin-view,#modal-root) :is(.form-actions,.toolbar,.row-actions,.rs-chat-filters,.rs-offer-quick-controls-actions,.rs-game-card-actions,.rs-game-form-actions,.rs-marketing-actions){display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+}
