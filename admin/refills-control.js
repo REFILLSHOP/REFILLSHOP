@@ -164,7 +164,7 @@ function startSupportAlerts(){
   if(!S.user||document.visibilityState!=='visible')return;
   try{const rows=(await request('/admin',{service:'support'})).threads||[];
    S.supportUnread=rows.reduce((n,t)=>n+Number(t.unread||0),0);renderMenu();const current=new Map(rows.filter(t=>t.status==='open').map(t=>[t.id,t.updated_at]));
-   if(previous){const changed=rows.filter(t=>t.status==='open'&&previous.get(t.id)!==t.updated_at);if(changed.length&&S.page!=='chat')flash(changed.length+' conversación'+(changed.length===1?' nueva':'es nuevas')+' en Soporte.');}
+   if(previous){const changed=rows.filter(t=>t.status==='open'&&previous.get(t.id)!==t.updated_at);if(changed.length&&S.page!=='chat')flash(changed.length+' '+(changed.length===1?'conversación nueva':'conversaciones nuevas')+' en Soporte.');}
    previous=current;
   }catch{}
  },30000);
