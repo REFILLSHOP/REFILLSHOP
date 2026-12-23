@@ -900,7 +900,7 @@ function openGameEditor(){
   '</form>');
  const form=$('game-form');
  if(form){
-  form.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();void submitGameChanges()});
+  // El listener delegado global procesa game-form; evita doble envío.
   if(!g){
    const name=form.elements.namedItem('name'),idField=form.elements.namedItem('id'),preview=form.elements.namedItem('idPreview');
    name.addEventListener('input',()=>{
