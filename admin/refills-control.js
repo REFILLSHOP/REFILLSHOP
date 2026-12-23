@@ -503,25 +503,83 @@ async function adminVoiceToggle(){
 function drawChat(){
  const previous=$('chat-admin-reply'),draft=previous?.value||'',focused=document.activeElement===previous;
  const {threads=[],conversation,templates=[]}=S.cache.chat||{},active=conversation?.thread;
- const filter=S.chatFilter||'pending';
- const visible=threads.filter(t=>filter==='all'||filter==='new'&&Number(t.unread)>0||filter==='pending'&&t.status==='open'||filter==='closed'&&t.status==='closed');
- const media=m=>m.media_url?(m.media_type==='image'?'<a href="'+esc(m.media_url)+'" target="_blank" rel="noopener noreferrer"><img class="rs-admin-chat-image" src="'+esc(m.media_url)+'" alt="Imagen adjunta"></a>':'<audio controls preload="none" src="'+esc(m.media_url)+'" aria-label="Nota de voz"></audio>'):'';
- $('admin-view').innerHTML='<section class="rs-live-support '+(active?'has-active-chat':'')+'">'+
-  '<div class="rs-support-inbox"><div class="rs-support-heading"><div><span class="rs-support-kicker">ATENCIÓN AL CLIENTE</span><h2>Soporte en directo</h2><small>'+threads.filter(t=>t.status==='open').length+' conversaciones abiertas</small></div><span class="rs-support-online"><i></i> En línea</span></div>'+
-  '<label class="rs-support-search"><span>⌕</span><input id="chat-thread-search" type="search" placeholder="Buscar cliente o conversación" autocomplete="off"></label>'+
-  '<div class="rs-chat-filters">'+[['new','Nuevos'],['pending','Pendientes'],['closed','Resueltos'],['all','Todos']].map(([id,label])=>'<button type="button" class="btn small '+(filter===id?'primary':'secondary')+'" data-action="chat-filter" data-filter="'+id+'">'+label+'</button>').join('')+'</div>'+
-  '<div class="rs-support-thread-list">'+(visible.length?visible.map(t=>'<button type="button" class="rs-chat-thread '+(active?.id===t.id?'active':'')+'" data-action="select-chat" data-id="'+esc(t.id)+'"><span class="rs-chat-avatar">'+esc(String(t.name||'C').trim().slice(0,1).toUpperCase())+'</span><span class="rs-chat-thread-copy"><strong>'+esc(t.name||'Cliente')+'</strong><small>'+esc(t.status==='open'?'Conversación abierta':'Resuelta')+' · '+date(t.updated_at)+'</small></span>'+(t.unread?'<b class="rs-admin-badge">'+Number(t.unread)+'</b>':'')+'</button>').join(''):empty('No hay conversaciones','Cuando un cliente escriba desde la tienda, aparecerá aquí.'))+'</div></div>'+
-  '<div class="rs-support-conversation">'+(active?'<header class="rs-support-chat-head"><button type="button" class="rs-chat-back" data-action="chat-back-list" aria-label="Volver a conversaciones">←</button><span class="rs-chat-avatar">'+esc(String(active.name||'C').trim().slice(0,1).toUpperCase())+'</span><div><strong>'+esc(active.name||'Cliente')+'</strong><small>'+(active.status==='closed'?'Conversación resuelta':'Puedes responder directamente a este cliente')+'</small></div><span class="rs-support-online"><i></i> '+(active.status==='closed'?'Resuelta':'Chat')+'</span></header>'+
-   '<div class="rs-chat-messages" aria-live="polite">'+(conversation.messages||[]).map(m=>'<div class="rs-chat-bubble '+(m.sender==='admin'?'mine':'')+'"><p>'+esc(m.body)+'</p>'+media(m)+'<small>'+date(m.created_at)+(m.sender==='admin'?m.read_at?' · Leído':' · Enviado':'')+'</small></div>').join('')+'</div>'+
+ const filter=S.chatFilter||'pending',query=String(S.chatQuery||'').trim().toLocaleLowerCase('es');
+ const unreadTotal=threads.reduce((n,t)=>n+Number(t.unread||0),0);
+ const openTotal=threads.filter(t=>t.status==='open').length;
+ const visible=threads.filter(t=>{
+  const statusMatch=filter==='all'||filter==='new'&&Number(t.unread)>0||filter==='pending'&&t.status==='open'||filter==='closed'&&t.status==='closed';
+  const searchMatch=!query||[t.name,t.id,t.status].some(v=>String(v||'').toLocaleLowerCase('es').includes(query));
+  return statusMatch&&searchMatch;
+ });
+ const media=m=>m.media_url?(m.media_type==='image'?'<a class="rs-chat-media-image" href="'+esc(m.media_url)+'" target="_blank" rel="noopener noreferrer"><img class="rs-admin-chat-image" src="'+esc(m.media_url)+'" alt="Imagen adjunta"></a>':'<audio controls preload="none" src="'+esc(m.media_url)+'" aria-label="Nota de voz"></audio>'):'';
+ const timeOnly=value=>{const d=new Date(value);return value&&Number.isFinite(d.getTime())?d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'—'};
+ const messages=conversation?.messages||[];
+ const order=conversation?.order||null;
+ const recentOrders=conversation?.orders||[];
+ const orderContext=order
+  ?'<div class="rs-chat-order-context"><span class="rs-chat-order-mark">'+ico('orders')+'</span><span><small>PEDIDO VINCULADO</small><strong>#'+esc(order.code||'Pedido')+' · '+esc(order.game_name||'Compra')+'</strong><em>'+esc(order.status||'')+'</em></span><button type="button" data-action="chat-open-order" data-code="'+esc(order.code||'')+'">Abrir pedido</button></div>'
+  :active?.order_id
+   ?'<div class="rs-chat-order-context is-unavailable"><span class="rs-chat-order-mark">'+ico('orders')+'</span><span><small>PEDIDO VINCULADO</small><strong>No se pudo cargar el pedido asociado</strong></span></div>'
+   :recentOrders.length
+    ?'<div class="rs-chat-order-link"><label for="rs-chat-link-order">Vincular un pedido del cliente</label><div><select id="rs-chat-link-order"><option value="">Selecciona un pedido…</option>'+recentOrders.map(o=>'<option value="'+esc(o.id)+'">#'+esc(o.code||'Pedido')+' · '+esc(o.game_name||'Compra')+' · '+esc(o.status||'')+'</option>').join('')+'</select><button type="button" class="btn secondary small" data-action="chat-link-order">Vincular</button></div></div>'
+    :'';
+ const threadRows=visible.map(t=>{
+  const statusLabel=t.status==='open'?'Conversación abierta':'Resuelta';
+  const activity=t.order_id?'Pedido vinculado':statusLabel;
+  const initials=String(t.name||'C').trim().slice(0,1).toUpperCase();
+  return '<button type="button" class="rs-chat-thread '+(active?.id===t.id?'active':'')+'" data-action="select-chat" data-id="'+esc(t.id)+'" data-search="'+esc(String(t.name||'')+' '+String(t.id||''))+'">'+
+   '<span class="rs-chat-avatar">'+esc(initials)+'</span>'+
+   '<span class="rs-chat-thread-copy"><strong>'+esc(t.name||'Cliente')+'</strong><small>'+esc(activity)+'</small><em>'+timeOnly(t.updated_at)+'</em></span>'+
+   '<span class="rs-chat-thread-indicators">'+(t.unread?'<b class="rs-admin-badge">'+(Number(t.unread)>99?'99+':Number(t.unread))+'</b>':'')+'<i class="'+(t.status==='open'?'is-open':'is-closed')+'" aria-label="'+esc(statusLabel)+'"></i></span>'+
+  '</button>';
+ }).join('');
+ $('admin-view').innerHTML=
+ '<section class="rs-live-support rs-live-support-wa '+(active?'has-active-chat':'')+'">'+
+  '<aside class="rs-support-inbox">'+
+   '<header class="rs-support-heading">'+
+    '<div><span class="rs-support-kicker">REFILLS SHOP · MENSAJES</span><h2>Soporte en directo</h2><small>'+openTotal+' abiertas · '+unreadTotal+' sin leer</small></div>'+
+    '<div class="rs-support-inbox-actions"><span class="rs-support-online"><i></i> En línea</span><button type="button" class="rs-chat-icon-action" data-action="refresh-chat" title="Actualizar conversaciones" aria-label="Actualizar conversaciones">'+ico('refresh')+'</button></div>'+
+   '</header>'+
+   '<label class="rs-support-search"><span>'+ico('search')+'</span><input id="chat-thread-search" type="search" placeholder="Buscar cliente o conversación" autocomplete="off" value="'+esc(S.chatQuery||'')+'"></label>'+
+   '<div class="rs-chat-filters">'+[['new','Nuevos',unreadTotal],['pending','Abiertos',openTotal],['closed','Resueltos',threads.length-openTotal],['all','Todos',threads.length]].map(([id,label,n])=>'<button type="button" class="'+(filter===id?'active':'')+'" data-action="chat-filter" data-filter="'+id+'">'+label+'<b>'+n+'</b></button>').join('')+'</div>'+
+   '<p class="rs-chat-no-results" hidden>No hay conversaciones que coincidan con la búsqueda.</p>'+
+   '<div class="rs-support-thread-list">'+(threadRows||(!query?empty('No hay conversaciones','Cuando un cliente escriba desde la tienda, aparecerá aquí.'):'')).trim()+'</div>'+
+   '<footer class="rs-support-inbox-footer"><span><i></i> Actualización automática</span><small>Cada 12 segundos</small></footer>'+
+  '</aside>'+
+  '<section class="rs-support-conversation">'+(active?
+   '<header class="rs-support-chat-head">'+
+    '<button type="button" class="rs-chat-back" data-action="chat-back-list" aria-label="Volver a conversaciones">←</button>'+
+    '<span class="rs-chat-avatar">'+esc(String(active.name||'C').trim().slice(0,1).toUpperCase())+'</span>'+
+    '<div class="rs-support-contact"><strong>'+esc(active.name||'Cliente')+'</strong><small><i class="'+(active.status==='closed'?'is-closed':'is-open')+'"></i> '+(active.status==='closed'?'Conversación resuelta':'Cliente · Soporte Refills Shop')+'</small></div>'+
+    '<div class="rs-support-chat-tools">'+(active.status==='open'?'<button type="button" class="rs-chat-tool-button" data-action="close-chat" title="Marcar conversación como resuelta">'+ico('check')+'<span>Resolver</span></button>':'<span class="rs-chat-resolved-label">'+ico('check')+' Resuelta</span>')+
+    '<button type="button" class="rs-chat-icon-action" data-action="refresh-chat" title="Actualizar mensajes" aria-label="Actualizar mensajes">'+ico('refresh')+'</button></div>'+
+   '</header>'+
+   orderContext+
+   '<div class="rs-chat-messages" aria-live="polite" aria-label="Mensajes de la conversación">'+
+    (messages.length?messages.map(m=>'<article class="rs-chat-bubble '+(m.sender==='admin'?'mine':'')+'"><p>'+esc(m.body)+'</p>'+media(m)+'<small>'+timeOnly(m.created_at)+(m.sender==='admin'?(m.read_at?' · Leído':' · Enviado'):'')+'</small></article>').join(''):'<div class="rs-chat-first-message"><span>'+ico('customers')+'</span><b>Conversación iniciada</b><small>Cuando envíes o recibas mensajes aparecerán aquí.</small></div>')+
+   '</div>'+
    '<p class="rs-chat-typing" '+(Date.now()-Date.parse(active.customer_typing_at||'')<6000?'':'hidden')+'>El cliente está escribiendo…</p>'+
-   (active.status==='closed'?'<div class="rs-chat-closed-note">Esta conversación está resuelta. Puedes volver a abrirla enviando un mensaje.</div>':'')+
-   '<div class="rs-support-composer"><div class="rs-support-quick-replies">'+templates.slice(0,3).map(t=>'<button class="btn ghost small" type="button" data-action="chat-template" data-template="'+esc(t.id)+'">'+esc(t.title)+'</button>').join('')+'</div>'+
-   '<label class="rs-support-message-label" for="chat-admin-reply">Tu mensaje para '+esc(active.name||'el cliente')+'</label><textarea id="chat-admin-reply" rows="3" maxlength="2000" placeholder="Escribe aquí tu respuesta…"></textarea>'+
-   '<div class="rs-support-compose-actions"><label class="btn secondary small">Adjuntar imagen<input id="rs-admin-chat-file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button class="btn secondary small" type="button" data-action="admin-chat-voice">🎙 Voz</button><button class="btn primary" type="button" data-action="send-chat">Enviar mensaje</button><button class="btn ghost small" type="button" data-action="chat-edit-templates">Respuestas rápidas</button></div></div>'
-  :'<div class="rs-support-empty"><span>✉</span><h2>Selecciona una conversación</h2><p>Cuando un cliente escriba desde la tienda, verás su mensaje aquí. Toca su nombre para responder directamente.</p></div>')+'</div></section>';
+   (active.status==='closed'?'<div class="rs-chat-closed-note">Esta conversación está resuelta. Al responder, se volverá a abrir automáticamente.</div>':'')+
+   '<footer class="rs-support-composer">'+
+    (templates.length?'<div class="rs-support-quick-replies"><span>RESPUESTAS RÁPIDAS</span>'+templates.slice(0,4).map(t=>'<button type="button" data-action="chat-template" data-template="'+esc(t.id)+'">'+esc(t.title)+'</button>').join('')+'<button type="button" class="rs-chat-manage-templates" data-action="chat-edit-templates" title="Editar respuestas rápidas">Editar</button></div>':'')+
+    '<label class="rs-support-message-label" for="chat-admin-reply">Mensaje</label>'+
+    '<textarea id="chat-admin-reply" rows="2" maxlength="2000" placeholder="Escribe un mensaje…  (Enter para enviar · Shift + Enter para nueva línea)"></textarea>'+
+    '<div class="rs-support-compose-actions">'+
+     '<div class="rs-chat-attachment-actions">'+
+      '<label class="rs-chat-tool-button rs-chat-attach-button" title="Adjuntar imagen">'+ico('plus')+'<span>Imagen</span><input id="rs-admin-chat-file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label>'+
+      '<button class="rs-chat-tool-button" type="button" data-action="admin-chat-voice" title="Grabar o enviar nota de voz"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg><span>Nota de voz</span></button>'+
+     '</div>'+
+     '<span class="rs-chat-compose-hint">Máximo 2.000 caracteres</span>'+
+     '<button class="rs-chat-send-button" type="button" data-action="send-chat">'+ico('check')+'<span>Enviar</span></button>'+
+    '</div>'+
+   '</footer>'
+   :'<div class="rs-support-empty"><span>'+ico('customers')+'</span><h2>Selecciona una conversación</h2><p>Elige un cliente de la lista para ver los mensajes y responder desde aquí.</p></div>')+
+  '</section>'+
+ '</section>';
  const next=$('chat-admin-reply');if(next&&draft){next.value=draft;if(focused)next.focus({preventScroll:true})}
  const log=document.querySelector('.rs-chat-messages');if(log)log.scrollTop=log.scrollHeight;
 }
+
 function drawMarketing(){
  const data=S.cache.marketing||{},sales=data.sales||{},reviews=Array.isArray(data.reviews)?data.reviews:[],traffic=data.traffic||{};
  const count=Number(sales.count||0),cost=Number(sales.estimatedCostUsdt||0),margin=Number(sales.estimatedMarginUsdt||0),known=Number(sales.knownCount||0);
@@ -747,9 +805,34 @@ function teamReceiptsPanel(){
  const data=S.cache.teamTransfers,events=data?.events||[];
  return '<section class="surface section"><div class="panel-head"><div><h2>¿Qué administrador recibió el pago?</h2><small>Cuenta vinculada al teléfono que registró el SMS · últimos 25 registros</small></div>'+ico('payments')+'</div><p>El receptor identifica la cuenta del teléfono. El estado del pedido indica si el pago quedó confirmado.</p><div class="list">'+(events.length?events.map(e=>'<article class="record"><div><h3>'+esc(e.workerName||'Registro antiguo · sin administrador atribuido')+'</h3><p><strong>'+esc(money(e.amount)+' '+(e.method==='mobile'?'SM':'CUP'))+'</strong> · '+esc(paymentMethodLabel(e.method))+'</p><small>Teléfono: '+esc(e.device||'Sin identificar')+' · '+date(e.receivedAt)+'</small><p>'+esc(e.senderPhone?'Origen: '+e.senderPhone:e.reference?'Referencia: '+e.reference:'')+(e.receiverAccount?' · Cuenta: '+esc(e.receiverAccount):'')+'</p><small>Pedido: '+esc(e.order?.code||'Sin pedido asociado')+'</small></div>'+tag(e.order?.payment_status==='paid'?'Pago confirmado':'SMS registrado · pendiente',e.order?.payment_status==='paid'?'good':'warn')+'</article>').join(''):'<p>No hay SMS registrados.</p>')+'</div><a class="btn secondary full" href="/REFILLSHOP/admin/roles.html?screen=history">Ver todas las transferencias o SMS</a></section>';
 }
-function drawMovements(){const orders=S.cache.orders?.orders||[],sm=S.cache.payEvents?.events||[],cup=S.cache.cupEvents?.events||[],deposits=S.cache.reseller?.deposits||[];
- const rows=[...orders.map(o=>({time:o.created,title:o.game||'Pedido',detail:(o.code||'')+' · '+paymentMethodLabel(o.method),amount:money(o.amount)+' '+(o.currency||''),state:o.paymentStatus==='paid'?'Pago confirmado':o.status==='refunded'?'Reembolsado':'Pago sin confirmar',tone:o.paymentStatus==='paid'?'good':'warn'})),...sm.map(e=>({time:e.receivedAt,title:'Aviso saldo móvil',detail:e.orderCode||'Sin pedido vinculado',amount:money(e.amount)+' SM',state:e.paymentStatus==='paid'?'Pedido pagado':'Aviso detectado',tone:e.paymentStatus==='paid'?'good':'warn'})),...cup.map(e=>({time:e.smsAt,title:e.method==='card'?'Aviso Transfermóvil':'Aviso MiTransfer',detail:e.orderCode||'Sin pedido vinculado',amount:money(e.amount)+' CUP',state:e.paymentStatus==='paid'?'Pedido pagado':'Aviso detectado',tone:e.paymentStatus==='paid'?'good':'warn'})),...deposits.map(d=>({time:d.created_at||d.createdAt,title:'Depósito revendedor',detail:d.customerName||d.code||'',amount:money(d.amount||d.amountUsdt||0)+' '+(d.currency||'USDT'),state:d.status||'Pendiente',tone:d.status==='completed'?'good':'warn'}))].sort((a,b)=>new Date(b.time||0)-new Date(a.time||0));
- $('admin-view').innerHTML=teamReceiptsPanel()+'<section class="surface section"><div class="panel-head"><div><h2>Movimientos recientes</h2><small>Pedidos, depósitos y avisos · consulta de los últimos registros disponibles</small></div>'+ico('payments')+'</div><p class="footer-caption">Un SMS detectado no confirma por sí solo que el dinero ingresó. Revisa el pedido y la cuenta receptora antes de confirmar manualmente.</p><div class="rs-movements-list">'+(rows.length?rows.slice(0,120).map(v=>'<article class="rs-movement"><div><strong>'+esc(v.title)+'</strong><small>'+esc(v.detail)+' · '+date(v.time)+'</small></div><div><b>'+esc(v.amount)+'</b>'+tag(v.state,v.tone)+'</div></article>').join(''):empty('Sin movimientos','Actualiza para consultar los registros.'))+'</div><p class="footer-caption">Esta vista muestra los registros más recientes; usa Pedidos y Finanzas para consultar detalles y efectuar acciones.</p><div class="row-actions"><button class="btn secondary small" data-page="orders">Ir a pedidos</button><button class="btn secondary small" data-page="payments">Ir a pagos y tasas</button></div></section>';
+function drawMovements(){
+ const orders=S.cache.orders?.orders||[],sm=S.cache.payEvents?.events||[],cup=S.cache.cupEvents?.events||[],deposits=S.cache.reseller?.deposits||[];
+ const rows=[
+  ...orders.map(o=>({time:o.created,title:o.game||'Pedido',detail:(o.code||'')+' · '+paymentMethodLabel(o.method),amount:money(o.amount)+' '+(o.currency||''),state:o.paymentStatus==='paid'?'Pago confirmado':o.status==='refunded'?'Reembolsado':'Pago sin confirmar',tone:o.paymentStatus==='paid'?'good':'warn',type:'order',mark:'ORD'})),
+  ...sm.map(e=>({time:e.receivedAt,title:'Aviso saldo móvil',detail:e.orderCode||'Sin pedido vinculado',amount:money(e.amount)+' SM',state:e.paymentStatus==='paid'?'Pedido pagado':'Aviso detectado',tone:e.paymentStatus==='paid'?'good':'warn',type:'mobile',mark:'SM'})),
+  ...cup.map(e=>({time:e.smsAt,title:e.method==='card'?'Aviso Transfermóvil':'Aviso MiTransfer',detail:e.orderCode||'Sin pedido vinculado',amount:money(e.amount)+' CUP',state:e.paymentStatus==='paid'?'Pedido pagado':'Aviso detectado',tone:e.paymentStatus==='paid'?'good':'warn',type:e.method==='card'?'transfer':'mitransfer',mark:'CUP'})),
+  ...deposits.map(d=>({time:d.created_at||d.created,title:'Depósito revendedor',detail:d.customerName||d.code||'',amount:money(d.amount||d.amountUsdt||0)+' '+(d.currency||'USDT'),state:d.status||'Pendiente',tone:d.status==='completed'?'good':'warn',type:'deposit',mark:'USDT'}))
+ ].sort((a,b)=>new Date(b.time||0)-new Date(a.time||0));
+ const paidCount=orders.filter(o=>o.paymentStatus==='paid').length+sm.filter(e=>e.paymentStatus==='paid').length+cup.filter(e=>e.paymentStatus==='paid').length;
+ const pendingCount=orders.filter(o=>o.paymentStatus!=='paid').length+sm.filter(e=>e.paymentStatus!=='paid').length+cup.filter(e=>e.paymentStatus!=='paid').length;
+ const totalCount=rows.length;
+ const cards=rows.length?rows.slice(0,120).map(v=>'<article class="rs-movement rs-movement-card-v2 tone-'+esc(v.tone)+'">'+
+  '<div class="rs-movement-identity"><span class="rs-movement-kind kind-'+esc(v.type)+'">'+esc(v.mark)+'</span><div class="rs-movement-copy"><strong>'+esc(v.title)+'</strong><small>'+esc(v.detail||'Sin referencia')+'</small><em>'+date(v.time)+'</em></div></div>'+
+  '<div class="rs-movement-value"><b>'+esc(v.amount)+'</b>'+tag(v.state,v.tone)+'</div>'+
+ '</article>').join(''):empty('Sin movimientos','Actualiza para consultar los registros.');
+ $('admin-view').innerHTML=teamReceiptsPanel()+
+ '<section class="surface section rs-movements-panel-v2">'+
+  '<div class="panel-head"><div><span class="rs-movements-kicker">OPERACIONES · REGISTRO</span><h2>Movimientos recientes</h2><small>Pedidos, depósitos y avisos recibidos por los métodos de pago.</small></div><span class="rs-movements-total"><b>'+totalCount+'</b><small>registros</small></span></div>'+
+  '<div class="rs-movements-summary-v2">'+
+   '<div><small>Pagos confirmados</small><b>'+paidCount+'</b></div>'+
+   '<div><small>Pendientes de confirmar</small><b>'+pendingCount+'</b></div>'+
+   '<div><small>Depósitos revendedor</small><b>'+deposits.length+'</b></div>'+
+  '</div>'+
+  '<p class="rs-movements-safety-note">'+ico('alert')+' Un SMS detectado no confirma por sí solo que el dinero ingresó. Revisa el pedido y la cuenta receptora antes de confirmar manualmente.</p>'+
+  '<div class="rs-movements-list-v2">'+cards+'</div>'+
+  '<p class="footer-caption">Esta vista muestra los registros más recientes; usa Pedidos y Finanzas para consultar detalles y efectuar acciones.</p>'+
+  '<div class="row-actions"><button class="btn secondary small" data-page="orders">Ir a pedidos</button><button class="btn secondary small" data-page="payments">Ir a pagos y tasas</button></div>'+
+ '</section>';
 }
 function drawGames(){
  const games=S.cache.games||[],editing=games.find(g=>g.id===S.editingGameId)||null;
