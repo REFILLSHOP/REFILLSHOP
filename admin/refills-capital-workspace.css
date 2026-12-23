@@ -205,3 +205,54 @@
  #admin-view #staffFinance .rs-fc-worker{flex:0 0 205px!important;width:205px!important}
  #admin-view #staffFinance .rs-fc-ledger-row{grid-template-columns:27px minmax(0,1fr) auto!important}
 }
+
+/* v4: escala compacta del espacio financiero */
+#admin-view #staffFinance .rs-fc-layout{grid-template-columns:210px minmax(0,1fr)!important;gap:9px!important}
+#admin-view #staffFinance .rs-fc-people,#admin-view #staffFinance .rs-fc-overview,#admin-view #staffFinance .rs-fc-action,#admin-view #staffFinance .rs-fc-history{border-radius:10px!important}
+#admin-view #staffFinance .rs-fc-people{padding:9px!important}
+#admin-view #staffFinance .rs-fc-worker{grid-template-columns:28px minmax(0,1fr)!important;padding:6px!important;gap:2px 6px!important;border-radius:8px!important}
+#admin-view #staffFinance .rs-fc-avatar{width:26px!important;height:26px!important;font-size:10px!important;border-radius:7px!important}
+#admin-view #staffFinance .rs-fc-worker-name b{font-size:10px!important}
+#admin-view #staffFinance .rs-fc-worker-name small,#admin-view #staffFinance .rs-fc-worker-profit{font-size:8px!important}
+#admin-view #staffFinance .rs-fc-main{gap:8px!important}
+#admin-view #staffFinance .rs-fc-overview{padding:11px!important}
+#admin-view #staffFinance .rs-fc-person-head h3{font-size:16px!important}
+#admin-view #staffFinance .rs-fc-person-head p{font-size:9px!important}
+#admin-view #staffFinance .rs-fc-state{padding:5px 7px!important;font-size:8px!important}
+#admin-view #staffFinance .rs-fc-hero{margin:8px 0 6px!important;padding:10px!important;gap:8px!important;border-radius:9px!important}
+#admin-view #staffFinance .rs-fc-hero-balance>strong{font-size:clamp(21px,2vw,28px)!important}
+#admin-view #staffFinance .rs-fc-hero-side{gap:4px!important;padding-left:9px!important}
+#admin-view #staffFinance .rs-fc-hero-side span{font-size:8px!important}
+#admin-view #staffFinance .rs-fc-hero-side b{font-size:9px!important}
+#admin-view #staffFinance .rs-fc-progress{padding:6px 1px 8px!important}
+#admin-view #staffFinance .rs-fc-values{gap:5px!important}
+#admin-view #staffFinance .rs-fc-value{min-height:72px!important;padding:7px!important;border-radius:8px!important}
+#admin-view #staffFinance .rs-fc-value>span{font-size:8px!important}
+#admin-view #staffFinance .rs-fc-value>strong{font-size:14px!important;margin:4px 0 1px!important}
+#admin-view #staffFinance .rs-fc-value>small:last-child{font-size:8px!important;padding-top:3px!important}
+#admin-view #staffFinance .rs-fc-insights{gap:6px!important;margin-top:7px!important}
+#admin-view #staffFinance .rs-fc-insights>section{padding:8px!important;border-radius:8px!important}
+#admin-view #staffFinance .rs-fc-chart-title{margin-bottom:7px!important}
+#admin-view #staffFinance .rs-fc-chart-title b{font-size:10px!important}
+#admin-view #staffFinance .rs-fc-chart-title small,#admin-view #staffFinance .rs-fc-insights p{font-size:8px!important}
+#admin-view #staffFinance .rs-fc-bar-row{gap:4px!important;margin:6px 0!important}
+#admin-view #staffFinance .rs-fc-bar-row span,#admin-view #staffFinance .rs-fc-bar-row b{font-size:8px!important}
+#admin-view #staffFinance .rs-fc-bar-track,#admin-view #staffFinance .rs-fc-progress-track{height:6px!important}
+#admin-view #staffFinance .rs-fc-action{padding:10px!important}
+#admin-view #staffFinance .rs-fc-action-heading{margin-bottom:8px!important}
+#admin-view #staffFinance .rs-fc-action-heading b{font-size:12px!important}
+#admin-view #staffFinance .rs-fc-action-fields{gap:6px!important}
+#admin-view #staffFinance .rs-fc-action-fields label{font-size:9px!important;gap:4px!important}
+#admin-view #staffFinance .rs-fc-action-fields input,#admin-view #staffFinance .rs-fc-action-fields select{height:32px!important;padding:0 7px!important;font-size:10px!important}
+#admin-view #staffFinance .rs-fc-action-fields button{min-height:32px!important;height:32px!important;padding:0 8px!important;font-size:9px!important}
+#admin-view #staffFinance .rs-fc-quick{gap:4px!important;margin-top:7px!important;padding-top:6px!important}
+#admin-view #staffFinance .rs-fc-quick button{padding:4px 7px!important;font-size:8px!important}
+#admin-view #staffFinance .rs-fc-history{padding:9px 10px!important}
+#admin-view #staffFinance .rs-fc-history>summary b{font-size:10px!important}
+#admin-view #staffFinance .rs-fc-ledger-row{padding:6px 2px!important}
+#admin-view #staffFinance .rs-fc-ledger-icon{width:22px!important;height:22px!important}
+#admin-view #staffFinance .rs-fc-ledger-copy b{font-size:9px!important}
+#admin-view #staffFinance .rs-fc-ledger-copy small{font-size:8px!important}
+#admin-view #staffFinance .rs-fc-ledger-row>strong{font-size:9px!important}
+@media(max-width:1050px){#admin-view #staffFinance .rs-fc-layout{gap:7px!important}#admin-view #staffFinance .rs-fc-people{padding:8px!important}#admin-view #staffFinance .rs-fc-worker{flex:0 0 165px!important;width:165px!important}}
+@media(max-width:650px){#admin-view #staffFinance .rs-fc-overview{padding:8px!important}#admin-view #staffFinance .rs-fc-person-head h3{font-size:14px!important}#admin-view #staffFinance .rs-fc-hero{padding:9px!important}#admin-view #staffFinance .rs-fc-values{gap:4px!important}#admin-view #staffFinance .rs-fc-value{min-height:66px!important;padding:6px!important}#admin-view #staffFinance .rs-fc-value>strong{font-size:12px!important}#admin-view #staffFinance .rs-fc-worker{flex-basis:145px!important;width:145px!important}}
