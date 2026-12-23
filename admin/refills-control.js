@@ -829,24 +829,26 @@ function drawMovements(){
 }
 function drawGames(){
  const games=S.cache.games||[],offers=S.cache.offers||[];
- const editing=games.find(g=>g.id===S.editingGameId)||null;
- const filter=S.gamesFilter||'all',query=String(S.search||'').trim().toLocaleLowerCase('es');
- const visible=games.filter(g=>(filter==='all'||filter==='active'&&g.active||filter==='archived'&&!g.active)&&(!query||[g.name,g.id,g.tag].some(v=>String(v||'').toLocaleLowerCase('es').includes(query))));
- const published=games.filter(g=>g.active).length,archived=games.length-published;
- const offerCount=id=>offers.filter(o=>o.game_id===id).length;
- const activeOfferCount=id=>offers.filter(o=>o.game_id===id&&o.active).length;
- const card=g=>'<article class="rs-gm-card"><div class="rs-gm-card-top"><img src="'+esc(/^https:\/\//.test(g.imageUrl||'')?g.imageUrl:'/REFILLSHOP/assets/refills-icon.png')+'" alt="" loading="lazy"><div class="rs-gm-card-copy"><span class="rs-gm-category">'+esc(g.tag||'Juegos')+'</span><h3>'+esc(g.name)+'</h3><small>'+esc(g.id)+'</small></div><span class="rs-gm-status '+(g.active?'is-live':'is-off')+'">'+(g.active?'Publicado':'Archivado')+'</span></div><div class="rs-gm-card-stats"><span><b>'+offerCount(g.id)+'</b> ofertas</span><span><b>'+activeOfferCount(g.id)+'</b> visibles</span><span><b>'+(g.featured?'Sí':'No')+'</b> destacado</span></div><div class="rs-gm-card-actions"><button class="btn secondary small" data-action="edit-game" data-id="'+esc(g.id)+'">Editar juego</button><button class="btn secondary small" data-page="offers" data-game="'+esc(g.id)+'">Gestionar ofertas</button>'+(g.active?'<button class="btn danger small" data-action="delete-game" data-id="'+esc(g.id)+'">Eliminar</button>':'<button class="btn secondary small" data-action="restore-game" data-id="'+esc(g.id)+'">Restaurar</button>')+'</div></article>';
- $('admin-view').innerHTML='<section class="rs-games-workspace rs-gm-workspace"><header class="rs-gm-hero"><div><span class="rs-gm-kicker">CENTRO DE CATÁLOGO</span><h2>Juegos</h2><p>Crea, organiza y administra cada juego desde un solo lugar.</p></div><button class="btn primary" type="button" data-action="new-game">'+ico('plus')+' Nuevo juego</button></header>'+
- '<div class="rs-gm-stats"><div><span>Juegos registrados</span><b>'+games.length+'</b></div><div><span>Publicados</span><b>'+published+'</b></div><div><span>Archivados</span><b>'+archived+'</b></div><div><span>Ofertas vinculadas</span><b>'+offers.length+'</b></div></div>'+
- '<div class="rs-gm-layout"><section class="rs-gm-editor" id="rs-gm-editor"><div class="rs-gm-section-head"><div><span class="rs-gm-kicker">'+(editing?'CONFIGURACIÓN':'CREACIÓN RÁPIDA')+'</span><h3>'+(editing?'Editar juego':'Crear un juego')+'</h3><p>'+(editing?'Actualiza los datos sin cambiar su identificador.':'Solo necesitas nombre y categoría para comenzar.')+'</p></div><span class="rs-gm-step">'+(editing?'EDITAR':'01 / 02')+'</span></div>'+
- '<form id="game-form" class="rs-gm-form" novalidate><label class="rs-gm-field">Nombre del juego<input name="name" maxlength="90" placeholder="Ej. Mobile Legends" value="'+esc(editing?.name||'')+'" required></label><label class="rs-gm-field">Categoría<select name="category" required><option value="Juegos" '+((editing?.tag||'Juegos')==='Juegos'?'selected':'')+'>Juegos</option><option value="Tarjetas regalo" '+(editing?.tag==='Tarjetas regalo'?'selected':'')+'>Tarjetas regalo</option><option value="Productos digitales" '+(editing?.tag==='Productos digitales'?'selected':'')+'>Productos digitales</option><option value="Otros" '+(editing?.tag==='Otros'?'selected':'')+'>Otros</option></select></label><label class="rs-gm-field">ID interno<input name="id" value="'+esc(editing?.id||'')+'" placeholder="Se genera automáticamente" readonly required><small>Identificador permanente del juego.</small></label><label class="rs-gm-field">Imagen (URL HTTPS)<input name="imageUrl" type="url" placeholder="https://…" value="'+esc(editing?.imageUrl||'')+'"><small>Opcional. Puedes cambiarla cuando quieras.</small></label>'+
- (editing?'<label class="rs-gm-field">Ganancia general (%)<input type="number" name="marginPercent" min="0" max="300" step="0.01" value="'+esc(editing.marginPercent??0)+'" required></label><label class="rs-gm-check"><input type="checkbox" name="applyAllMargins"> Aplicar a todas las ofertas del juego</label>':'')+
- '<label class="rs-gm-check"><input name="featured" type="checkbox" '+(editing?.featured?'checked':'')+'> Mostrar como destacado en la tienda</label><div class="rs-gm-form-actions"><button class="btn primary" type="button" data-action="save-game">'+(editing?'Guardar cambios':'Crear juego')+'</button>'+(editing?'<button class="btn secondary" type="button" data-action="cancel-edit-game">Cancelar</button>':'')+'</div></form></section>'+
- '<section class="rs-gm-library"><div class="rs-gm-library-head"><div><span class="rs-gm-kicker">BIBLIOTECA</span><h3>Todos tus juegos</h3><p>Selecciona qué quieres administrar.</p></div><span class="rs-gm-count">'+visible.length+' / '+games.length+'</span></div>'+
- '<div class="rs-gm-filters"><button type="button" data-action="games-filter" data-value="all" class="'+(filter==='all'?'active':'')+'">Todos <b>'+games.length+'</b></button><button type="button" data-action="games-filter" data-value="active" class="'+(filter==='active'?'active':'')+'">Publicados <b>'+published+'</b></button><button type="button" data-action="games-filter" data-value="archived" class="'+(filter==='archived'?'active':'')+'">Archivados <b>'+archived+'</b></button></div>'+
- (visible.length?'<div class="rs-gm-grid">'+visible.map(card).join('')+'</div>':'<div class="rs-gm-empty"><b>'+(games.length?'No hay resultados':'Tu catálogo está vacío')+'</b><span>'+(games.length?'Prueba otra búsqueda o cambia el filtro.':'Crea tu primer juego desde el panel de la izquierda.')+'</span></div>')+'</section></div></section>';
- const form=$('game-form');if(form&&!editing){const name=form.elements.name,id=form.elements.id;name.addEventListener('input',()=>{id.value=name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)});}
- if(S.search)filterVisibleRecords(S.search,$('admin-view .rs-gm-library'));
+ const q=String(S.search||'').trim().toLowerCase();
+ const list=games.filter(g=>!q||[g.name,g.id].some(v=>String(v||'').toLowerCase().includes(q)));
+ const count=id=>offers.filter(o=>o.game_id===id).length;
+ $('admin-view').innerHTML='<section class="rs-simple-games"><header class="rs-simple-games-head"><div><h2>Juegos</h2><p>Administra tu catálogo sin complicaciones.</p></div><button class="btn primary" data-action="new-game">'+ico('plus')+' Añadir juego</button></header>'+
+ '<label class="rs-simple-games-search"><span>'+ico('search')+'</span><input id="games-quick-search" type="search" placeholder="Buscar un juego…" value="'+esc(S.gamesQuery||'')+'"></label>'+
+ '<div class="rs-simple-games-list">'+(list.length?list.map(g=>'<article class="rs-simple-game"><img src="'+esc(/^https:\/\//.test(g.imageUrl||'')?g.imageUrl:'/REFILLSHOP/assets/refills-icon.png')+'" alt="" loading="lazy"><div class="rs-simple-game-info"><b>'+esc(g.name)+'</b><small>'+count(g.id)+' ofertas · '+(g.active?'Publicado':'No publicado')+'</small></div><button class="btn secondary small" data-action="edit-game" data-id="'+esc(g.id)+'">Editar</button><button class="btn secondary small" data-page="offers" data-game="'+esc(g.id)+'">Ofertas</button><button class="btn danger small" data-action="delete-game" data-id="'+esc(g.id)+'">×</button></article>').join(''):'<div class="rs-simple-games-empty">'+(games.length?'No se encontraron juegos.':'Todavía no hay juegos. Pulsa «Añadir juego» para comenzar.')+'</div>')+'</div>'+
+ '<p class="rs-simple-games-foot">'+games.length+' juegos en total</p></section>';
+ const search=$('games-quick-search');if(search)search.addEventListener('input',()=>{S.gamesQuery=search.value;const pos=search.selectionStart;drawGames();const next=$('games-quick-search');next?.focus();next?.setSelectionRange(pos,pos)});
+}
+function openGameEditor(){
+ const games=S.cache.games||[],g=games.find(x=>x.id===S.editingGameId)||null;
+ const id=g?.id||'';
+ const slug=(g?.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+ openModal(g?'Editar juego':'Añadir juego','<form id="game-form" class="rs-simple-game-form" novalidate>'+
+ '<label>Nombre del juego<input name="name" maxlength="90" placeholder="Ej. Free Fire" value="'+esc(g?.name||'')+'" required></label>'+
+ '<input type="hidden" name="id" value="'+esc(id||slug)+'"><input type="hidden" name="category" value="'+esc(g?.tag||'Juegos')+'">'+
+ '<label>Imagen <span>(opcional)</span><input name="imageUrl" type="url" placeholder="Pega el enlace de la imagen" value="'+esc(g?.imageUrl||'')+'"></label>'+
+ (g?'<details class="rs-simple-game-advanced"><summary>Opciones avanzadas</summary><label>Ganancia general (%)<input type="number" name="marginPercent" min="0" max="300" step="0.01" value="'+esc(g.marginPercent??0)+'"></label><label class="rs-simple-game-check"><input type="checkbox" name="applyAllMargins"> Aplicar a todas las ofertas</label><label class="rs-simple-game-check"><input type="checkbox" name="featured" '+(g.featured?'checked':'')+'> Destacar en la tienda</label></details>':'<input type="hidden" name="featured" value="false">')+
+ '<div class="form-actions"><button class="btn primary" type="button" data-action="save-game">'+(g?'Guardar':'Crear juego')+'</button><button class="btn secondary" type="button" data-action="cancel-edit-game">Cancelar</button></div></form>');
+ const form=$('game-form');if(form&&!g){const name=form.elements.name,idField=form.elements.id;name.addEventListener('input',()=>{idField.value=name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)});}
 }
 
 function regionMarginPanel(){
@@ -1154,7 +1156,7 @@ async function submitGameChanges(){
  if(S.busy)return flash('Hay una operación en curso; comprueba su resultado primero.',true);
  const id=String(form.elements.namedItem('id')?.value||'').trim().toLowerCase();
  const name=String(form.elements.namedItem('name')?.value||'').trim();
- const category=String(form.elements.namedItem('category')?.value||'').trim();
+ const category=String(form.elements.namedItem('category')?.value||'Juegos').trim();
  const imageUrl=String(form.elements.namedItem('imageUrl')?.value||'').trim();
  const featured=!!form.elements.namedItem('featured')?.checked;
  if(!/^[a-z0-9-]{2,60}$/.test(id)){flash('Revisa el identificador del juego.',true);form.elements.namedItem('id')?.focus();return}
@@ -1164,7 +1166,7 @@ async function submitGameChanges(){
  const editingId=S.editingGameId;
  const marginPercent=editingId?Number(form.elements.marginPercent?.value):undefined;
  const applyAllMargins=!!form.elements.applyAllMargins?.checked;
- if(editingId&&(!form.elements.marginPercent?.value||!Number.isFinite(marginPercent)||marginPercent<0||marginPercent>300))return flash('Introduce una ganancia de 0 a 300 %. ',true);
+ if(editingId&&(!Number.isFinite(marginPercent)||marginPercent<0||marginPercent>300))return flash('Introduce una ganancia de 0 a 300 %. ',true);
  if(editingId&&editingId!==id)return flash('El identificador es permanente; no debe cambiarse al editar un juego.',true);
  const btn=form.querySelector('[data-action="save-game"]');
  if(btn){btn.disabled=true;btn.textContent='Guardando…'}
@@ -1174,7 +1176,7 @@ async function submitGameChanges(){
    method:'POST',body:{id,name,category,imageUrl,featured,...(editingId?{marginPercent,applyAllMargins}:{})}
   });
   if(result?.ok!==true)throw Error(result?.error||'El servidor no confirmó el guardado del juego.');
-  S.editingGameId=null;
+  S.editingGameId=null;closeModal();
   const updated=await request('/admin/games');
   S.cache.games=Array.isArray(updated.games)?updated.games:[];
   drawGames();
@@ -1188,10 +1190,7 @@ async function submitGameChanges(){
 function changeGame(id){
  const g=(S.cache.games||[]).find(x=>x.id===id);
  if(!g)return flash('Juego no encontrado. Actualiza la lista.',true);
- S.editingGameId=g.id;drawGames();
- const form=$('game-form');
- if(form){form.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});form.elements.name?.focus({preventScroll:true});}
- flash('Modifica el nombre y pulsa Guardar cambios. El ID no se puede cambiar.');
+ S.editingGameId=g.id;openGameEditor();
 }
 async function openCustomer(id){
  const c=(S.cache.customers||[]).find(x=>x.id===id);if(!c)return;
@@ -1301,11 +1300,11 @@ async function runAction(action,el){
  if(action==='approve-review'||action==='reject-review')return withBusy(async()=>{const publish=action==='approve-review';if(!await modalConfirm(publish?'¿Publicar esta reseña de una compra verificada?':'¿Rechazar esta reseña?'))return;await request('/admin/moderate',{service:'reviews',method:'POST',body:{id,status:publish?'approved':'rejected'}});await load('reviews');flash(publish?'Reseña publicada.':'Reseña rechazada.');});
  if(action==='mode-centralone'||action==='mode-manual'){S.offerTab='create';S.offerMode=action.split('-')[1];return drawOffers()}
  if(action==='save-game')return submitGameChanges();
- if(action==='new-game'){S.editingGameId=null;drawGames();$('game-form')?.elements.name?.focus();$('rs-gm-editor')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(action==='new-game'){S.editingGameId=null;openGameEditor();return}
  if(action==='games-filter'){S.gamesFilter=el.dataset.value||'all';drawGames();return}
  if(action==='reconcile-order')return withBusy(async()=>{const r=await request('/admin/reconcile-order',{method:'POST',body:{orderId:id}});flash('Estado del proveedor: '+(r.providerStatus||'desconocido')+'. Pedido: '+(r.orderStatus||'en revisión')+'.');await load('orders')});
  if(action==='edit-game')return changeGame(id);
- if(action==='cancel-edit-game'){S.editingGameId=null;drawGames();flash('Edición cancelada, ningún cambio guardado.');return}
+ if(action==='cancel-edit-game'){S.editingGameId=null;closeModal();return}
  if(action==='customer-details')return openCustomer(id);
  if(action==='customer-reset')return openCustomerReset(id);
  if(action==='edit-offer')return openOfferEdit(id);
