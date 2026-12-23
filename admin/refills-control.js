@@ -1214,12 +1214,13 @@ async function openOfferEdit(id){
 function modalConfirm(text){return RSDialog.confirm(text)}
 async function runAction(action,el){
  if(action==='orders-filter'){S.orderViewFilter=el.dataset.value||'all';drawOrders();return}
+ if(action==='refresh-chat'){await load('chat');return}
  if(action==='chat-back-list'){S.chatSelected=null;await load('chat');return}
  if(action==='marketing-template'){S.marketingType=el.dataset.value||'activity';drawMarketing();return}
  if(action==='chat-template'){const template=(S.cache.chat?.templates||[]).find(t=>t.id===el.dataset.template),box=$('chat-admin-reply');if(box&&template){box.value=template.body;box.focus()}return}
  if(action==='chat-filter'){S.chatFilter=el.dataset.filter;drawChat();if(WORKER_MODE)window.RefillsWorker.sanitize();return}
  if(action==='chat-open-order'){S.search=el.dataset.code||'';S.ordersHistory=true;navigate('orders');return}
- if(action==='chat-link-order')return withBusy(async()=>{await request('/admin/link-order',{service:'support',method:'POST',body:{id:S.chatSelected,orderId:el.dataset.id}});await load('chat');flash('Pedido vinculado a la conversación.')});
+ if(action==='chat-link-order')return withBusy(async()=>{const orderId=el.dataset.id||$('rs-chat-link-order')?.value;if(!orderId)return flash('Selecciona un pedido para vincularlo.',true);await request('/admin/link-order',{service:'support',method:'POST',body:{id:S.chatSelected,orderId}});await load('chat');flash('Pedido vinculado a la conversación.')});
  if(action==='chat-edit-templates'){const rows=S.cache.chat?.templates||[];openModal('Respuestas rápidas','<p>Estas frases solo preparan el texto; tú decides cuándo enviarlo.</p>'+rows.map(t=>'<button type="button" class="btn secondary full spacer" data-action="chat-edit-template" data-id="'+esc(t.id)+'">'+esc(t.title)+'</button>').join('')+'<button type="button" class="btn primary full spacer" data-action="chat-edit-template">Nueva respuesta</button>');return}
  if(action==='chat-edit-template')return withBusy(async()=>{const t=(S.cache.chat?.templates||[]).find(x=>x.id===el.dataset.id),title=await RSDialog.prompt('Nombre de la respuesta rápida',t?.title||'');if(title===null)return;const body=await RSDialog.prompt('Texto de la respuesta',t?.body||'');if(body===null)return;await request('/admin/templates',{service:'support',method:'POST',body:{id:t?.id,title,body}});closeModal();await load('chat');flash('Respuesta rápida guardada.')});
  if(action==='admin-chat-voice')return void adminVoiceToggle().catch(guarded);
@@ -1468,7 +1469,7 @@ function filterVisibleRecords(value,root){
 document.addEventListener('input',e=>{
  if(e.target?.id==='chat-admin-reply'&&S.chatSelected&&Date.now()-Number(S.chatTypingAt||0)>3000){S.chatTypingAt=Date.now();void request('/admin/typing',{service:'support',method:'POST',body:{id:S.chatSelected}}).catch(()=>{})}
  if(e.target?.id==='rs-marketing-type'){S.marketingType=e.target.value;drawMarketing();return}
- if(e.target?.id==='chat-thread-search'){const q=e.target.value.trim().toLocaleLowerCase('es');document.querySelectorAll('.rs-chat-thread').forEach(row=>row.hidden=!row.textContent.toLocaleLowerCase('es').includes(q));}if(e.target?.form?.id==='rates-form')updateRatePreview();
+ if(e.target?.id==='chat-thread-search'){S.chatQuery=e.target.value;const q=S.chatQuery.trim().toLocaleLowerCase('es');let shown=0;document.querySelectorAll('.rs-chat-thread').forEach(row=>{const text=(row.dataset.search||row.textContent||'').toLocaleLowerCase('es');row.hidden=!!q&&!text.includes(q);if(!row.hidden)shown++});const note=document.querySelector('.rs-chat-no-results');if(note)note.hidden=shown>0;}if(e.target?.form?.id==='rates-form')updateRatePreview();
  if(e.target?.form?.id==='manual-offer-form')updateSimpleOfferPreview();
  if(e.target?.id==='bulk-margin'){S.bulkMargin=Number(e.target.value);updateBulkPreview();}
  if(e.target?.id==='region-margin-pct'){S.regionMarginPct=e.target.value===''?null:Number(e.target.value);updateRegionMarginPreview();}
@@ -1539,3 +1540,4 @@ if(WORKER_MODE)window.RefillsAdminUI={S,MENU,GROUPS,esc,money,date,ico,metric,em
 })();
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape')document.body.classList.remove('rs-marketing-focus')});
+document.addEventListener('keydown',event=>{if(event.target?.id==='chat-admin-reply'&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();document.querySelector('[data-action="send-chat"]')?.click()}});
