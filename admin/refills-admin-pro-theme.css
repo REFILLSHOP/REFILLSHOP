@@ -1453,21 +1453,6 @@ body.rs-admin-v5::before{
  background:#102940!important;color:#a9d5fa!important;cursor:pointer!important;
 }
 .rs-admin-v5 #admin-view .rs-live-support-wa .rs-chat-icon-action svg{width:16px!important;height:16px!important}
-.rs-admin-v5 #admin-view .rs-live-support-wa .rs-support-search{
- display:flex!important;align-items:center!important;gap:9px!important;
- min-height:40px!important;margin:13px 13px 10px!important;padding:0 11px!important;
- border:1px solid #294560!important;border-radius:9px!important;background:#061321!important;
-}
-.rs-admin-v5 #admin-view .rs-live-support-wa .rs-support-search>span{
- display:flex!important;align-items:center!important;justify-content:center!important;
- width:16px!important;height:16px!important;flex:0 0 16px!important;color:#86a9ca!important;
-}
-.rs-admin-v5 #admin-view .rs-live-support-wa .rs-support-search svg{width:16px!important;height:16px!important}
-.rs-admin-v5 #admin-view .rs-live-support-wa .rs-support-search input{
- display:block!important;width:100%!important;min-width:0!important;height:38px!important;
- margin:0!important;padding:0!important;border:0!important;outline:0!important;
- background:transparent!important;box-shadow:none!important;color:#e8f2fc!important;font-size:11px!important;
-}
 .rs-admin-v5 #admin-view .rs-live-support-wa .rs-chat-filters{
  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
  gap:5px!important;margin:0 13px 10px!important;padding:0!important;
