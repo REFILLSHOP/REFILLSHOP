@@ -1208,10 +1208,16 @@ function drawCentral(){
  $('admin-view').insertAdjacentHTML('afterbegin','<div id="rs-provider-balance-box">'+providerBalancePanel()+'</div><div class="spacing"></div>');
 }
 function openModal(title,content){
- $('modal-root').innerHTML='<section class="modal-window" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="panel-head"><h2>'+esc(title)+'</h2><button type="button" class="close" data-action="close-modal" aria-label="Cerrar">×</button></div>'+content+'</section>';
- $('modal-root').hidden=false;
+ const root=$('modal-root');
+ root.innerHTML='<section class="modal-window" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="panel-head"><h2>'+esc(title)+'</h2><button type="button" class="close" data-action="close-modal" aria-label="Cerrar">×</button></div>'+content+'</section>';
+ root.hidden=false;
+ document.body.classList.add('rs-modal-open');
+ requestAnimationFrame(()=>{const first=root.querySelector('input:not([type=hidden]),button');first?.focus({preventScroll:true})});
 }
-function closeModal(){$('modal-root').hidden=true;$('modal-root').innerHTML=''}
+function closeModal(){
+ const root=$('modal-root');root.hidden=true;root.innerHTML='';
+ document.body.classList.remove('rs-modal-open');
+}
 
 async function submitGameChanges(){
  const form=$('game-form');
