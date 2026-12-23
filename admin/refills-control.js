@@ -34,7 +34,8 @@ const MENU=[
  ['offers','Ofertas','offers','Precios y productos'],
  ['orders','Pedidos','orders','Compras y entregas'],
  ['customers','Clientes','customers','Cuentas y seguridad'],
- ['staff','Trabajadores','customers','Accesos, capital y ganancias del equipo'],\n ['supplier','Saldo proveedor','centralone','Saldo Central One y ciclos de recarga'],
+ ['staff','Trabajadores','customers','Accesos, capital y ganancias del equipo'],
+ ['supplier','Saldo proveedor','centralone','Saldo Central One y ciclos de recarga'],
  ['resellers','Revendedores','resellers','Planes y depósitos'],
  ['payments','Pagos y tasas','payments','Configuración comercial'],
  ['centralone','Central One','centralone','Integración proveedor'],
@@ -304,7 +305,8 @@ async function loadStaffAudit(){
  const box=$('staffAudit');if(!box)return;try{const x=await request('/admin/staff/audit',{service:'staff'});if(S.page!=='staff')return;const labels={'support_reply':'Respuesta al cliente','support_close':'Conversación resuelta','dls_accepted':'Solicitud DLS aceptada','dls_rejected':'Solicitud DLS rechazada sin pago','dls_completed':'Compra DLS registrada como completada','dls_remind':'Aviso DLS actualizado','permissions_changed':'Permisos actualizados','fulfill-order':'Envío de recarga solicitado','order-status':'Cambio de estado solicitado','pin/assign':'Entrega de PIN solicitada','reconcile-order':'Estado de entrega consultado','finance_commission_changed':'Porcentaje de comisión cambiado','finance_capital_add':'Capital asignado','finance_capital_remove':'Capital retirado','finance_commission_paid':'Comisión recibida','finance_worker_payout':'Ganancia pagada al trabajador'};
  box.innerHTML=x.events.map(e=>'<article class="record"><div><h3>'+esc(e.actor)+'</h3><p>'+esc(labels[e.action]||e.action)+'</p><small>'+date(e.created_at)+(e.details?.code?' · '+esc(e.details.code):'')+(e.details?.requestedStatus?' · '+esc(e.details.requestedStatus):'')+'</small></div></article>').join('')||'<p>Las nuevas acciones aparecerán aquí.</p>';}catch(e){box.textContent=e.message}
 }
-function navigate(page,first=false){document.body.classList.remove('rs-marketing-focus');\n if(page==='supplier')page='staff';
+function navigate(page,first=false){document.body.classList.remove('rs-marketing-focus');
+ if(page==='supplier')page='staff';
  if(!MENU.some(m=>m[0]===page))page='overview';
  activeSubnavGroup=groupFor(page)[0];
  if(S.page!==page){S.search='';S.offerSearch='';S.editingGameId=null}S.page=page;rsPaintAvailability();if(!first)history.replaceState(null,'','#'+page);
@@ -1055,7 +1057,8 @@ function adminOrderMessage(o){
   'Juego: '+(o.game||'Recarga'),'Paquete: '+(o.offer||'—'),
   'ID / destino: '+(o.playerId||'—'),'Importe: '+money(o.amount)+' '+(o.currency||''),
   'Pago: '+paymentMethodLabel(o.method),'Estado: '+({'pending':'Pendiente','processing':'En proceso','completed':'Completado','rejected':'Rechazado','failed':'Fallido','refunded':'Reembolsado'}[o.status]||o.status||'Pendiente'),
-  'https://refillshop.github.io/REFILLSHOP/'].join('\n');
+  'https://refillshop.github.io/REFILLSHOP/'].join('
+');
 }
 function adminHistoryPath(){
  const q=new URLSearchParams({limit:S.ordersHistory?'20':'5',offset:String(S.historyOffset||0),q:S.search||'',status:S.orderFilter||'all',game:S.historyGame||'',method:S.historyMethod||'',from:S.historyFrom||'',to:S.historyTo||''});return '/admin/orders?'+q;
@@ -1387,9 +1390,12 @@ async function runAction(action,el){
  const o=(S.cache.orders?.orders||[]).find(x=>x.code===code);
  if(!o)throw Error('Actualiza los pedidos para consultar el comprobante.');
  if(o.method==='usdt_wallet'||o.method==='usdt_bep20')throw Error('Los pagos USDT deben verificarse mediante la blockchain.');
- if(!await modalConfirm('¿Has comprobado en tu cuenta el INGRESO REAL de '+money(o.amount)+' '+o.currency+'?\n'+
-   (o.paymentReference?'Referencia aportada: '+o.paymentReference+'\n':'')+
-   (o.sourcePhone?'Remitente saldo móvil: '+o.sourcePhone+'\n':'')+
+ if(!await modalConfirm('¿Has comprobado en tu cuenta el INGRESO REAL de '+money(o.amount)+' '+o.currency+'?
+'+
+   (o.paymentReference?'Referencia aportada: '+o.paymentReference+'
+':'')+
+   (o.sourcePhone?'Remitente saldo móvil: '+o.sourcePhone+'
+':'')+
    'No apruebes una captura o referencia sin revisar que recibiste el dinero. '+(o.kind==='topup'?'Al confirmar se intentará enviar la recarga a Central One con dinero real.':'')))return;
  const result=await request('/admin/verify-payment',{method:'POST',body:{code,confirmedPayment:true}});
  await load();flash(result.message||'Ingreso confirmado.',o.kind==='topup'&&result.autoDelivery!==true);
