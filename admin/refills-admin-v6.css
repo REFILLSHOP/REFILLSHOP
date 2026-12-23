@@ -438,3 +438,19 @@ body[data-admin-mode="worker"] #admin-view .record .pill.bad{border-color:#5b303
 #admin-view .rs-worker-history>summary small{font-size:9px;color:#8297b1;margin-top:3px}
 @media(max-width:600px){#admin-view .rs-fc-values,#admin-view .rs-worker-values{grid-template-columns:1fr}#admin-view .rs-fc-action-fields{grid-template-columns:1fr 1fr}#admin-view .rs-fc-action-fields .rs-fc-note,#admin-view .rs-fc-action-fields button{grid-column:1/-1}#admin-view .rs-worker-profit-box{align-items:flex-start;flex-direction:column}}
 
+/* Compact team tools dropdown + worker reinvest controls */
+#admin-view .rs-staff-tools{margin-top:12px;border:1px solid #263a52;border-radius:12px;background:#0b1522;overflow:hidden}
+#admin-view .rs-staff-tools>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}
+#admin-view .rs-staff-tools>summary::-webkit-details-marker{display:none}
+#admin-view .rs-staff-tools>summary b{display:block;font-size:11px;color:#e7f0fc}
+#admin-view .rs-staff-tools>summary small{display:block;margin-top:3px;font-size:9px;color:#8297b1}
+#admin-view .rs-staff-tools>summary i{font-style:normal;color:#8fb5dc}
+#admin-view .rs-staff-tools[open]>summary{border-bottom:1px solid #20334a;background:#101f30}
+#admin-view .rs-staff-tools-body{display:grid;gap:7px;padding:9px}
+#admin-view .rs-staff-tools-body>.rs-staff-section{margin:0;padding:10px;border:1px solid #1f3044;border-radius:9px;background:#0c1826}
+#admin-view .rs-worker-quick-amounts{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 5px}
+#admin-view .rs-worker-quick-amounts button{border:1px solid #355271;border-radius:7px;background:#12263b;color:#b9d7f6;padding:6px 10px;font-size:10px;font-weight:800;cursor:pointer}
+#admin-view .rs-worker-quick-amounts button:hover{background:#1b3856;border-color:#5c91c3}
+#admin-view .rs-worker-withdrawal>p{font-size:10px;line-height:1.45;color:#8fa5be;margin:0 0 7px}
+#admin-view .rs-worker-withdrawal>small{display:block;font-size:9px;color:#8fd8bb;margin:4px 0 8px}
+
