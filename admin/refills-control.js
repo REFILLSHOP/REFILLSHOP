@@ -777,9 +777,9 @@ function drawOverview(){
  '<button class="rs-home-shortcut" data-page="finances"><span>'+ico('overview')+'</span><b>Finanzas</b><small>Caja y movimientos</small><i>↗</i></button>'+
  (WORKER_MODE?'':'<button class="rs-home-shortcut" data-page="staff"><span>'+ico('customers')+'</span><b>Trabajadores</b><small>Equipo y liquidaciones</small><i>↗</i></button>')+
  '</div></section>'+
- '<div class="rs-home-bottom-grid"><section class="rs-home-section rs-home-orders"><div class="rs-home-section-head"><div><span class="rs-home-kicker">ACTIVIDAD RECIENTE</span><h2>Últimos pedidos</h2><p>Las seis operaciones más recientes.</p></div><button class="btn secondary small" data-page="orders">Ver todos →</button></div>'+
+ '<div class="rs-home-bottom-grid rs-intelligence-grid"><section class="rs-home-section rs-home-orders rs-recent-card"><div class="rs-home-section-head"><div><span class="rs-home-kicker">ACTIVIDAD RECIENTE</span><h2>Últimos pedidos</h2><p>Las seis operaciones más recientes.</p></div><button class="btn secondary small" data-page="orders">Ver todos →</button></div>'+
  (latest.length?'<div class="rs-recent-list">'+latest.map(dashboardOrder).join('')+'</div>':empty('Todavía no hay pedidos','Cuando recibas una recarga aparecerá aquí.'))+
- '</section><section class="rs-home-section rs-home-health"><div class="rs-home-section-head"><div><span class="rs-home-kicker">ESTADO GENERAL</span><h2>Tu operación</h2><p>Indicadores de atención y actividad.</p></div><span class="rs-home-health-mark">'+ico('overview')+'</span></div>'+
+ '</section><section class="rs-home-section rs-home-health rs-stats-card"><div class="rs-home-section-head"><div><span class="rs-home-kicker">ESTADO GENERAL</span><h2>Tu operación</h2><p>Indicadores de atención y actividad.</p></div><span class="rs-home-health-mark">'+ico('overview')+'</span></div>'+
  '<div class="rs-home-health-row"><span><i class="health-blue"></i> Pedidos esperando pago</span><b>'+unpaid+'</b></div>'+
  '<div class="rs-home-health-row"><span><i class="health-green"></i> Pagados por entregar</span><b>'+paid+'</b></div>'+
  '<div class="rs-home-health-row"><span><i class="health-amber"></i> En proceso</span><b>'+processing+'</b></div>'+
