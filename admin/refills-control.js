@@ -841,31 +841,75 @@ function drawMovements(){
  '</section>';
 }
 function drawGames(){
- const games=S.cache.games||[],offers=S.cache.offers||[],q=String(S.gamesQuery||'').trim().toLocaleLowerCase('es');
- const list=games.filter(g=>!q||[g.name,g.id].some(v=>String(v||'').toLocaleLowerCase('es').includes(q)));
+ const games=S.cache.games||[],offers=S.cache.offers||[];
+ const q=String(S.gamesQuery||'').trim().toLocaleLowerCase('es');
+ const filter=S.gamesFilter||'all';
  const count=id=>offers.filter(o=>o.game_id===id).length;
- $('admin-view').innerHTML='<section class="rs-cat-page rs-cat-games"><header class="rs-cat-head"><div><span class="rs-cat-kicker">CATÁLOGO</span><h2>Juegos</h2><p>Administra los juegos que aparecen en la tienda.</p></div><button class="btn primary rs-cat-main-btn" data-action="new-game">'+ico('plus')+' Añadir juego</button></header>'+
- '<label class="rs-cat-search">'+ico('search')+'<input id="games-quick-search" type="search" placeholder="Buscar juego…" value="'+esc(S.gamesQuery||'')+'"></label>'+
- '<div class="rs-cat-list">'+(list.length?list.map(g=>'<article class="rs-cat-item"><img src="'+esc(/^https:\/\//.test(g.imageUrl||'')?g.imageUrl:'/REFILLSHOP/assets/refills-icon.png')+'" alt="" loading="lazy"><div class="rs-cat-item-main"><strong>'+esc(g.name)+'</strong><small>'+count(g.id)+' ofertas · '+(g.active?'Publicado':'Oculto')+'</small></div><button class="btn secondary" data-action="edit-game" data-id="'+esc(g.id)+'">Editar</button><button class="btn primary" data-page="offers" data-game="'+esc(g.id)+'">Ofertas</button><button class="btn danger" aria-label="Eliminar '+esc(g.name)+'" data-action="delete-game" data-id="'+esc(g.id)+'">×</button></article>').join(''):'<div class="rs-cat-empty">'+(games.length?'No hay juegos que coincidan.':'Aún no hay juegos. Añade el primero.')+'</div>')+'</div><p class="rs-cat-foot">'+games.length+' juegos registrados</p></section>';
- const search=$('games-quick-search');if(search)search.addEventListener('input',()=>{S.gamesQuery=search.value;const pos=search.selectionStart;drawGames();const next=$('games-quick-search');next?.focus();next?.setSelectionRange(pos,pos)});
+ const published=games.filter(g=>g.active!==false).length;
+ const hidden=games.length-published;
+ const filtered=games.filter(g=>{
+  const matchesQuery=!q||[g.name,g.id].some(v=>String(v||'').toLocaleLowerCase('es').includes(q));
+  const matchesState=filter==='all'||(filter==='published'?g.active!==false:g.active===false);
+  return matchesQuery&&matchesState;
+ }).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es'));
+ const gameCard=g=>{
+  const image=/^https:\/\//i.test(g.imageUrl||'')?g.imageUrl:'/REFILLSHOP/assets/refills-icon.png';
+  const active=g.active!==false,offerCount=count(g.id);
+  return '<article class="rs-game-card">'+
+   '<div class="rs-game-card-main"><img class="rs-game-image" src="'+esc(image)+'" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'/REFILLSHOP/assets/refills-icon.png\'">'+
+   '<div class="rs-game-info"><strong>'+esc(g.name||'Juego sin nombre')+'</strong><span class="rs-game-id">'+esc(g.id)+'</span>'+
+   '<div class="rs-game-meta"><span class="rs-game-status '+(active?'is-published':'is-hidden')+'"><i></i>'+(active?'Publicado':'Oculto')+'</span><span>'+offerCount+' '+(offerCount===1?'oferta':'ofertas')+'</span></div></div></div>'+
+   '<div class="rs-game-actions"><button type="button" class="btn secondary" data-action="edit-game" data-id="'+esc(g.id)+'">Editar</button>'+
+   '<button type="button" class="btn primary" data-page="offers" data-game="'+esc(g.id)+'">Ver ofertas</button>'+
+   (active?'<button type="button" class="btn danger rs-game-delete" data-action="delete-game" data-id="'+esc(g.id)+'" aria-label="Eliminar '+esc(g.name)+'">Eliminar</button>':'<button type="button" class="btn secondary rs-game-restore" data-action="restore-game" data-id="'+esc(g.id)+'">Restaurar</button>')+
+   '</div></article>';
+ };
+ $('admin-view').innerHTML='<section class="rs-cat-page rs-games-workspace">'+
+  '<header class="rs-games-header"><div><span class="rs-cat-kicker">CATÁLOGO / ADMINISTRACIÓN</span><h2>Juegos</h2><p>Organiza los juegos que se muestran en tu tienda.</p></div><button type="button" class="btn primary rs-games-add" data-action="new-game">'+ico('plus')+' Añadir juego</button></header>'+
+  '<div class="rs-games-stats"><div><strong>'+games.length+'</strong><span>Total de juegos</span></div><div><strong>'+published+'</strong><span>Publicados</span></div><div><strong>'+hidden+'</strong><span>Ocultos</span></div></div>'+
+  '<div class="rs-games-controls"><label class="rs-cat-search">'+ico('search')+'<input id="games-quick-search" type="search" autocomplete="off" placeholder="Buscar por nombre o identificador…" value="'+esc(S.gamesQuery||'')+'"></label>'+
+  '<div class="rs-games-filters" role="group" aria-label="Filtrar juegos">'+
+   '<button type="button" class="'+(filter==='all'?'active':'')+'" data-action="games-filter" data-value="all">Todos <b>'+games.length+'</b></button>'+
+   '<button type="button" class="'+(filter==='published'?'active':'')+'" data-action="games-filter" data-value="published">Publicados <b>'+published+'</b></button>'+
+   '<button type="button" class="'+(filter==='hidden'?'active':'')+'" data-action="games-filter" data-value="hidden">Ocultos <b>'+hidden+'</b></button>'+
+  '</div></div>'+
+  '<div class="rs-games-list">'+(filtered.length?filtered.map(gameCard).join(''):'<div class="rs-games-empty"><strong>'+(games.length?'No hay resultados':'Todavía no hay juegos')+'</strong><span>'+(games.length?'Prueba otra búsqueda o cambia el filtro.':'Añade tu primer juego para comenzar a organizar el catálogo.')+'</span>'+(games.length?'':'<button type="button" class="btn primary" data-action="new-game">Añadir primer juego</button>')+'</div>')+'</div>'+
+  '<footer class="rs-games-footer">Mostrando '+filtered.length+' de '+games.length+' juegos</footer></section>';
+ const search=$('games-quick-search');
+ if(search)search.addEventListener('input',()=>{
+  S.gamesQuery=search.value;
+  const pos=search.selectionStart;
+  drawGames();
+  const next=$('games-quick-search');
+  next?.focus();
+  if(next&&pos!==null)next.setSelectionRange(pos,pos);
+ });
 }
 function openGameEditor(){
  const games=S.cache.games||[],g=games.find(x=>x.id===S.editingGameId)||null;
- const id=g?.id||'';
  const slug=(g?.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
- openModal(g?'Editar juego':'Añadir juego','<form id="game-form" class="rs-simple-game-form" novalidate>'+
- '<label>Nombre del juego<input name="name" maxlength="90" placeholder="Ej. Free Fire" value="'+esc(g?.name||'')+'" required></label>'+
- '<input type="hidden" name="id" value="'+esc(id||slug)+'"><input type="hidden" name="category" value="'+esc(g?.tag||'Juegos')+'">'+
- '<label>Imagen <span>(opcional)</span><input name="imageUrl" type="url" placeholder="Pega el enlace de la imagen" value="'+esc(g?.imageUrl||'')+'"></label>'+
- (g?'<details class="rs-simple-game-advanced"><summary>Opciones avanzadas</summary><label>Ganancia general (%)<input type="number" name="marginPercent" min="0" max="300" step="0.01" value="'+esc(g.marginPercent??0)+'"></label><label class="rs-simple-game-check"><input type="checkbox" name="applyAllMargins"> Aplicar a todas las ofertas</label><label class="rs-simple-game-check"><input type="checkbox" name="featured" '+(g.featured?'checked':'')+'> Destacar en la tienda</label></details>':'<input type="hidden" name="featured" value="false">')+
- '<div class="form-actions rs-cat-game-form-actions"><button class="btn primary" type="submit">'+(g?'Guardar cambios':'Crear juego')+'</button><button class="btn secondary" type="button" data-action="cancel-edit-game">Cancelar</button></div></form>');
+ openModal(g?'Editar juego':'Añadir juego',
+  '<form id="game-form" class="rs-game-editor" novalidate>'+
+   '<div class="rs-game-editor-intro"><span class="rs-cat-kicker">'+(g?'CONFIGURACIÓN DEL JUEGO':'NUEVO ELEMENTO DEL CATÁLOGO')+'</span><p>'+(g?'Actualiza el nombre o la imagen. El identificador se conserva para proteger las ofertas existentes.':'Completa los datos básicos. El identificador se genera automáticamente a partir del nombre.')+'</p></div>'+
+   '<label class="rs-game-field">Nombre del juego<input name="name" maxlength="90" placeholder="Ej. Free Fire" value="'+esc(g?.name||'')+'" required autocomplete="off"></label>'+
+   '<label class="rs-game-field">Identificador<input name="idPreview" value="'+esc(g?.id||slug)+'" readonly aria-readonly="true"><small>'+(g?'Identificador permanente':'Se crea automáticamente; no necesitas escribirlo')+'</small></label>'+
+   '<input type="hidden" name="id" value="'+esc(g?.id||slug)+'"><input type="hidden" name="category" value="'+esc(g?.tag||'Juegos')+'">'+
+   '<label class="rs-game-field">Imagen del juego <span>Opcional</span><input name="imageUrl" type="url" inputmode="url" placeholder="https://…" value="'+esc(g?.imageUrl||'')+'"><small>Usa un enlace HTTPS directo a la imagen.</small></label>'+
+   (g?'<details class="rs-game-advanced"><summary>Opciones avanzadas</summary><label class="rs-game-field">Ganancia general (%)<input type="number" name="marginPercent" min="0" max="300" step="0.01" inputmode="decimal" value="'+esc(g.marginPercent??0)+'"></label><label class="rs-game-check"><input type="checkbox" name="applyAllMargins"> Aplicar esta ganancia a todas las ofertas del juego</label><label class="rs-game-check"><input type="checkbox" name="featured" '+(g.featured?'checked':'')+'> Destacar en la tienda</label></details>':'<input type="hidden" name="featured" value="false">')+
+   '<div class="rs-game-editor-actions"><button class="btn primary" type="submit">'+(g?'Guardar cambios':'Crear juego')+'</button><button class="btn secondary" type="button" data-action="cancel-edit-game">Cancelar</button></div>'+
+  '</form>');
  const form=$('game-form');
  if(form){
   form.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();void submitGameChanges()});
-  if(!g){const name=form.elements.name,idField=form.elements.id;name.addEventListener('input',()=>{idField.value=name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)});}
+  if(!g){
+   const name=form.elements.namedItem('name'),idField=form.elements.namedItem('id'),preview=form.elements.namedItem('idPreview');
+   name.addEventListener('input',()=>{
+    const value=name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+    idField.value=value;preview.value=value;
+   });
+  }
  }
 }
-
 function regionMarginPanel(){
  const games=(S.cache.games||[]).filter(g=>g.active),offers=S.cache.offers||[];
  const game=games.find(g=>g.id===S.regionGame)||games[0]||null;
