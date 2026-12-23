@@ -315,7 +315,7 @@ function navigate(page,first=false){document.body.classList.remove('rs-marketing
  const meta=MENU.find(m=>m[0]===page),group=groupFor(page);$('crumb-name').textContent=group[1];
  $('view-title').textContent=page==='overview'?'Resumen':meta[1];
  $('view-description').textContent=page==='overview'?'':meta[3];
- const searchId={orders:'filter-orders',customers:'filter-customers',games:'filter-games',offers:'filter-offers'}[page];
+ const searchId={orders:'filter-orders',customers:'filter-customers'}[page];
  const heading=document.querySelector('.heading-actions');
  if(heading){const showHeadingSearch=!!searchId&&page!=='orders';heading.innerHTML=showHeadingSearch?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'';heading.hidden=!showHeadingSearch;}
  $('view-eyebrow').textContent=meta[1];
@@ -858,7 +858,7 @@ function openGameEditor(){
  '<input type="hidden" name="id" value="'+esc(id||slug)+'"><input type="hidden" name="category" value="'+esc(g?.tag||'Juegos')+'">'+
  '<label>Imagen <span>(opcional)</span><input name="imageUrl" type="url" placeholder="Pega el enlace de la imagen" value="'+esc(g?.imageUrl||'')+'"></label>'+
  (g?'<details class="rs-simple-game-advanced"><summary>Opciones avanzadas</summary><label>Ganancia general (%)<input type="number" name="marginPercent" min="0" max="300" step="0.01" value="'+esc(g.marginPercent??0)+'"></label><label class="rs-simple-game-check"><input type="checkbox" name="applyAllMargins"> Aplicar a todas las ofertas</label><label class="rs-simple-game-check"><input type="checkbox" name="featured" '+(g.featured?'checked':'')+'> Destacar en la tienda</label></details>':'<input type="hidden" name="featured" value="false">')+
- '<div class="form-actions"><button class="btn primary" type="button" data-action="save-game">'+(g?'Guardar':'Crear juego')+'</button><button class="btn secondary" type="button" data-action="cancel-edit-game">Cancelar</button></div></form>');
+ '<div class="form-actions rs-cat-game-form-actions"><button class="btn primary" type="submit">'+(g?'Guardar cambios':'Crear juego')+'</button><button class="btn secondary" type="button" data-action="cancel-edit-game">Cancelar</button></div></form>');
  const form=$('game-form');if(form&&!g){const name=form.elements.name,idField=form.elements.id;name.addEventListener('input',()=>{idField.value=name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)});}
 }
 
@@ -1164,7 +1164,7 @@ function closeModal(){$('modal-root').hidden=true;$('modal-root').innerHTML=''}
 
 async function submitGameChanges(){
  const form=$('game-form');
- if(!form||S.page!=='games')return flash('Abre Juegos para guardar los cambios.',true);
+ if(!form||!document.getElementById('modal-root')?.contains(form))return flash('Abre el formulario de Juegos e inténtalo de nuevo.',true);
  if(!S.user)return flash('Inicia sesión como administrador.',true);
  if(S.busy)return flash('Hay una operación en curso; comprueba su resultado primero.',true);
  const id=String(form.elements.namedItem('id')?.value||'').trim().toLowerCase();
@@ -1181,7 +1181,7 @@ async function submitGameChanges(){
  const applyAllMargins=!!form.elements.applyAllMargins?.checked;
  if(editingId&&(!Number.isFinite(marginPercent)||marginPercent<0||marginPercent>300))return flash('Introduce una ganancia de 0 a 300 %. ',true);
  if(editingId&&editingId!==id)return flash('El identificador es permanente; no debe cambiarse al editar un juego.',true);
- const btn=form.querySelector('[data-action="save-game"]');
+ const btn=form.querySelector('button[type="submit"]');
  if(btn){btn.disabled=true;btn.textContent='Guardando…'}
  S.busy=true;
  try{
@@ -1196,7 +1196,7 @@ async function submitGameChanges(){
   flash(result.message||'Juego guardado correctamente en Supabase.');
  }catch(error){
   guarded(error);
-  if(btn){btn.disabled=false;btn.textContent=editingId?'Guardar cambios del juego':'Crear juego'}
+  if(btn){btn.disabled=false;btn.textContent=editingId?'Guardar cambios':'Crear juego'}
  }finally{S.busy=false}
 }
 
@@ -1429,8 +1429,8 @@ document.addEventListener('submit',async e=>{
    if(!result?.ok)throw Error('No se confirmó el ajuste');closeModal();await load();flash('Saldo actualizado. Nuevo saldo: '+Number(result.balanceAfter).toFixed(2)+' '+data.currency);return;
   }
   if(form.id==='grant-plan-form'){if(!await modalConfirm('¿Conceder este nivel de revendedor sin cobrar al cliente?'))return;const result=await request('/admin/grant-plan',{service:'engagement',method:'POST',body:{userId:data.userId,tier:data.tier,requestId:data.requestId}});if(result.ok!==true)throw Error('No se confirmó el plan');closeModal();await load();flash('Plan concedido sin costo.');return}
-  if(form.id==='announcement-form'){if(!await modalConfirm('¿Publicar este aviso en la tienda para todos los clientes?'))return;await request('/admin/announcement',{method:'POST',body:{title:data.title,detail:data.detail}});form.reset();flash('Aviso publicado. Aparecerá en la tienda.');return}
-  if(form.id==='rs-promo-form'){if(!await modalConfirm('¿Publicar el descuento con los límites indicados? Revisa primero que no venda por debajo de tu costo.'))return;await request('/admin/promos',{service:'engagement',method:'POST',body:{code:data.code,percent:Number(data.percent),maxUses:Number(data.maxUses),hours:Number(data.hours),firstPurchase:!!form.elements.firstPurchase.checked}});await load('rewards');flash('Promoción publicada');return}
+  if(form.id==='announcement-form'){if(!await modalConfirm('¿Publicar este aviso en la tienda para todos los clientes?'))return;await request('/admin/announcement',{method:'POST',body:{title:String(data.title||'').trim(),detail:String(data.detail||'').trim()}});form.reset();flash('Aviso publicado. Aparecerá en la tienda.');return}
+  if(form.id==='rs-promo-form'){if(!await modalConfirm('¿Publicar el descuento con los límites indicados? Revisa primero que no venda por debajo de tu costo.'))return;await request('/admin/promos',{service:'engagement',method:'POST',body:{code:String(data.code||'').trim().toUpperCase(),percent:Number(data.percent),maxUses:Number(data.maxUses),hours:Number(data.hours),firstPurchase:!!form.elements.firstPurchase.checked}});form.reset();await load('rewards');flash('Promoción publicada');return}
   if(form.id==='rs-cash-entry-form'){
    const amount=Number(data.amount);
    if(!Number.isFinite(amount)||amount<=0)throw Error('Introduce un importe positivo.');
@@ -1441,7 +1441,7 @@ document.addEventListener('submit',async e=>{
    form.reset();await load('finances');flash('Movimiento financiero guardado.');return;
   }
   if(form.id==='provider-threshold-form'){const v=Number(data.threshold);if(!Number.isFinite(v)||v<0||v>100000)throw Error('Umbral inválido');S.balanceThreshold=v;S.providerLow=false;try{localStorage.setItem('rs_provider_balance_threshold',String(v))}catch{}await pollProviderBalance();const box=$('rs-provider-balance-box');if(box)box.innerHTML=providerBalancePanel();return}
-  if(form.id==='reward-coupon-form'){r=await request('/admin/rewards/coupon',{method:'POST',body:{code:data.code,percent:Number(data.percent),maxUses:Number(data.maxUses),days:Number(data.days)}});}
+  if(form.id==='reward-coupon-form'){r=await request('/admin/rewards/coupon',{method:'POST',body:{code:String(data.code||'').trim().toUpperCase(),percent:Number(data.percent),maxUses:Number(data.maxUses),days:Number(data.days)}});form.reset();await load('rewards');flash(r?.message||'Cupón creado correctamente.');return;}
   else if(form.id==='partner-key-form'){r=await request('/admin/rewards/api-key',{method:'POST',body:{label:data.label,ownerId:data.ownerId||''}});await load();const box=$('partner-new-key');if(box){box.hidden=false;box.innerHTML='<div class="alert-note"><strong>Guarda esta clave: se muestra una sola vez.</strong><input class="field" readonly value="'+esc(r.key)+'" style="width:100%;margin-top:8px" aria-label="Nueva clave API"></div>';}return;}
   else if(form.id==='link-offer-form'){const pid=data.productId;if(!pid)throw Error('Busca y selecciona un producto real de Central One.');r=await request('/admin/centralone/offer',{method:'POST',body:{gameId:data.gameId,productId:pid,displayName:data.displayName,gainSm:Number(data.gainSm),featured:!!data.featured}});}
   else if(form.id==='manual-offer-form'){r=await request('/admin/offer-manual',{method:'POST',body:{gameId:data.gameId,name:data.name,provider:'centralone',providerPriceUsdt:Number(data.providerPriceUsdt),gainSm:0}});}
@@ -1482,11 +1482,12 @@ document.addEventListener('input',e=>{
  if(e.target?.id==='region-margin-pct'){S.regionMarginPct=e.target.value===''?null:Number(e.target.value);updateRegionMarginPreview();}
  const id=e.target.id;
  if(id==='filter-games'){S.search=e.target.value;filterVisibleRecords(e.target.value,$('admin-view .rs-games-list'))}
- if(id==='filter-offers'){S.offerSearch=e.target.value;const pos=e.target.selectionStart;drawOffers();const next=$('filter-offers');next?.focus();next?.setSelectionRange(pos,pos);return;}
+ if(id==='filter-offers'){S.offerSearch=e.target.value;const pos=e.target.selectionStart;drawOffers();const next=$('filter-offers');if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch{}}return;}
  if(id==='filter-orders'){S.search=e.target.value;S.ordersHistory=true;S.historyOffset=0;clearTimeout(S.historySearchTimer);S.historySearchTimer=setTimeout(()=>void load('orders'),450);}
  if(id==='filter-customers'){S.search=e.target.value;filterVisibleRecords(e.target.value,$('admin-view'))}
 });
 document.addEventListener('change',e=>{
+ if(e.target?.id==='offer-game-filter'){S.offerGame=e.target.value;S.offerTab='list';drawOffers();return}
  if(e.target?.id==='rs-admin-chat-file'&&e.target.files?.[0]){void adminChatUpload(e.target.files[0]).catch(guarded);e.target.value='';return}
  if(e.target?.form?.id==='manual-offer-form')updateSimpleOfferPreview();
  if(e.target?.id==='region-margin-game'){S.regionGame=e.target.value;S.regionName='';S.regionMarginPct=null;drawOffers();return}
