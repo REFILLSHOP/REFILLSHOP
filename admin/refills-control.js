@@ -542,6 +542,27 @@ function drawMarketing(){
  '<div class="rs-marketing-poster rs-marketing-poster-'+type+'"><div class="rs-market-poster-copy"><div class="rs-market-brand"><img src="/REFILLSHOP/assets/refills-icon.png" alt=""><span><b>REFILLS SHOP</b><small>RECARGAS Y PRODUCTOS DIGITALES</small></span></div><div class="rs-market-eyebrow">JUEGA · RECARGA · DISFRUTA</div><h2>'+hero+'</h2><p>'+sub+'</p><div class="rs-market-proof">'+(type==='reviews'?'<strong>'+(rating||'—')+'/5</strong><span>Valoración de clientes'+(valid.length?' · '+valid.length+' reseñas':'')+'</span>':type==='offers'?'<strong>CATÁLOGO</strong><span>Recargas para tus juegos favoritos</span>':'<strong>'+count+'</strong><span>Pedidos completados · últimos 30 días</span>')+'</div><div class="rs-market-cta">VISITA NUESTRA TIENDA <b>↗</b></div></div><div class="rs-market-poster-art"><div class="rs-market-art-ring"><span>RS</span></div><b>RECARGA<br>FÁCIL.</b><small>RÁPIDO · SEGURO · DIRECTO</small></div><footer><span>Atención directa · Seguimiento de pedidos</span><b>refillshop.github.io/REFILLSHOP</b></footer></div>'+
  '<div class="rs-marketing-actions"><button type="button" class="btn primary" data-action="download-marketing" data-format="landscape">↓ Descargar publicación horizontal (PNG)</button></div><label class="rs-marketing-copy-label">Texto para acompañar la publicación<textarea id="marketing-copy" rows="3" readonly>'+esc(copy)+'</textarea></label><button type="button" class="btn secondary" data-action="copy-marketing">Copiar texto</button></section></section>';
 }
+async function downloadMarketing(){
+ const facts=S.marketingFacts||{},w=1920,h=1080,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo crear la imagen en este dispositivo.');
+ const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#041326');bg.addColorStop(.55,'#07518f');bg.addColorStop(1,'#0788b9');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ const glow=ctx.createRadialGradient(1540,300,20,1540,300,760);glow.addColorStop(0,'rgba(78,206,255,.3)');glow.addColorStop(1,'rgba(78,206,255,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='rgba(211,240,255,.13)';ctx.lineWidth=3;for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(1610,270,130+i*115,0,Math.PI*2);ctx.stroke()}
+ const left=120;ctx.fillStyle='#fff';ctx.font='800 54px Arial';ctx.fillText('REFILLS SHOP',left,130);
+ ctx.fillStyle='#bcecff';ctx.font='700 27px Arial';ctx.fillText('RECARGAS Y PRODUCTOS DIGITALES',left,180);
+ ctx.fillStyle='#a8e5ff';ctx.font='800 22px Arial';ctx.fillText('JUEGA  ·  RECARGA  ·  DISFRUTA',left,300);
+ const lines=facts.type==='reviews'?['La confianza se construye','con cada compra.']:facts.type==='offers'?['Tus juegos favoritos,','más cerca.']:['Tus recargas digitales','en un solo lugar.'];
+ ctx.fillStyle='#fff';ctx.font='800 86px Arial';ctx.fillText(lines[0],left,435);ctx.fillStyle='#a9e8ff';ctx.fillText(lines[1],left,535);
+ ctx.fillStyle='#e3f4ff';ctx.font='500 32px Arial';ctx.fillText(facts.type==='reviews'?'Clientes que ya compraron en nuestra tienda.':facts.type==='offers'?'Elige tu juego, encuentra tu oferta y recarga.':'Compra, consulta tu pedido y recibe atención directa.',left,620);
+ const metric=facts.type==='reviews'?(facts.rating||'—')+'/5':facts.type==='offers'?'CATÁLOGO':String(facts.count||0);
+ ctx.fillStyle='rgba(1,20,40,.62)';ctx.strokeStyle='rgba(205,237,255,.38)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(left,700,680,112,18);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='800 54px Arial';ctx.fillText(metric,left+28,770);
+ ctx.fillStyle='#ccecff';ctx.font='500 25px Arial';ctx.fillText(facts.type==='reviews'?String(facts.sample||0)+' reseñas':facts.type==='offers'?'Recargas para tus juegos favoritos':'pedidos completados · últimos 30 días',left+220,768);
+ ctx.fillStyle='#f5fbff';ctx.beginPath();ctx.roundRect(1320,710,480,100,18);ctx.fill();ctx.fillStyle='#0b3b64';ctx.font='800 25px Arial';ctx.fillText('VISITA NUESTRA TIENDA  ↗',1355,770);
+ ctx.fillStyle='#d7efff';ctx.font='600 24px Arial';ctx.fillText('ATENCIÓN DIRECTA · SEGUIMIENTO DE PEDIDOS',left,945);
+ ctx.fillStyle='#bde0f8';ctx.font='500 23px Arial';ctx.fillText('refillshop.github.io/REFILLSHOP',left,990);
+ const link=document.createElement('a');link.download='refills-shop-publicacion-horizontal-1920x1080.png';link.href=canvas.toDataURL('image/png');link.click();
+}
 function adminLineChart(rows,key,title){
  const list=(Array.isArray(rows)?rows:[]).slice(-14);
  if(!list.length)return '<div class="rs-analytics-panel"><h3>'+esc(title)+'</h3><p>No hay datos suficientes para mostrar el gráfico.</p></div>';
