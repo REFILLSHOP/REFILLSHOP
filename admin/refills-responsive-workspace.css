@@ -6,8 +6,8 @@
   body.rs-admin-v5 #admin-view { width: 100%; max-width: 1660px; margin-inline: auto; }
   body.rs-admin-v5 #admin-view .rs-worker-finance { display: block; width: 100%; max-width: none; padding: 28px; }
   body.rs-admin-v5 #admin-view .rs-worker-values { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
-  body.rs-admin-v5 #admin-view .rs-worker-charts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-  body.rs-admin-v5 #admin-view .rs-worker-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  body.rs-admin-v5 #admin-view .rs-worker-insights { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  body.rs-admin-v5 #admin-view .rs-worker-money-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
   body.rs-admin-v5 #admin-view .rs-worker-history { width: 100%; }
   body.rs-admin-v5 #admin-view .rs-worker-finance h2 { font-size: clamp(24px,2vw,34px); }
   body.rs-admin-v5 #admin-view .rs-worker-value { min-height: 132px; padding: 20px; }
@@ -43,6 +43,6 @@
 }
 @media (max-width: 1099px) {
   body.rs-admin-v5 #admin-view .rs-worker-values { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  body.rs-admin-v5 #admin-view .rs-worker-charts,
-  body.rs-admin-v5 #admin-view .rs-worker-actions { grid-template-columns: minmax(0,1fr); }
+  body.rs-admin-v5 #admin-view .rs-worker-insights,
+  body.rs-admin-v5 #admin-view .rs-worker-money-actions { grid-template-columns: minmax(0,1fr); }
 }
