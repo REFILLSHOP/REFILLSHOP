@@ -535,7 +535,7 @@ function drawChat(){
     '<div><span class="rs-support-kicker">REFILLS SHOP · MENSAJES</span><h2>Soporte en directo</h2><small>'+openTotal+' abiertas · '+unreadTotal+' sin leer</small></div>'+
     '<div class="rs-support-inbox-actions"><span class="rs-support-online"><i></i> En línea</span><button type="button" class="rs-chat-icon-action" data-action="refresh-chat" title="Actualizar conversaciones" aria-label="Actualizar conversaciones">'+ico('refresh')+'</button></div>'+
    '</header>'+
-   '   '<div class="rs-chat-filters">'+[['new','Nuevos',unreadTotal],['pending','Abiertos',openTotal],['closed','Resueltos',threads.length-openTotal],['all','Todos',threads.length]].map(([id,label,n])=>'<button type="button" class="'+(filter===id?'active':'')+'" data-action="chat-filter" data-filter="'+id+'">'+label+'<b>'+n+'</b></button>').join('')+'</div>'+
+   '<div class="rs-chat-filters">'+[['new','Nuevos',unreadTotal],['pending','Abiertos',openTotal],['closed','Resueltos',threads.length-openTotal],['all','Todos',threads.length]].map(([id,label,n])=>'<button type="button" class="'+(filter===id?'active':'')+'" data-action="chat-filter" data-filter="'+id+'">'+label+'<b>'+n+'</b></button>').join('')+'</div>'+
       '<div class="rs-support-thread-list">'+(threadRows||empty('No hay conversaciones','Cuando un cliente escriba desde la tienda, aparecerá aquí.')).trim()+'</div>'+
    '<footer class="rs-support-inbox-footer"><span><i></i> Actualización automática</span><small>Cada 12 segundos</small></footer>'+
   '</aside>'+
