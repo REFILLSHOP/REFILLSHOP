@@ -1,0 +1,52 @@
+/* Refills Shop · Finance Center v1 */
+.rs-staff-console{max-width:1240px;margin:0 auto;display:grid;gap:16px}
+.rs-finance-panel,.rs-finance-workspace{background:linear-gradient(145deg,#101a2b,#0a111e);border:1px solid #24344d;border-radius:18px;padding:18px;color:#eaf1fb;box-shadow:0 14px 36px #0002}
+.rs-finance-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:16px}
+.rs-finance-panel-head h3{margin:4px 0 5px;font-size:18px;letter-spacing:-.02em;color:#f5f8ff}
+.rs-finance-panel-head p{margin:0;color:#91a3bd;font-size:12px;line-height:1.55;max-width:620px}
+.rs-finance-eyebrow{font-size:9px;letter-spacing:.16em;font-weight:800;color:#66a9ff}
+.rs-supplier-balance{min-width:190px;padding:12px 15px;border:1px solid #2d496b;border-radius:13px;background:#0a1729}
+.rs-supplier-balance small,.rs-supplier-balance span{display:block;color:#8fa4c0;font-size:9px;letter-spacing:.08em}
+.rs-supplier-balance strong{display:block;font-size:24px;letter-spacing:-.04em;margin:5px 0;color:#fff}
+.rs-supplier-balance span{letter-spacing:0}
+.rs-finance-inline-form,.rs-finance-action-form{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto;gap:10px;align-items:end}
+.rs-finance-action-form{grid-template-columns:minmax(170px,.8fr) minmax(140px,.65fr) minmax(200px,1.3fr) auto;padding:14px;background:#0a1423;border:1px solid #22334b;border-radius:14px;margin:16px 0}
+.rs-finance-panel label,.rs-finance-action-form label{display:grid;gap:6px;color:#aabbd1;font-size:11px;font-weight:700}
+.rs-finance-panel input,.rs-finance-panel select,.rs-finance-action-form input,.rs-finance-action-form select{width:100%;min-width:0;height:42px;border-radius:9px;border:1px solid #30435e;background:#08111e;color:#f3f7ff;padding:0 11px;outline:none}
+.rs-finance-panel input:focus,.rs-finance-panel select:focus{border-color:#4e9cff;box-shadow:0 0 0 3px #3189ff20}
+.rs-finance-panel .btn,.rs-finance-action-form .btn{height:42px;white-space:nowrap}
+.rs-finance-ledger{display:grid;gap:0;margin-top:14px}
+.rs-finance-ledger article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-top:1px solid #1e2d42}
+.rs-finance-ledger article span{min-width:0;display:grid;gap:4px}
+.rs-finance-ledger article b{font-size:12px;color:#e6eefb}
+.rs-finance-ledger article small{font-size:10px;color:#8295b0;overflow-wrap:anywhere}
+.rs-finance-ledger article strong{font-size:12px;white-space:nowrap;color:#dce9fb}
+.rs-finance-ledger article strong.positive{color:#54d6a0}.rs-finance-ledger article strong.negative{color:#ff9d8f}
+.rs-finance-requests{display:grid;gap:8px}
+.rs-finance-requests article{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px;border:1px solid #263750;border-radius:12px;background:#0b1524}
+.rs-finance-requests article>div:first-child{display:grid;gap:4px}
+.rs-finance-requests b{font-size:12px}.rs-finance-requests strong{font-size:14px;color:#8dc2ff}
+.rs-finance-requests small{font-size:10px;color:#8fa2bc}
+.rs-finance-request-actions{display:flex;gap:7px}
+.rs-finance-request-actions .btn{height:34px;padding:0 12px;font-size:11px}
+.rs-finance-count{font-size:11px;color:#a9c9ef;background:#152a43;border:1px solid #2c4d70;border-radius:20px;padding:7px 11px;white-space:nowrap}
+.rs-finance-workspace{display:grid;grid-template-columns:245px minmax(0,1fr);gap:18px}
+.rs-finance-team{min-width:0;border-right:1px solid #263750;padding-right:15px}
+.rs-finance-worker{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid transparent;border-radius:11px;background:transparent;color:#dce8f8;cursor:pointer;margin:3px 0}
+.rs-finance-worker:hover,.rs-finance-worker.active{background:#142943;border-color:#2c527a}
+.rs-finance-worker>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}
+.rs-finance-worker b{font-size:12px}.rs-finance-worker small{font-size:10px;color:#91a7c2}
+.rs-finance-worker i{font-style:normal;color:#7394b9}
+.rs-finance-avatar{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#1b3656;color:#9acaff;font-weight:800}
+.rs-finance-detail{min-width:0}
+.rs-finance-status{font-size:10px;padding:7px 10px;border-radius:20px;white-space:nowrap}
+.rs-finance-status.live{background:#103b32;color:#6fe0b1;border:1px solid #21634e}.rs-finance-status.idle{background:#392c19;color:#f4c77a;border:1px solid #6a4d21}
+.rs-finance-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.rs-finance-metric{padding:12px;border:1px solid #263a54;border-radius:12px;background:#0b1626;min-width:0}
+.rs-finance-metric small{display:block;font-size:9px;color:#91a6c1;text-transform:uppercase;letter-spacing:.08em}
+.rs-finance-metric strong{display:block;font-size:20px;letter-spacing:-.035em;color:#f2f7ff;margin:7px 0 4px;overflow-wrap:anywhere}
+.rs-finance-metric span{display:block;font-size:9px;color:#7187a4;line-height:1.4}
+.rs-finance-history-head{margin:22px 0 4px}
+.rs-finance-empty{padding:16px;color:#879bb5;font-size:12px}
+@media(max-width:850px){.rs-finance-workspace{grid-template-columns:1fr}.rs-finance-team{border-right:0;border-bottom:1px solid #263750;padding:0 0 12px}.rs-finance-team .rs-finance-worker{width:auto;display:inline-flex;min-width:175px;max-width:80%;vertical-align:top}.rs-finance-inline-form{grid-template-columns:1fr 1fr}.rs-finance-inline-form button{grid-column:1/-1}.rs-finance-action-form{grid-template-columns:1fr 1fr}.rs-finance-action-form .rs-finance-note{grid-column:1/-1}.rs-finance-action-form button{grid-column:1/-1}}
+@media(max-width:560px){.rs-finance-panel,.rs-finance-workspace{padding:13px;border-radius:14px}.rs-finance-panel-head{display:grid}.rs-supplier-balance{width:100%}.rs-finance-inline-form,.rs-finance-action-form{grid-template-columns:1fr}.rs-finance-action-form .rs-finance-note,.rs-finance-action-form button,.rs-finance-inline-form button{grid-column:auto}.rs-finance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.rs-finance-metric strong{font-size:17px}.rs-finance-requests article{align-items:flex-start;flex-direction:column}.rs-finance-request-actions{width:100%}.rs-finance-request-actions .btn{flex:1}}
