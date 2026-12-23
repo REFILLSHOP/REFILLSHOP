@@ -1986,3 +1986,75 @@ body.rs-admin-v5::before{
  .rs-admin-v5 .rs-cat-offer-actions{gap:8px!important}
  .rs-admin-v5 .rs-cat-offer-actions>.btn{font-size:10px!important}
 }
+
+/* Juegos: espacio de trabajo reorganizado, legible y táctil */
+.rs-admin-v5 .rs-games-workspace{display:grid;gap:16px;max-width:1040px;margin:0 auto;min-width:0}
+.rs-admin-v5 .rs-games-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:5px 0}
+.rs-admin-v5 .rs-games-header h2{margin:4px 0;color:#f4f8ff;font-size:27px;letter-spacing:-.04em}
+.rs-admin-v5 .rs-games-header p{margin:0;color:#91a9c2;font-size:12px;line-height:1.5}
+.rs-admin-v5 .rs-games-add{min-height:46px;padding:0 17px;white-space:nowrap}
+.rs-admin-v5 .rs-games-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rs-admin-v5 .rs-games-stats>div{display:grid;gap:4px;padding:13px 15px;border:1px solid #20364c;border-radius:12px;background:linear-gradient(145deg,#101f30,#0b1521);min-width:0}
+.rs-admin-v5 .rs-games-stats strong{color:#f5f9ff;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.rs-admin-v5 .rs-games-stats span{color:#8fa8c1;font-size:10px}
+.rs-admin-v5 .rs-games-controls{display:grid;gap:10px}
+.rs-admin-v5 .rs-games-filters{display:flex;gap:7px;flex-wrap:wrap}
+.rs-admin-v5 .rs-games-filters button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:7px 12px;border:1px solid #263d54;border-radius:9px;background:#0b1724;color:#9fb5cc;font-size:11px;font-weight:700;cursor:pointer}
+.rs-admin-v5 .rs-games-filters button b{color:#d9e9f9;font-size:10px;font-variant-numeric:tabular-nums}
+.rs-admin-v5 .rs-games-filters button.active{border-color:#347eb6;background:#102a41;color:#e8f4ff}
+.rs-admin-v5 .rs-games-list{display:grid;gap:10px;min-width:0}
+.rs-admin-v5 .rs-game-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;min-width:0;padding:13px;border:1px solid #20364c;border-radius:13px;background:#0d1926}
+.rs-admin-v5 .rs-game-card-main{display:flex;align-items:center;gap:12px;min-width:0}
+.rs-admin-v5 .rs-game-image{display:block;width:54px;height:54px;flex:0 0 54px;object-fit:cover;border-radius:11px;background:#172c40;border:1px solid #29425b}
+.rs-admin-v5 .rs-game-info{display:grid;gap:5px;min-width:0}
+.rs-admin-v5 .rs-game-info>strong{color:#f1f6ff;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.rs-admin-v5 .rs-game-id{color:#6f8ba7;font-size:10px;overflow-wrap:anywhere}
+.rs-admin-v5 .rs-game-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#91a8bf;font-size:10px}
+.rs-admin-v5 .rs-game-status{display:inline-flex;align-items:center;gap:5px}
+.rs-admin-v5 .rs-game-status i{width:7px;height:7px;border-radius:50%;background:#4bc58a}
+.rs-admin-v5 .rs-game-status.is-hidden i{background:#d69b50}
+.rs-admin-v5 .rs-game-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.rs-admin-v5 .rs-game-actions .btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;font-size:11px;white-space:nowrap}
+.rs-admin-v5 .rs-game-actions .rs-game-delete{border-color:#69343d;color:#ff9ba4;background:#28171d}
+.rs-admin-v5 .rs-games-empty{display:grid;justify-items:center;gap:8px;padding:35px 18px;border:1px dashed #29435d;border-radius:13px;text-align:center;background:#0b1622}
+.rs-admin-v5 .rs-games-empty strong{color:#e7f1fc;font-size:14px}
+.rs-admin-v5 .rs-games-empty span{max-width:360px;color:#8ea6bf;font-size:11px;line-height:1.5}
+.rs-admin-v5 .rs-games-empty .btn{margin-top:8px;min-height:42px}
+.rs-admin-v5 .rs-games-footer{color:#7892ac;font-size:10px}
+.rs-admin-v5 .rs-game-editor{display:grid;gap:14px}
+.rs-admin-v5 .rs-game-editor-intro{padding:0 0 5px;border-bottom:1px solid #20364c}
+.rs-admin-v5 .rs-game-editor-intro p{margin:6px 0 0;color:#91a9c2;font-size:11px;line-height:1.55}
+.rs-admin-v5 .rs-game-field{display:grid;gap:7px;min-width:0;color:#d9e6f4;font-size:12px;font-weight:750}
+.rs-admin-v5 .rs-game-field>span{color:#8da7c1;font-size:10px;font-weight:500}
+.rs-admin-v5 .rs-game-field input{box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #29445f;border-radius:10px;background:#091522;color:#f2f7ff;font:inherit;font-weight:500}
+.rs-admin-v5 .rs-game-field input[readonly]{color:#8ea9c3;background:#0b1926}
+.rs-admin-v5 .rs-game-field small{color:#7f98b2;font-size:10px;font-weight:400}
+.rs-admin-v5 .rs-game-advanced{padding:12px;border:1px solid #263d54;border-radius:11px;background:#0a1520}
+.rs-admin-v5 .rs-game-advanced summary{color:#c9dced;font-size:11px;font-weight:750;cursor:pointer}
+.rs-admin-v5 .rs-game-advanced[open]{display:grid;gap:13px}
+.rs-admin-v5 .rs-game-check{display:flex;align-items:flex-start;gap:9px;color:#b9cce0;font-size:11px;line-height:1.45}
+.rs-admin-v5 .rs-game-check input{width:17px;height:17px;flex:0 0 17px;margin:0;accent-color:#398fce}
+.rs-admin-v5 .rs-game-editor-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:10px;padding-top:5px}
+.rs-admin-v5 .rs-game-editor-actions .btn{min-height:47px}
+@media(max-width:680px){
+ .rs-admin-v5 .rs-games-workspace{gap:13px}
+ .rs-admin-v5 .rs-games-header{align-items:flex-start;gap:9px}
+ .rs-admin-v5 .rs-games-header h2{font-size:23px}
+ .rs-admin-v5 .rs-games-header p{max-width:240px;font-size:11px}
+ .rs-admin-v5 .rs-games-add{min-height:42px;padding:0 10px;font-size:10px}
+ .rs-admin-v5 .rs-games-stats{gap:7px}
+ .rs-admin-v5 .rs-games-stats>div{padding:10px 9px;border-radius:10px}
+ .rs-admin-v5 .rs-games-stats strong{font-size:19px}
+ .rs-admin-v5 .rs-games-stats span{font-size:9px}
+ .rs-admin-v5 .rs-games-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .rs-admin-v5 .rs-games-filters button{min-width:0;min-height:40px;gap:5px;padding:6px 5px;font-size:10px}
+ .rs-admin-v5 .rs-game-card{grid-template-columns:minmax(0,1fr);gap:11px;padding:11px}
+ .rs-admin-v5 .rs-game-card-main{gap:10px}
+ .rs-admin-v5 .rs-game-image{width:46px;height:46px;flex-basis:46px}
+ .rs-admin-v5 .rs-game-info>strong{font-size:13px}
+ .rs-admin-v5 .rs-game-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .rs-admin-v5 .rs-game-actions .btn{width:100%;min-width:0;min-height:43px;padding:8px 6px;font-size:10px}
+ .rs-admin-v5 .rs-game-actions .rs-game-delete,.rs-admin-v5 .rs-game-actions .rs-game-restore{grid-column:1/-1}
+ .rs-admin-v5 .rs-game-editor{gap:13px}
+ .rs-admin-v5 .rs-game-editor-actions{grid-template-columns:1fr}
+}
