@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>REFILLS SHOP · Centro de operaciones</title>
+<link rel="icon" href="/REFILLSHOP/assets/refills-icon.png">
+<link rel="stylesheet" href="/REFILLSHOP/assets/refills-dialog.css?v=62">
+<link rel="stylesheet" href="/REFILLSHOP/admin-v2/refills-v2.css?v=1">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-v4-components.css?v=20261221-base1">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-v5.css?v=20261221-admin7">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-v6.css?v=20261221-v6a">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-refresh.css?v=20261221-refresh2">
+<link rel="stylesheet" href="/REFILLSHOP/admin/refills-admin-mobile-fix.css?v=3">
+</head>
+<body class="rs-admin-v5 refills-v2">
+<section id="auth-shell" class="auth-shell" hidden>
+ <div class="auth-card">
+  <div class="auth-brand"><img src="/REFILLSHOP/assets/refills-icon.png" width="48" height="48" alt=""><div><strong>REFILLS <em>SHOP</em></strong><small>CENTRO DE OPERACIONES</small></div></div>
+  <span class="auth-kicker">ACCESO SEGURO</span><h1>Iniciar sesión</h1><p id="auth-help">Comprobando tu cuenta…</p>
+  <form id="admin-login" hidden>
+   <label>Prefijo internacional<input name="country" type="tel" value="+53" required></label>
+   <label>Teléfono<input name="phone" type="tel" autocomplete="username" required></label>
+   <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+   <label class="auth-check"><input type="checkbox" name="rememberSession" checked> Recordar sesión</label>
+   <button class="btn primary full" type="submit">Entrar</button>
+  </form>
+  <button class="btn secondary full" id="retry-auth" type="button">Comprobar sesión</button>
+  <div class="auth-safe"><span></span> Cuenta protegida · Permisos verificados</div>
+ </div>
+</section>
+<div id="console" class="v2-console" hidden>
+ <aside id="menu-drawer" class="v2-sidebar" aria-label="Navegación">
+  <a class="v2-brand" href="/REFILLSHOP/"><img src="/REFILLSHOP/assets/refills-icon.png" width="42" height="42" alt=""><span><b>REFILLS <em>SHOP</em></b><small>OPERACIONES</small></span></a>
+  <div class="v2-nav-caption">ESPACIO DE TRABAJO</div>
+  <label class="v2-search"><span>⌕</span><input id="menu-search" type="search" placeholder="Buscar módulo…" autocomplete="off"></label>
+  <div id="menu-search-empty" class="menu-search-empty" hidden>No se encontraron apartados.</div>
+  <nav id="menu-groups" class="menu-groups" aria-label="Módulos"></nav>
+  <div class="v2-sidebar-foot"><i></i><span><b>Sesión segura</b><small>REFILLS SHOP</small></span></div>
+ </aside>
+ <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+ <div class="v2-workspace">
+  <header class="v2-topbar">
+   <div class="v2-mobile-brand"><img src="/REFILLSHOP/assets/refills-icon.png" width="34" height="34" alt=""><b>REFILLS <em>SHOP</em></b></div>
+   <div class="v2-topbar-title"><small>CENTRO DE OPERACIONES</small><strong id="view-eyebrow">Resumen</strong></div>
+   <div class="v2-topbar-actions">
+    <span id="whoami" class="v2-user">Cuenta propietaria</span>
+    <button id="rs-admin-search-trigger" class="v2-icon" type="button" aria-label="Buscar apartados" title="Buscar">⌕</button>
+    <button id="enable-work-alerts" class="v2-icon" type="button" aria-label="Activar avisos" title="Avisos">♧</button>
+    <button id="refresh-all" class="v2-icon" type="button" aria-label="Actualizar" title="Actualizar">↻</button>
+    <a id="back-access-hub" class="v2-icon" href="/REFILLSHOP/admin/roles.html" aria-label="Volver">↶</a>
+    <button id="sign-out" class="v2-exit" type="button">Salir</button>
+   </div>
+  </header>
+  <main id="main" class="v2-main" tabindex="-1">
+   <div class="v2-page-heading"><div><span id="crumb-name">Resumen</span><h1 id="view-title" hidden>Centro de operaciones</h1><p id="view-description" hidden></p></div><div class="heading-actions"></div></div>
+   <div id="rs-store-availability" class="store-availability" hidden></div>
+   <section id="admin-view" aria-live="polite" aria-busy="false"></section>
+   <footer class="v2-footer"><span>REFILLS SHOP</span><span>Centro de operaciones</span></footer>
+  </main>
+ </div>
+ <nav id="rs-admin-subnav" class="admin-mobile-subnav" aria-label="Subsecciones" aria-hidden="true" hidden></nav>
+ <nav id="rs-admin-bottom-nav" class="admin-bottom-nav" aria-label="Módulos principales"></nav>
+</div>
+<div id="notify" class="admin-toast" role="status" aria-live="polite" hidden></div>
+<div id="modal-root" class="admin-modal-root" hidden></div>
+<div id="rs-admin-search-overlay" class="rs-admin-search-overlay" hidden>
+ <section class="rs-admin-search-dialog" role="dialog" aria-modal="true" aria-labelledby="rs-admin-search-title">
+  <div class="rs-admin-search-top"><div><span class="rs-admin-search-kicker">REFILLS SHOP · BÚSQUEDA</span><h2 id="rs-admin-search-title">Buscar apartado</h2></div><button id="rs-admin-search-close" type="button" class="rs-admin-search-close" aria-label="Cerrar">×</button></div>
+  <label class="rs-admin-search-field"><input id="rs-admin-global-search" type="search" autocomplete="off" placeholder="Pedidos, catálogo, clientes, pagos…"><kbd>ESC</kbd></label>
+  <div id="rs-admin-search-results" class="rs-admin-search-results" role="listbox"></div>
+  <div class="rs-admin-search-footer"><span>Elige un apartado</span><span>↑ ↓ Mover · ↵ Abrir</span></div>
+ </section>
+</div>
+<script defer src="/REFILLSHOP/assets/refills-dialog.js?v=62"></script>
+<script defer src="/REFILLSHOP/assets/refills-work-alerts-v1.js?v=5"></script>
+<script defer src="/REFILLSHOP/admin/refills-mode.js?v=20261221-admin7"></script>
+<script defer src="/REFILLSHOP/admin/refills-control.js?v=20261221-admin11"></script>
+<script defer src="/REFILLSHOP/admin/refills-menu-search.js?v=20261221-admin7"></script>
+<script defer src="/REFILLSHOP/admin/refills-worker.js?v=20261221-admin7"></script>
+<script defer src="/REFILLSHOP/admin/refills-admin-v4-shell.js?v=20261221-admin7"></script>
+</body></html>
