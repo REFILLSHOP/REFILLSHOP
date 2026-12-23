@@ -17,8 +17,8 @@ test('new admin shell exposes unique stable hooks for auth, navigation and overl
  assert.deepEqual(duplicates,[]);
  for(const id of ['auth-shell','admin-login','retry-auth','console','menu-drawer','menu-close','menu-backdrop','menu-search','menu-search-empty','menu-groups','whoami','sign-out','refresh-all','main','crumb-name','view-eyebrow','view-title','view-description','rs-admin-subnav','rs-store-availability','admin-view','rs-admin-bottom-nav','notify','modal-root','rs-admin-search-trigger','rs-admin-search-overlay','rs-admin-global-search','rs-admin-search-close','rs-admin-search-results'])assert.ok(all.includes(id),'Missing '+id);
  assert.match(html,/refills-admin-v5\.css\?v=20261221-admin7/);
- assert.match(html,/refills-control\.js\?v=20261221-admin\d+/);
- assert.match(html,/refills-worker\.js\?v=20261221-admin7/);
+ assert.match(html,/refills-control\\.js\\?v=20261223-teamtools5/);
+ assert.match(html,/refills-worker\\.js\\?v=20261223-dashboard6/);
 });
 test('new shell removes the stacked legacy admin visual layers',()=>{
  for(const legacy of ['refills-admin-v4.css','refills-admin-simple-v1.css','refills-admin-quality-v1.css','refills-admin-layout-v2.css','refills-admin-redesign.js','refills-admin-hub.js'])assert.equal(html.includes(legacy),false,'Legacy layer '+legacy);
@@ -121,7 +121,7 @@ test('overview and schedule panels have dedicated responsive visual components',
 });
 
 test('v6 dark design system modernizes all admin modules without changing their renderers',()=>{
- assert.match(html,/refills-admin-v6\.css\?v=20261221-v6a/);
+ assert.match(html,/refills-admin-v6\\.css\\?v=20261223-desktop6/);
  assert.match(css6,/--rs-bg:#050608/);
  assert.match(css6,/--rs-blue-2:#173d6c/);
  for(const selector of ['#admin-view .surface','#admin-view .metric','#admin-view .record','#admin-view .form-grid','#admin-view table','#admin-view .rs-games-heading','#admin-view .rs-live-support','#admin-view .rs-marketing-layout','#admin-view .rs-cash-grid','#admin-view .rs-staff-console','#admin-view .rs-overview-intro'])assert.ok(css6.includes(selector),'Missing modern module style '+selector);
