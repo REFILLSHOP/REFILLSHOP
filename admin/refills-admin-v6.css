@@ -494,3 +494,47 @@ body[data-admin-mode="worker"] #admin-view .record .pill.bad{border-color:#5b303
 }
 @media(min-width:1500px){body.rs-admin-v5 #admin-view{padding-inline:42px}#admin-view .rs-worker-values{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
+/* Worker account visual dashboard */
+#admin-view .rs-worker-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+#admin-view .rs-worker-eyebrow{font-size:9px;font-weight:900;letter-spacing:.15em;color:#83b7ed}
+#admin-view .rs-worker-hero h2{margin:4px 0;font-size:19px;color:#f1f7ff}
+#admin-view .rs-worker-hero p{margin:0;font-size:10px;color:#8da2ba}
+#admin-view .rs-worker-hero-status{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:30px;font-size:9px;font-weight:850;white-space:nowrap}
+#admin-view .rs-worker-hero-status i{width:7px;height:7px;border-radius:50%;background:currentColor}
+#admin-view .rs-worker-hero-status.active{color:#91e0bb;background:#103629}
+#admin-view .rs-worker-hero-status.done{color:#9bcaff;background:#112d49}
+#admin-view .rs-worker-hero-status.wait{color:#e7c58b;background:#302516}
+#admin-view .rs-worker-main-balance{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px;border:1px solid #2c5277;border-radius:13px;background:linear-gradient(115deg,#102a45,#0b1a2a);margin:12px 0}
+#admin-view .rs-worker-main-balance>div:first-child{display:grid;gap:5px}
+#admin-view .rs-worker-main-balance>div:first-child small{font-size:9px;letter-spacing:.08em;color:#9fc8ee;font-weight:850}
+#admin-view .rs-worker-main-balance>div:first-child strong{font-size:29px;color:#f4f9ff;letter-spacing:-.04em}
+#admin-view .rs-worker-balance-side{display:grid;gap:4px;text-align:right}
+#admin-view .rs-worker-balance-side span{font-size:9px;color:#8da6c0}
+#admin-view .rs-worker-balance-side b{font-size:12px;color:#dbeaff}
+#admin-view .rs-worker-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+#admin-view .rs-worker-value{min-width:0}
+#admin-view .rs-worker-value.highlight{border-color:#315d85;background:linear-gradient(145deg,#10243a,#0a1421)}
+#admin-view .rs-worker-value.profit{border-color:#28674f;background:#0d241c}
+#admin-view .rs-worker-insights{display:grid;gap:10px;margin:12px 0}
+#admin-view .rs-worker-chart{min-width:0;padding:13px;border:1px solid #25384e;border-radius:12px;background:#0a1420}
+#admin-view .rs-worker-chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#admin-view .rs-worker-chart-head>div{display:grid;gap:3px}
+#admin-view .rs-worker-chart-head b{font-size:11px;color:#eaf2fc}
+#admin-view .rs-worker-chart-head small{font-size:9px;color:#8399b2}
+#admin-view .rs-worker-chart-head>strong{font-size:11px;color:#9bcaff}
+#admin-view .rs-worker-bar-legend{display:flex;gap:13px;margin:12px 0 3px}
+#admin-view .rs-worker-bar-legend span{display:flex;align-items:center;gap:5px;font-size:9px;color:#92a7bf}
+#admin-view .rs-worker-bar-legend i{width:8px;height:8px;border-radius:3px;background:#3989cf}
+#admin-view .rs-worker-bar-legend i.used{background:#b58a4d}
+#admin-view .rs-worker-bar-row{margin:11px 0}
+#admin-view .rs-worker-bar-row>div:first-child{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:10px;color:#9aadc2}
+#admin-view .rs-worker-bar-row b{color:#e5effa;font-size:10px}
+#admin-view .rs-worker-bar-track{height:8px;overflow:hidden;border-radius:20px;background:#1b2b3e}
+#admin-view .rs-worker-bar-track i{display:block;height:100%;border-radius:20px;background:#3989cf}
+#admin-view .rs-worker-bar-track i.used{background:#b58a4d}
+#admin-view .rs-worker-bar-track i.sales{background:#4cb995}
+#admin-view .rs-worker-chart-foot{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid #1c2e42}
+#admin-view .rs-worker-chart-foot b{font-size:13px;color:#8fe0bd}
+#admin-view .rs-worker-chart-foot span{font-size:9px;color:#8196ae}
+@media(max-width:420px){#admin-view .rs-worker-main-balance{align-items:flex-start;flex-direction:column}#admin-view .rs-worker-balance-side{grid-template-columns:auto auto;text-align:left;gap:5px 12px}}
+
