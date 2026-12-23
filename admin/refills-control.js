@@ -865,16 +865,19 @@ function drawGames(){
    '</div></article>';
  };
  $('admin-view').innerHTML='<section class="rs-cat-page rs-games-workspace">'+
-  '<header class="rs-games-header"><div><span class="rs-cat-kicker">CATÁLOGO / ADMINISTRACIÓN</span><h2>Juegos</h2><p>Organiza los juegos que se muestran en tu tienda.</p></div><button type="button" class="btn primary rs-games-add" data-action="new-game">'+ico('plus')+' Añadir juego</button></header>'+
+  '<header class="rs-games-header"><div><span class="rs-cat-kicker">CATÁLOGO / ADMINISTRACIÓN</span><h2>Juegos</h2><p>Organiza los juegos que se muestran en tu tienda.</p></div><button type="button" id="rs-add-game" class="btn primary rs-games-add">'+ico('plus')+' Añadir juego</button></header>'+
   '<div class="rs-games-stats"><div><strong>'+games.length+'</strong><span>Total de juegos</span></div><div><strong>'+published+'</strong><span>Publicados</span></div><div><strong>'+hidden+'</strong><span>Ocultos</span></div></div>'+
-  '<div class="rs-games-controls"><label class="rs-cat-search">'+ico('search')+'<input id="games-quick-search" type="search" autocomplete="off" placeholder="Buscar por nombre o identificador…" value="'+esc(S.gamesQuery||'')+'"></label>'+
+  '<div class="rs-games-controls"><label class="rs-games-search"><input id="games-quick-search" type="search" autocomplete="off" placeholder="Buscar por nombre o identificador…" value="'+esc(S.gamesQuery||'')+'"></label>'+
   '<div class="rs-games-filters" role="group" aria-label="Filtrar juegos">'+
    '<button type="button" class="'+(filter==='all'?'active':'')+'" data-action="games-filter" data-value="all">Todos <b>'+games.length+'</b></button>'+
    '<button type="button" class="'+(filter==='published'?'active':'')+'" data-action="games-filter" data-value="published">Publicados <b>'+published+'</b></button>'+
    '<button type="button" class="'+(filter==='hidden'?'active':'')+'" data-action="games-filter" data-value="hidden">Ocultos <b>'+hidden+'</b></button>'+
   '</div></div>'+
-  '<div class="rs-games-list">'+(filtered.length?filtered.map(gameCard).join(''):'<div class="rs-games-empty"><strong>'+(games.length?'No hay resultados':'Todavía no hay juegos')+'</strong><span>'+(games.length?'Prueba otra búsqueda o cambia el filtro.':'Añade tu primer juego para comenzar a organizar el catálogo.')+'</span>'+(games.length?'':'<button type="button" class="btn primary" data-action="new-game">Añadir primer juego</button>')+'</div>')+'</div>'+
+  '<div class="rs-games-list">'+(filtered.length?filtered.map(gameCard).join(''):'<div class="rs-games-empty"><strong>'+(games.length?'No hay resultados':'Todavía no hay juegos')+'</strong><span>'+(games.length?'Prueba otra búsqueda o cambia el filtro.':'Añade tu primer juego para comenzar a organizar el catálogo.')+'</span>'+(games.length?'':'<button type="button" class="btn primary" id="rs-add-game-empty">Añadir primer juego</button>')+'</div>')+'</div>'+
   '<footer class="rs-games-footer">Mostrando '+filtered.length+' de '+games.length+' juegos</footer></section>';
+ const addGame=()=>{S.editingGameId=null;openGameEditor()};
+ $('rs-add-game')?.addEventListener('click',addGame);
+ $('rs-add-game-empty')?.addEventListener('click',addGame);
  const search=$('games-quick-search');
  if(search)search.addEventListener('input',()=>{
   S.gamesQuery=search.value;
