@@ -318,7 +318,7 @@ function navigate(page,first=false){document.body.classList.remove('rs-marketing
  $('view-description').textContent=page==='overview'?'':meta[3];
  const searchId={orders:'filter-orders',customers:'filter-customers',games:'filter-games',offers:'filter-offers'}[page];
  const heading=document.querySelector('.heading-actions');
- if(heading){heading.innerHTML=searchId?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="Buscar…" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'';heading.hidden=!searchId;}
+ if(heading){heading.innerHTML=searchId?'<label class="rs-admin-compact-search"><span class="search-symbol" aria-hidden="true">'+ico('search')+'</span><input type="search" id="'+searchId+'" aria-label="Buscar en '+esc(meta[1])+'" placeholder="'+(page==='orders'?'Código, cliente, teléfono o ID de jugador…':'Buscar…')+'" value="'+esc(page==='offers'?S.offerSearch:S.search)+'"></label>':'';heading.hidden=!searchId;}
  $('view-eyebrow').textContent=meta[1];
  $('admin-view').innerHTML='<div class="surface loading">Consultando información de Refills Shop…</div>';
  load(page);
