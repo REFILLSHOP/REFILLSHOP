@@ -75,8 +75,21 @@ Deno.serve(async req=>{
    const threads=await db('rs32_support_threads?select=id,user_id,order_id,status,updated_at,customer_typing_at&order=updated_at.desc&limit=80')||[];
    const ids=threads.map((t:{user_id:string})=>t.user_id).filter(uuid);
    const profiles=ids.length?await db('rs5_profiles?select=user_id,full_name&user_id=in.('+ids.join(',')+')'):[];
-   const unread=await db('rs32_support_messages?select=thread_id&sender=eq.customer&read_at=is.null&limit=500')||[];
-   return json({threads:threads.map((t:{user_id:string,id:string})=>({...t,unread:unread.filter((m:{thread_id:string})=>m.thread_id===t.id).length,name:profiles.find((p:{user_id:string})=>p.user_id===t.user_id)?.full_name||'Cliente'}))},200,cors);
+   const [unread,lastMessages]=await Promise.all([
+    db('rs32_support_messages?select=thread_id&sender=eq.customer&read_at=is.null&limit=500'),
+    db('rs32_support_messages?select=thread_id,sender,body,created_at&order=created_at.desc&limit=500')
+   ]);
+   const unreadRows=unread||[],recentRows=lastMessages||[];
+   return json({threads:threads.map((t:{user_id:string,id:string})=>{
+    const latest=recentRows.find((m:{thread_id:string})=>m.thread_id===t.id);
+    return {...t,
+     unread:unreadRows.filter((m:{thread_id:string})=>m.thread_id===t.id).length,
+     name:profiles.find((p:{user_id:string})=>p.user_id===t.user_id)?.full_name||'Cliente',
+     last_message:latest?.body||'',
+     last_sender:latest?.sender||'',
+     last_message_at:latest?.created_at||null
+    };
+   })},200,cors);
   }
   if(path==='/admin/templates'&&req.method==='GET')return json({templates:await db('rs33_support_templates?select=id,title,body,sort_order&order=sort_order.asc&limit=30')},200,cors);
   if(path==='/admin/templates'&&req.method==='POST'){
