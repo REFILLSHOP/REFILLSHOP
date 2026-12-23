@@ -1057,8 +1057,7 @@ function adminOrderMessage(o){
   'Juego: '+(o.game||'Recarga'),'Paquete: '+(o.offer||'—'),
   'ID / destino: '+(o.playerId||'—'),'Importe: '+money(o.amount)+' '+(o.currency||''),
   'Pago: '+paymentMethodLabel(o.method),'Estado: '+({'pending':'Pendiente','processing':'En proceso','completed':'Completado','rejected':'Rechazado','failed':'Fallido','refunded':'Reembolsado'}[o.status]||o.status||'Pendiente'),
-  'https://refillshop.github.io/REFILLSHOP/'].join('
-');
+  'https://refillshop.github.io/REFILLSHOP/'].join('\\n');
 }
 function adminHistoryPath(){
  const q=new URLSearchParams({limit:S.ordersHistory?'20':'5',offset:String(S.historyOffset||0),q:S.search||'',status:S.orderFilter||'all',game:S.historyGame||'',method:S.historyMethod||'',from:S.historyFrom||'',to:S.historyTo||''});return '/admin/orders?'+q;
