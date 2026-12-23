@@ -348,7 +348,7 @@ async function load(page=S.page){
   if(page==='traffic'){S.cache.traffic=await request('/admin',{service:'traffic'});return current()?drawTraffic():undefined;}
   if(page==='movements'){S.cache.teamTransfers=await request('/admin/transfers?limit=25',{service:'staff'});const [orders,payEvents,cupEvents,reseller]=await Promise.all([request('/admin/orders?limit=50&offset=0'),request('/admin/refills-pay/events').catch(()=>null),request('/admin/refills-pay/cup-events').catch(()=>null),request('/admin/summary',{service:'reseller'}).catch(()=>null)]);Object.assign(S.cache,{orders,payEvents,cupEvents,reseller});return current()?drawMovements():undefined;}
   if(page==='games'){
-   const x=await request('/admin/games');S.cache.games=x.games||[];
+   const [x,o]=await Promise.all([request('/admin/games'),request('/admin/offers').catch(()=>({offers:[]}))]);S.cache.games=x.games||[];S.cache.offers=o.offers||[];
    return current()?drawGames():undefined;
   }
   if(page==='offers'){
@@ -1482,7 +1482,7 @@ document.addEventListener('input',e=>{
  if(e.target?.id==='region-margin-pct'){S.regionMarginPct=e.target.value===''?null:Number(e.target.value);updateRegionMarginPreview();}
  const id=e.target.id;
  if(id==='filter-games'){S.search=e.target.value;filterVisibleRecords(e.target.value,$('admin-view .rs-games-list'))}
- if(id==='filter-offers'){S.offerSearch=e.target.value;filterVisibleRecords(e.target.value,$('admin-view .rs-offer-list'))}
+ if(id==='filter-offers'){S.offerSearch=e.target.value;const pos=e.target.selectionStart;drawOffers();const next=$('filter-offers');next?.focus();next?.setSelectionRange(pos,pos);return;}
  if(id==='filter-orders'){S.search=e.target.value;S.ordersHistory=true;S.historyOffset=0;clearTimeout(S.historySearchTimer);S.historySearchTimer=setTimeout(()=>void load('orders'),450);}
  if(id==='filter-customers'){S.search=e.target.value;filterVisibleRecords(e.target.value,$('admin-view'))}
 });
