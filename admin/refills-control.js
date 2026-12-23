@@ -258,47 +258,42 @@ function drawStaffPermissions(staff){
 let staffFinanceWorkerId='';
 async function refreshStaffFinance(workerId=staffFinanceWorkerId){
  const box=$('staffFinance');if(!box)return;
+ const amount=x=>usd(Math.max(0,Number(x)||0))+' USDT';
  try{
-  const data=await request('/admin/staff/finance',{service:'staff'});
+  const [data,supplier,withdrawals]=await Promise.all([
+   request('/admin/staff/finance',{service:'staff'}),
+   request('/admin/staff/supplier',{service:'staff'}),
+   request('/admin/staff/withdrawals',{service:'staff'})
+  ]);
   if(S.page!=='staff'||!$('staffFinance'))return;
   const workers=(data.workers||[]).filter(x=>!x.isOwner&&x.active);
-  if(!workers.length){box.innerHTML='<div class="rs-staff-empty">Todavía no hay trabajadores activos. Cuando agregues uno, podrás asignarle capital y controlar sus ganancias desde aquí.</div>';return}
-  const chosen=workerId?workers.find(x=>x.userId===workerId):workers[0];if(!chosen)return;
-  staffFinanceWorkerId=chosen.userId;
-  const detail=await request('/admin/staff/finance?workerId='+encodeURIComponent(chosen.userId),{service:'staff'});data.ledger=detail.ledger||[];
-  const amount=x=>usd(Math.max(0,Number(x)||0))+' USDT';
-  const assigned=Math.max(0,Number(chosen.capitalAddedUsdt||0));
-  const removed=Math.max(0,Number(chosen.capitalRemovedUsdt||0));
-  const remaining=Math.max(0,Number(chosen.creditRemainingUsdt||0));
-  const used=Math.max(0,assigned-removed-remaining);
-  const providerCost=Math.max(0,Number(chosen.creditSoldUsdt||0));
-  const sold=Math.max(0,Number(chosen.salesUsdt||0));
-  const due=Math.max(0,Number(chosen.workerEarningsDueUsdt||0));
-  const paidToWorker=Math.max(0,Number(chosen.workerPayoutUsdt||0));
-  const accumulated=Math.max(0,Number(chosen.workerProfitUsdt||0));
-  const metrics=[
-   ['Capital asignado',amount(assigned),'dinero entregado al trabajador','capital'],
-   ...(remaining>0?[['Crédito sin utilizar',amount(remaining),'crédito restante para operar','remaining']]:[]),
-   ['Costo de proveedor consumido',amount(providerCost),'costo de las recargas completadas','used'],
-   ['Valor total vendido',amount(sold),'ventas registradas por el sistema','sales'],
-   ['Ganancia por liquidar',amount(due),'importe pendiente de pagar al trabajador','due'],
-   ['Ganancia ya pagada',amount(paidToWorker),'liquidaciones registradas','profit'],
-   ['Ganancia generada',amount(accumulated),'margen acumulado de sus ventas','profit']
-  ];
-  const list=workers.map(w=>'<button type="button" class="rs-staff-worker-select '+(w.userId===chosen.userId?'active':'')+'" data-finance-worker="'+esc(w.userId)+'"><span class="rs-staff-avatar">'+esc(String(w.name||'T').slice(0,1).toUpperCase())+'</span><span><b>'+esc(w.name)+'</b><small>Crédito sin utilizar '+amount(w.creditRemainingUsdt)+' · Por liquidar '+amount(w.workerEarningsDueUsdt)+'</small></span><i>›</i></button>').join('');
-  const summary='<div class="rs-staff-finance-grid">'+metrics.map(([label,value,note,key])=>'<article class="rs-staff-finance-metric metric-'+key+'"><small>'+label+'</small><strong>'+value+'</strong><span>'+note+'</span></article>').join('')+'</div>';
-  const actions='<form id="staffFinanceForm" class="rs-staff-finance-form"><input type="hidden" name="workerId" value="'+esc(chosen.userId)+'"><label>Movimiento<select name="action"><option value="capital_add">Asignar capital al trabajador</option><option value="capital_remove">Retirar capital sin utilizar</option><option value="worker_payout">Registrar pago de ganancias</option></select></label><label id="rsFinanceAmountField">Importe en USDT<input name="amount" type="number" min="0.01" max="100000" step="0.01" placeholder="Ej. 2.00" required></label><label class="wide">Nota o referencia<input name="note" maxlength="200" minlength="3" required placeholder="Ej. capital inicial, retiro solicitado, liquidación…"></label><button class="btn primary wide" type="submit">Guardar movimiento</button></form>';
-  const labels={capital_add:'Capital asignado',capital_remove:'Capital retirado',sale:'Venta registrada',supplier_cost:'Costo del proveedor',owner_commission:'Comisión del dueño',commission_paid:'Comisión recibida',worker_payout:'Ganancia pagada al trabajador',sale_reversal:'Reverso de venta',supplier_cost_reversal:'Reverso de costo',commission_reversal:'Reverso de comisión'};
-  const ledger=(data.ledger||[]).map(x=>'<article class="rs-staff-ledger-row"><span><b>'+esc(labels[x.entry_type]||x.entry_type)+'</b><small>'+esc(x.note||'Movimiento registrado')+' · '+date(x.created_at)+'</small></span><strong>'+amount(x.amount_usdt)+'</strong></article>').join('')||'<p class="rs-staff-empty">Todavía no hay movimientos financieros registrados.</p>';
-  box.innerHTML='<div class="rs-staff-worker-list"><div class="rs-staff-subheading"><b>Selecciona un trabajador</b><small>'+workers.length+' cuentas activas</small></div>'+list+'</div><div class="rs-staff-finance-detail"><div class="rs-staff-detail-heading"><div><small>RESUMEN FINANCIERO</small><h3>'+esc(chosen.name)+'</h3></div><span class="rs-staff-credit-state '+(remaining>0?'is-ready':'is-empty')+'">'+(remaining>0?'Crédito disponible':'Crédito agotado')+'</span></div>'+summary+actions+'<div class="rs-staff-ledger"><h3>Historial de movimientos</h3>'+ledger+'</div></div>';
-  box.querySelectorAll('[data-finance-worker]').forEach(b=>b.onclick=()=>void refreshStaffFinance(b.dataset.financeWorker));
-  const form=$('staffFinanceForm');
-  if(form){const action=form.elements.action,amountField=$('rsFinanceAmountField'),commissionField=$('rsFinanceCommissionField');
-   const sync=()=>{amountField.hidden=false;form.elements.amount.required=true};
-   action.onchange=sync;sync();
-   form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{const op=action.value,payload={workerId:chosen.userId,action:op,note:form.elements.note.value.trim()};payload.amount=Number(form.elements.amount.value);await request('/admin/staff/finance',{service:'staff',method:'POST',body:payload});flash('Cuenta financiera actualizada.');await refreshStaffFinance(chosen.userId)}catch(err){guarded(err)}finally{btn.disabled=false}};
+  const chosen=workerId?workers.find(x=>x.userId===workerId):(workers.find(x=>x.userId===staffFinanceWorkerId)||workers[0]);
+  const currentCycle=supplier.cycles?.find(x=>!x.closed_at)||supplier.cycles?.[0];
+  const pending=(withdrawals.requests||[]).filter(x=>x.status==='pending');
+  const supplierRows=(supplier.ledger||[]).slice(0,10);
+  const supplierLabels={opening:'Saldo inicial',topup_detected:'Recarga detectada',supplier_spend:'Consumo / disminución',adjustment:'Ajuste'};
+  const supplierPanel='<section class="rs-finance-panel rs-supplier-panel"><div class="rs-finance-panel-head"><div><span class="rs-finance-eyebrow">CONTROL DEL PROVEEDOR</span><h3>Central One · Saldo y ciclos</h3><p>Captura el saldo real que muestra el proveedor. El sistema compara cada lectura y registra las recargas o disminuciones.</p></div><div class="rs-supplier-balance"><small>ÚLTIMO SALDO REGISTRADO</small><strong>'+amount(currentCycle?.latest_balance_usdt||0)+'</strong><span>'+(currentCycle?'Ciclo desde '+date(currentCycle.started_at):'Sin ciclo iniciado')+'</span></div></div><form id="rsSupplierSnapshot" class="rs-finance-inline-form"><label>Saldo actual del proveedor (USDT)<input name="balance" type="number" min="0" max="100000000" step="0.000001" placeholder="Ej. 125.50" required></label><label>Nota de control<input name="note" maxlength="180" placeholder="Ej. recarga de saldo confirmada"></label><button class="btn primary" type="submit">Registrar lectura</button></form><div class="rs-finance-ledger">'+(supplierRows.map(x=>'<article><span><b>'+esc(supplierLabels[x.entry_type]||x.entry_type)+'</b><small>'+esc(x.note||'')+' · '+date(x.created_at)+'</small></span><strong class="'+(Number(x.amount_delta)>=0?'positive':'negative')+'">'+(Number(x.amount_delta)>0?'+':'')+amount(Math.abs(x.amount_delta))+'</strong></article>').join('')||'<p class="rs-finance-empty">Aún no hay lecturas registradas.</p>')+'</div></section>';
+  const withdrawalsPanel='<section class="rs-finance-panel"><div class="rs-finance-panel-head"><div><span class="rs-finance-eyebrow">SOLICITUDES DEL EQUIPO</span><h3>Retiros pendientes</h3><p>El trabajador solicita; tú revisas y apruebas o rechazas. Solo al aprobar se registra la salida.</p></div><span class="rs-finance-count">'+pending.length+' pendientes</span></div><div class="rs-finance-requests">'+(pending.map(x=>'<article><div><b>'+esc(x.workerName)+'</b><strong>'+amount(x.amount_usdt)+'</strong><small>'+esc(x.note||'Sin nota')+' · '+date(x.created_at)+'</small></div><div class="rs-finance-request-actions"><button type="button" class="btn primary" data-withdraw-review="'+esc(x.id)+'" data-approve="true">Aprobar</button><button type="button" class="btn secondary" data-withdraw-review="'+esc(x.id)+'" data-approve="false">Rechazar</button></div></article>').join('')||'<p class="rs-finance-empty">No hay retiros pendientes.</p>')}</div></section>';
+  if(!chosen){
+   box.innerHTML=supplierPanel+withdrawalsPanel+'<div class="rs-finance-empty">Todavía no hay trabajadores activos. Agrega uno para empezar a asignar capital.</div>';
+  }else{
+   staffFinanceWorkerId=chosen.userId;
+   const detail=await request('/admin/staff/finance?workerId='+encodeURIComponent(chosen.userId),{service:'staff'});
+   const assigned=Number(chosen.capitalAddedUsdt||0),removed=Number(chosen.capitalRemovedUsdt||0),remaining=Number(chosen.creditRemainingUsdt||0),used=Math.max(0,assigned-removed-remaining);
+   const due=Number(chosen.workerEarningsDueUsdt||0),profit=Number(chosen.workerProfitUsdt||0),sales=Number(chosen.salesUsdt||0),cost=Number(chosen.costsUsdt||chosen.creditSoldUsdt||0);
+   const workersNav=workers.map(w=>'<button type="button" class="rs-finance-worker '+(w.userId===chosen.userId?'active':'')+'" data-finance-worker="'+esc(w.userId)+'"><span class="rs-finance-avatar">'+esc(String(w.name||'T').slice(0,1).toUpperCase())+'</span><span><b>'+esc(w.name)+'</b><small>Disponible '+amount(w.creditRemainingUsdt)+'</small></span><i>›</i></button>').join('');
+   const metrics=[['Capital entregado',amount(assigned),'Asignaciones acumuladas'],['Capital sin usar',amount(remaining),'Disponible para operar'],['Costo consumido',amount(cost),'Costo registrado del proveedor'],['Ventas atribuidas',amount(sales),'Pedidos completados'],['Ganancia acumulada',amount(profit),'Ventas menos costo y ajustes históricos'],['Ganancia retirable',amount(due),'Disponible según el cierre del ciclo']];
+   const summary='<div class="rs-finance-metrics">'+metrics.map((m,i)=>'<article class="rs-finance-metric"><small>'+m[0]+'</small><strong>'+m[1]+'</strong><span>'+m[2]+'</span></article>').join('')+'</div>';
+   const actions='<form id="staffFinanceForm" class="rs-finance-action-form"><input type="hidden" name="workerId" value="'+esc(chosen.userId)+'"><label>Operación<select name="action"><option value="capital_add">Asignar capital nuevo</option><option value="capital_remove">Retirar capital no utilizado</option><option value="worker_payout">Registrar ganancia pagada</option></select></label><label>Importe (USDT)<input name="amount" type="number" min="0.01" max="100000" step="0.01" required placeholder="0.00"></label><label class="rs-finance-note">Motivo / referencia<input name="note" maxlength="200" minlength="3" required placeholder="Describe el movimiento"></label><button class="btn primary" type="submit">Guardar movimiento</button></form>';
+   const labels={capital_add:'Capital asignado',capital_remove:'Capital retirado',sale:'Venta completada',supplier_cost:'Costo de proveedor',owner_commission:'Comisión histórica',commission_paid:'Comisión histórica pagada',worker_payout:'Ganancia liquidada',sale_reversal:'Venta anulada',supplier_cost_reversal:'Costo revertido',commission_reversal:'Comisión histórica revertida'};
+   const ledger=(detail.ledger||[]).map(x=>'<article><span><b>'+esc(labels[x.entry_type]||x.entry_type)+'</b><small>'+esc(x.note||'')+' · '+date(x.created_at)+'</small></span><strong>'+amount(x.amount_usdt)+'</strong></article>').join('')||'<p class="rs-finance-empty">Sin movimientos todavía.</p>';
+   box.innerHTML=supplierPanel+withdrawalsPanel+'<section class="rs-finance-workspace"><aside class="rs-finance-team"><div class="rs-finance-panel-head"><div><span class="rs-finance-eyebrow">CUENTAS INDIVIDUALES</span><h3>Equipo activo</h3></div></div>'+workersNav+'</aside><div class="rs-finance-detail"><div class="rs-finance-panel-head"><div><span class="rs-finance-eyebrow">CUENTA DEL TRABAJADOR</span><h3>'+esc(chosen.name)+'</h3><p>Control del capital, ventas y liquidaciones sin comisiones nuevas.</p></div><span class="rs-finance-status '+(remaining>0?'live':'idle')+'">'+(remaining>0?'Capital disponible':'Sin capital libre')+'</span></div>'+summary+actions+'<div class="rs-finance-panel-head rs-finance-history-head"><div><span class="rs-finance-eyebrow">TRAZABILIDAD</span><h3>Historial de movimientos</h3></div></div><div class="rs-finance-ledger">'+ledger+'</div></div></section>';
   }
- }catch(err){box.innerHTML='<p class="rs-staff-error">'+esc(err.message||'No se pudo cargar el resumen financiero.')+'</p>'}
+  box.querySelectorAll('[data-finance-worker]').forEach(b=>b.onclick=()=>void refreshStaffFinance(b.dataset.financeWorker));
+  const snapshot=$('rsSupplierSnapshot');if(snapshot)snapshot.onsubmit=async e=>{e.preventDefault();const btn=snapshot.querySelector('button');btn.disabled=true;try{const r=await request('/admin/staff/supplier',{service:'staff',method:'POST',body:{balance:Number(snapshot.elements.balance.value),note:snapshot.elements.note.value.trim()}});flash(r.firstSnapshot?'Primer saldo guardado. Ciclo iniciado.':r.delta>0?'Recarga detectada: +'+amount(r.delta):r.delta<0?'Disminución registrada: '+amount(Math.abs(r.delta)):'Saldo sin variación.');await refreshStaffFinance(staffFinanceWorkerId)}catch(err){guarded(err)}finally{btn.disabled=false}};
+  box.querySelectorAll('[data-withdraw-review]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await request('/admin/staff/withdrawals',{service:'staff',method:'POST',body:{requestId:b.dataset.withdrawReview,approve:b.dataset.approve==='true'}});flash(b.dataset.approve==='true'?'Retiro aprobado y registrado.':'Solicitud rechazada.');await refreshStaffFinance(staffFinanceWorkerId)}catch(err){guarded(err)}finally{b.disabled=false}});
+  const form=$('staffFinanceForm');if(form)form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button');btn.disabled=true;try{await request('/admin/staff/finance',{service:'staff',method:'POST',body:{workerId:chosen.userId,action:form.elements.action.value,amount:Number(form.elements.amount.value),note:form.elements.note.value.trim()}});flash('Movimiento financiero guardado.');await refreshStaffFinance(chosen.userId)}catch(err){guarded(err)}finally{btn.disabled=false}};
+ }catch(err){box.innerHTML='<p class="rs-staff-error">'+esc(err.message||'No se pudo cargar el centro financiero.')+'</p>'}
 }
 
 async function loadStaffAudit(){
