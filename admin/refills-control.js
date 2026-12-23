@@ -529,51 +529,40 @@ function drawMarketing(){
  const visitors=traffic?Number(traffic.todayVisitors||0):null,registered=traffic?Number(traffic.registeredToday||0):null;
  const type=S.marketingType||'activity';
  const today=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric'}).format(new Date());
- const templates=[
-  ['activity','Tu tienda está activa','Comparte actividad real y confianza.'],
-  ['reviews','La voz de nuestros clientes','Destaca opiniones verificadas.'],
-  ['offers','Recarga fácil, rápida y segura','Invita a descubrir el catálogo.']
- ];
- const current=templates.find(x=>x[0]===type)||templates[0];
- const hero=type==='reviews'?'La confianza se construye con cada compra.':type==='offers'?'Tus juegos favoritos, siempre más cerca.':'Tus recargas digitales en un solo lugar.';
- const sub=type==='reviews'?'Opiniones de clientes que ya compraron en REFILLS SHOP.':type==='offers'?'Explora el catálogo, elige tu oferta y sigue tu pedido.':'Compra, consulta tu pedido y contacta con soporte cuando lo necesites.';
- const copy=(type==='reviews'?'En REFILLS SHOP valoramos cada opinión. ':'')+(type==='offers'?'Encuentra tus recargas favoritas en REFILLS SHOP. ':'Descubre REFILLS SHOP: recargas y productos digitales con atención directa. ')+ 'Visítanos: https://refillshop.github.io/REFILLSHOP/';
+ const templates=[['activity','Actividad de la tienda','Comparte resultados reales y genera confianza.'],['reviews','Opiniones de clientes','Destaca la valoración de compradores reales.'],['offers','Catálogo de recargas','Invita a descubrir los juegos y servicios.']];
+ const hero=type==='reviews'?'La confianza se construye con cada compra.':type==='offers'?'Tus juegos favoritos, más cerca.':'Tus recargas digitales en un solo lugar.';
+ const sub=type==='reviews'?'Opiniones de clientes que ya compraron en REFILLS SHOP.':type==='offers'?'Elige tu juego, encuentra tu oferta y recarga fácilmente.':'Compra, consulta tu pedido y recibe atención directa.';
+ const copy=(type==='reviews'?'En REFILLS SHOP valoramos la opinión de cada cliente. ':type==='offers'?'Encuentra tus recargas favoritas en REFILLS SHOP. ':'Descubre REFILLS SHOP: recargas y productos digitales en un solo lugar. ')+'Visítanos: https://refillshop.github.io/REFILLSHOP/';
  S.marketingFacts={count,rating,sample:valid.length,visitors,registered,today,type};
- $('admin-view').innerHTML=
- '<section class="rs-marketing-new">'+
-  '<div class="rs-marketing-toolbar"><div><span class="rs-marketing-kicker">REFILLS SHOP · CREATIVE STUDIO</span><h2>Marketing y publicidad</h2><p>Prepara publicaciones para compartir en WhatsApp, Facebook, Instagram y tus canales.</p></div><span class="rs-marketing-live"><i></i> Estilo de la tienda</span></div>'+
-  '<div class="rs-marketing-layout"><aside class="rs-marketing-controls"><h3>1. Elige tu diseño</h3>'+
-   templates.map(t=>'<button type="button" class="rs-market-template '+(type===t[0]?'active':'')+'" data-action="marketing-template" data-value="'+t[0]+'"><strong>'+t[1]+'</strong><small>'+t[2]+'</small></button>').join('')+
-   '<h3>2. Datos de la tienda</h3><div class="rs-marketing-fact"><span>Pedidos completados · 30 días</span><b>'+count+'</b></div><div class="rs-marketing-fact"><span>Valoración verificada</span><b>'+(rating?rating+'/5':'Sin reseñas')+'</b></div><div class="rs-marketing-fact"><span>Visitantes hoy</span><b>'+(visitors===null?'—':visitors)+'</b></div><div class="rs-marketing-fact"><span>Clientes nuevos hoy</span><b>'+(registered===null?'—':registered)+'</b></div>'+
-   '<p class="rs-marketing-note">Las cifras se consultan desde la tienda. No se inventan precios ni promociones.</p></aside>'+
-  '<div class="rs-marketing-preview-wrap"><div class="rs-marketing-preview-label"><span>VISTA PREVIA</span><span>'+esc(today)+'</span></div>'+
-   '<div class="rs-marketing-poster rs-marketing-poster-'+type+'"><div class="rs-market-glow"></div><header><img src="/REFILLSHOP/assets/refills-icon.png" alt=""><span><b>REFILLS SHOP</b><small>RECARGAS Y PRODUCTOS DIGITALES</small></span><em>OFICIAL</em></header>'+
-    '<div class="rs-market-content"><small>JUEGA · RECARGA · DISFRUTA</small><h2>'+hero+'</h2><p>'+sub+'</p>'+
-    '<div class="rs-market-proof">'+(type==='reviews'?'<strong>'+(rating||'—')+'/5</strong><span>Valoración de clientes'+(valid.length?' · '+valid.length+' reseñas':'')+'</span>':type==='offers'?'<strong>+ CATÁLOGO</strong><span>Ofertas para tus juegos favoritos</span>':'<strong>'+count+'</strong><span>Pedidos completados en los últimos 30 días</span>')+'</div>'+
-    '<div class="rs-market-cta">DESCUBRE NUESTRA TIENDA <b>↗</b></div></div><footer><span>Atención directa · Seguimiento de pedidos</span><b>REFILLS SHOP</b></footer></div>'+
-   '<div class="rs-marketing-actions"><button type="button" class="btn primary" data-action="download-marketing" data-format="square">Descargar publicación</button><button type="button" class="btn secondary" data-action="download-marketing" data-format="story">Descargar historia</button></div>'+
-   '<label class="rs-marketing-copy-label">Texto para acompañar la publicación<textarea id="marketing-copy" rows="4" readonly>'+esc(copy)+'</textarea></label><button type="button" class="btn secondary" data-action="copy-marketing">Copiar texto</button>'+
-  '</div></div></section>';
+ $('admin-view').innerHTML='<section class="rs-marketing-new">'+
+ '<div class="rs-marketing-toolbar"><div><span class="rs-marketing-kicker">REFILLS SHOP · CREATIVE STUDIO</span><h2>Marketing y publicidad</h2><p>Crea una publicación horizontal profesional, lista para compartir en Facebook y WhatsApp.</p></div><span class="rs-marketing-live"><i></i> FORMATO HORIZONTAL 16:9</span></div>'+
+ '<div class="rs-marketing-layout"><aside class="rs-marketing-controls"><h3>01 · Elige el contenido</h3>'+
+ templates.map(t=>'<button type="button" class="rs-market-template '+(type===t[0]?'active':'')+'" data-action="marketing-template" data-value="'+t[0]+'"><strong>'+t[1]+'</strong><small>'+t[2]+'</small></button>').join('')+
+ '<h3>02 · Datos verificados</h3><div class="rs-marketing-fact"><span>Pedidos completados · 30 días</span><b>'+count+'</b></div><div class="rs-marketing-fact"><span>Valoración de clientes</span><b>'+(rating?rating+'/5':'—')+'</b></div><div class="rs-marketing-fact"><span>Visitantes hoy</span><b>'+(visitors===null?'—':visitors)+'</b></div><div class="rs-marketing-fact"><span>Clientes nuevos hoy</span><b>'+(registered===null?'—':registered)+'</b></div><p class="rs-marketing-note">Solo se muestran estadísticas recibidas de la tienda. No se inventan precios ni promociones.</p></aside>'+
+ '<div class="rs-marketing-preview-wrap"><div class="rs-marketing-preview-label"><span>VISTA PREVIA · 1920 × 1080</span><span>'+esc(today)+'</span></div>'+
+ '<div class="rs-marketing-poster rs-marketing-poster-'+type+'"><div class="rs-market-glow"></div><div class="rs-market-poster-main"><div class="rs-market-poster-copy"><header><img src="/REFILLSHOP/assets/refills-icon.png" alt=""><span><b>REFILLS SHOP</b><small>RECARGAS Y PRODUCTOS DIGITALES</small></span><em>TIENDA OFICIAL</em></header>'+
+ '<div class="rs-market-content"><small>JUEGA · RECARGA · DISFRUTA</small><h2>'+hero+'</h2><p>'+sub+'</p><div class="rs-market-proof">'+(type==='reviews'?'<strong>'+(rating||'—')+'/5</strong><span>Valoración de clientes'+(valid.length?' · '+valid.length+' reseñas':'')+'</span>':type==='offers'?'<strong>+ CATÁLOGO</strong><span>Recargas para tus juegos favoritos</span>':'<strong>'+count+'</strong><span>Pedidos completados · últimos 30 días</span>')+'</div><div class="rs-market-cta">DESCUBRE NUESTRA TIENDA <b>↗</b></div></div></div>'+
+ '<div class="rs-market-poster-side"><div class="rs-market-orbit"><span>RS</span></div><strong>RECARGA<br>FÁCIL.</strong><span>RÁPIDO · SEGURO · DIRECTO</span><i>REFILLS SHOP</i></div></div><footer><span>Atención directa · Seguimiento de pedidos</span><b>refillshop.github.io/REFILLSHOP</b></footer></div>'+
+ '<div class="rs-marketing-actions"><button type="button" class="btn primary" data-action="download-marketing" data-format="landscape">Descargar imagen horizontal · PNG</button></div>'+
+ '<label class="rs-marketing-copy-label">Texto para acompañar la publicación<textarea id="marketing-copy" rows="4" readonly>'+esc(copy)+'</textarea></label><button type="button" class="btn secondary" data-action="copy-marketing">Copiar texto</button></div></div></section>';
 }
 async function downloadMarketing(format){
- const facts=S.marketingFacts||{},story=format==='story',w=1080,h=story?1920:1080,c=document.createElement('canvas');c.width=w;c.height=h;
+ const facts=S.marketingFacts||{},w=1920,h=1080,c=document.createElement('canvas');c.width=w;c.height=h;
  const ctx=c.getContext('2d');if(!ctx)throw Error('Este dispositivo no permite crear la imagen.');
- const gradient=ctx.createLinearGradient(0,0,w,h);gradient.addColorStop(0,'#06152d');gradient.addColorStop(.55,'#0756ae');gradient.addColorStop(1,'#19a8ee');ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
- ctx.fillStyle='rgba(255,255,255,.055)';for(let i=0;i<10;i++){ctx.beginPath();ctx.arc(930,120,i*85,0,Math.PI*2);ctx.fill()}
- const left=82,top=story?340:170;
- ctx.fillStyle='#fff';ctx.font='800 44px sans-serif';ctx.fillText('REFILLS SHOP',left,top);
- ctx.fillStyle='#8be3ff';ctx.font='700 24px sans-serif';ctx.fillText('RECARGAS Y PRODUCTOS DIGITALES',left,top+48);
- ctx.fillStyle='#fff';ctx.font='800 '+(story?88:68)+'px sans-serif';
- const headline=facts.type==='reviews'?'La confianza se construye':facts.type==='offers'?'Tus juegos favoritos':'Tus recargas digitales';
- ctx.fillText(headline,left,top+210);
- ctx.font='700 '+(story?74:58)+'px sans-serif';ctx.fillStyle='#a9eaff';ctx.fillText(facts.type==='reviews'?'con cada compra.':facts.type==='offers'?'más cerca.':'en un solo lugar.',left,top+300);
- ctx.fillStyle='#fff';ctx.font='500 34px sans-serif';ctx.fillText('Compra · Consulta tu pedido · Soporte directo',left,top+390);
- if(facts.type==='reviews'&&facts.rating){ctx.font='800 92px sans-serif';ctx.fillStyle='#fff';ctx.fillText(facts.rating+'/5',left,top+590);ctx.font='500 30px sans-serif';ctx.fillText(facts.sample+' reseñas verificadas',left,top+640)}
- else if(facts.type==='activity'){ctx.font='800 100px sans-serif';ctx.fillText(String(facts.count),left,top+590);ctx.font='500 30px sans-serif';ctx.fillText('pedidos completados · últimos 30 días',left,top+640)}
- else{ctx.font='800 82px sans-serif';ctx.fillText('CATÁLOGO DE JUEGOS',left,top+590)}
- ctx.fillStyle='#fff';ctx.font='700 32px sans-serif';ctx.fillText('Visita nuestra tienda',left,h-185);
- ctx.font='600 28px sans-serif';ctx.fillText('refillshop.github.io/REFILLSHOP',left,h-125);
- const a=document.createElement('a');a.download='refills-shop-'+(story?'historia':'publicacion')+'.png';a.href=c.toDataURL('image/png');a.click();
+ const gradient=ctx.createLinearGradient(0,0,w,h);gradient.addColorStop(0,'#041126');gradient.addColorStop(.52,'#0756ae');gradient.addColorStop(1,'#10a6df');ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+ const glow=ctx.createRadialGradient(1510,280,40,1510,280,780);glow.addColorStop(0,'rgba(77,202,255,.25)');glow.addColorStop(1,'rgba(77,202,255,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='rgba(205,237,255,.10)';ctx.lineWidth=3;for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(1670,250,160+i*105,0,Math.PI*2);ctx.stroke()}
+ const left=118;ctx.fillStyle='#fff';ctx.font='800 54px Arial';ctx.fillText('REFILLS SHOP',left,132);ctx.fillStyle='#a8e6ff';ctx.font='700 27px Arial';ctx.fillText('RECARGAS Y PRODUCTOS DIGITALES',left,180);
+ ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='700 22px Arial';ctx.fillText('JUEGA  ·  RECARGA  ·  DISFRUTA',left,300);
+ const lines=facts.type==='reviews'?['La confianza se construye','con cada compra.']:facts.type==='offers'?['Tus juegos favoritos,','más cerca.']:['Tus recargas digitales','en un solo lugar.'];
+ ctx.fillStyle='#fff';ctx.font='800 86px Arial';ctx.fillText(lines[0],left,435);ctx.fillStyle='#9ce4ff';ctx.font='800 86px Arial';ctx.fillText(lines[1],left,535);
+ ctx.fillStyle='#e2f3ff';ctx.font='500 32px Arial';ctx.fillText(facts.type==='reviews'?'Opiniones de clientes que ya confían en nosotros.':facts.type==='offers'?'Encuentra tu juego, elige tu oferta y recarga fácilmente.':'Compra, consulta tu pedido y recibe atención directa.',left,620);
+ const proof=facts.type==='reviews'?(facts.rating||'—')+'/5':facts.type==='offers'?'CATÁLOGO':String(facts.count);
+ ctx.fillStyle='rgba(2,18,39,.48)';ctx.strokeStyle='rgba(202,237,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(left,700,650,112,18);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='800 54px Arial';ctx.fillText(proof,left+28,770);ctx.fillStyle='#c8eaff';ctx.font='500 25px Arial';ctx.fillText(facts.type==='reviews'?facts.sample+' reseñas verificadas':facts.type==='offers'?'Recargas para tus juegos favoritos':'pedidos completados · últimos 30 días',left+210,768);
+ ctx.fillStyle='#f4fbff';ctx.beginPath();ctx.roundRect(1270,710,520,100,20);ctx.fill();ctx.fillStyle='#0b3d68';ctx.font='800 26px Arial';ctx.fillText('DESCUBRE NUESTRA TIENDA  ↗',1310,770);
+ ctx.fillStyle='#d6edff';ctx.font='600 25px Arial';ctx.fillText('REFILLS SHOP  ·  ATENCIÓN DIRECTA',left,940);ctx.fillStyle='#b9dcf8';ctx.font='500 23px Arial';ctx.fillText('refillshop.github.io/REFILLSHOP',left,990);
+ const a=document.createElement('a');a.download='refills-shop-publicacion-horizontal-1920x1080.png';a.href=c.toDataURL('image/png');a.click();
 }
 function adminLineChart(rows,key,title){
  const list=(Array.isArray(rows)?rows:[]).slice(-14);
@@ -655,7 +644,11 @@ function rsAvailabilityPanel(){
  const tone=!known?'checking':a.open?'online':'paused';
  return '<section class="rs-availability-card rs-availability-card-v2"><div class="rs-availability-main"><span class="rs-availability-icon">'+ico('payments')+'</span><div class="rs-availability-copy"><span class="rs-availability-eyebrow">DISPONIBILIDAD DE LA TIENDA</span><div class="rs-availability-heading"><h2>Horario y pagos</h2><span class="rs-availability-state '+tone+'"><i></i>'+esc(state)+'</span></div><p>'+esc(description)+'</p></div></div><div class="rs-availability-footer"><div class="rs-availability-hours"><span class="rs-availability-clock">◷</span><span><small>HORARIO DE ATENCIÓN</small><strong>10:00 a. m. — 10:00 p. m.</strong><em>Gestión manual de disponibilidad</em></span></div><button type="button" class="rs-availability-action-btn '+(!known||a.paused?'is-primary':'is-danger')+'" data-action="'+actionType+'">'+(a?.paused?'Activar recepción':!known?'Consultar ahora':'Pausar recepción')+' <i>→</i></button></div></section>';
 }
-function rsPaintAvailability(){if(WORKER_MODE){$('rs-store-availability').hidden=true;return}const box=$('rs-store-availability');if(box){box.hidden=S.page!=='overview';box.innerHTML=rsAvailabilityPanel()}}
+function rsPaintAvailability(){
+ const box=$('rs-store-availability');if(!box)return;
+ const show=!WORKER_MODE&&S.page==='overview';box.hidden=!show;
+ if(show)box.innerHTML=rsAvailabilityPanel();else box.replaceChildren();
+}
 let lastAdminInteraction=Date.now();
 for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,()=>{lastAdminInteraction=Date.now()},{passive:true});
 async function rsAdminPresence(paused){if(typeof paused!=='boolean'&&(document.visibilityState!=='visible'||Date.now()-lastAdminInteraction>60000))return null;try{const result=await request('/admin/store-availability',{method:'POST',body:typeof paused==='boolean'?{paused}:{}});S.cache.commerce={...S.cache.commerce,availability:result};rsPaintAvailability();return result}catch(e){if(typeof paused==='boolean')throw e;return null}}
