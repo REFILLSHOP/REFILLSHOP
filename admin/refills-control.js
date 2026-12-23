@@ -859,7 +859,11 @@ function openGameEditor(){
  '<label>Imagen <span>(opcional)</span><input name="imageUrl" type="url" placeholder="Pega el enlace de la imagen" value="'+esc(g?.imageUrl||'')+'"></label>'+
  (g?'<details class="rs-simple-game-advanced"><summary>Opciones avanzadas</summary><label>Ganancia general (%)<input type="number" name="marginPercent" min="0" max="300" step="0.01" value="'+esc(g.marginPercent??0)+'"></label><label class="rs-simple-game-check"><input type="checkbox" name="applyAllMargins"> Aplicar a todas las ofertas</label><label class="rs-simple-game-check"><input type="checkbox" name="featured" '+(g.featured?'checked':'')+'> Destacar en la tienda</label></details>':'<input type="hidden" name="featured" value="false">')+
  '<div class="form-actions rs-cat-game-form-actions"><button class="btn primary" type="submit">'+(g?'Guardar cambios':'Crear juego')+'</button><button class="btn secondary" type="button" data-action="cancel-edit-game">Cancelar</button></div></form>');
- const form=$('game-form');if(form&&!g){const name=form.elements.name,idField=form.elements.id;name.addEventListener('input',()=>{idField.value=name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)});}
+ const form=$('game-form');
+ if(form){
+  form.addEventListener('submit',event=>{event.preventDefault();event.stopPropagation();void submitGameChanges()});
+  if(!g){const name=form.elements.name,idField=form.elements.id;name.addEventListener('input',()=>{idField.value=name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)});}
+ }
 }
 
 function regionMarginPanel(){
