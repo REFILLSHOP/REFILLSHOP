@@ -297,3 +297,38 @@ button:active{transform:translateY(1px)}
  #rs-admin-bottom-nav .rs-bottom-tab small{font-size:7px!important}
 }
 @media(prefers-reduced-motion:reduce){#rs-admin-subnav .rs-subnav-sheet{animation:none!important}}
+
+/* Shared semantic status colors — owner and worker use the same order renderer. */
+#admin-view .pill.info,#admin-view .tag.info{border-color:#285987!important;background:#10243a!important;color:#9bcaff!important}
+#admin-view .pill.paid,#admin-view .tag.paid{border-color:#285987!important;background:#10243a!important;color:#9bcaff!important}
+#admin-view .pill.refund,#admin-view .tag.refund{border-color:#59456f!important;background:#21182b!important;color:#d2b4f0!important}
+#admin-view .rs-order-pay-badge.is-paid{border-color:#245340!important;background:#0e241c!important;color:#8fe0bd!important}
+#admin-view .rs-order-pay-badge.is-unpaid{border-color:#594528!important;background:#241d11!important;color:#e5c48c!important}
+
+/* Worker workspace: same compact Refills Shop console, with clearer status hierarchy. */
+body[data-admin-mode="worker"] .main-content{max-width:1600px}
+body[data-admin-mode="worker"] #admin-view .surface,
+body[data-admin-mode="worker"] #admin-view .section{border-color:#1c2938}
+body[data-admin-mode="worker"] #admin-view .rs-worker-finance{padding:16px}
+body[data-admin-mode="worker"] #admin-view .rs-credit-status{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:10px 0 14px;border:1px solid #285987;border-radius:12px;background:#10243a;color:#a9cfff}
+body[data-admin-mode="worker"] #admin-view .rs-credit-status strong{font-size:12px;color:#d9ebff}
+body[data-admin-mode="worker"] #admin-view .rs-credit-status span{font-size:11px;color:#9db4cc}
+body[data-admin-mode="worker"] #admin-view .rs-credit-status.exhausted{border-color:#245340;background:#0e241c;color:#8fe0bd}
+body[data-admin-mode="worker"] #admin-view .rs-credit-status.exhausted strong{color:#a9efd0}
+body[data-admin-mode="worker"] #admin-view .rs-credit-status.active{border-color:#594528;background:#241d11;color:#e5c48c}
+body[data-admin-mode="worker"] #admin-view .rs-credit-status.active strong{color:#f0d7a5}
+body[data-admin-mode="worker"] #admin-view .rs-finance-metrics article{border-color:#263a50;background:#0b1420}
+body[data-admin-mode="worker"] #admin-view .rs-worker-withdrawal{border:1px solid #263a50;border-radius:12px;background:#0b1420;padding:14px}
+body[data-admin-mode="worker"] #admin-view .rs-worker-withdrawal h3{margin:0 0 10px}
+body[data-admin-mode="worker"] #admin-view .rs-worker-finance-hint{padding:11px 13px;border:1px solid #594528;border-radius:10px;background:#241d11;color:#e5c48c;font-size:11px}
+body[data-admin-mode="worker"] #admin-view .record .tag.good,
+body[data-admin-mode="worker"] #admin-view .record .pill.good{border-color:#245340!important;background:#0e241c!important;color:#8fe0bd!important}
+body[data-admin-mode="worker"] #admin-view .record .tag.warn,
+body[data-admin-mode="worker"] #admin-view .record .pill.warn{border-color:#594528!important;background:#241d11!important;color:#e5c48c!important}
+body[data-admin-mode="worker"] #admin-view .record .tag.bad,
+body[data-admin-mode="worker"] #admin-view .record .pill.bad{border-color:#5b303a!important;background:#27151a!important;color:#e7a5ae!important}
+@media(max-width:680px){
+ body[data-admin-mode="worker"] #admin-view .rs-credit-status{align-items:flex-start;flex-direction:column;gap:4px}
+ body[data-admin-mode="worker"] #admin-view .rs-worker-money-actions{grid-template-columns:1fr}
+}
+
