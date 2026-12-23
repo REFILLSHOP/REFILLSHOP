@@ -101,11 +101,11 @@
 #admin-view .rs-fc-empty span{color:#879bb4}
 #admin-view .rs-fc-empty.is-error{color:#ffb0a4;border-color:#74433e}
 @media(min-width:1450px){
- #admin-view .rs-fc-layout{grid-template-columns:300px minmax(0,1fr);gap:22px}
- #admin-view .rs-fc-overview{padding:24px}
- #admin-view .rs-fc-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
- #admin-view .rs-fc-value{min-height:128px;padding:16px}
- #admin-view .rs-fc-value>strong{font-size:22px}
+ #admin-view .rs-fc-layout{grid-template-columns:230px minmax(0,1fr);gap:14px}
+ #admin-view .rs-fc-overview{padding:14px}
+ #admin-view .rs-fc-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #admin-view .rs-fc-value{min-height:90px;padding:10px}
+ #admin-view .rs-fc-value>strong{font-size:17px}
 }
 @media(max-width:1050px){
  #admin-view .rs-fc-layout{grid-template-columns:1fr}
@@ -117,16 +117,16 @@
  #admin-view .rs-fc-action-fields button{grid-column:1/-1}
 }
 @media(max-width:650px){
- #admin-view .rs-fc-overview{padding:13px}
+ #admin-view .rs-fc-overview{padding:10px}
  #admin-view .rs-fc-person-head{align-items:flex-start;flex-direction:column}
- #admin-view .rs-fc-person-head h3{font-size:20px}
- #admin-view .rs-fc-hero{grid-template-columns:1fr;padding:15px;gap:13px}
- #admin-view .rs-fc-hero-side{border-left:0;border-top:1px solid #36516d;padding:12px 0 0}
- #admin-view .rs-fc-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- #admin-view .rs-fc-value{min-height:105px;padding:10px}
- #admin-view .rs-fc-value>strong{font-size:16px}
+ #admin-view .rs-fc-person-head h3{font-size:16px}
+ #admin-view .rs-fc-hero{grid-template-columns:1fr;padding:11px;gap:9px}
+ #admin-view .rs-fc-hero-side{border-left:0;border-top:1px solid #36516d;padding:9px 0 0}
+ #admin-view .rs-fc-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #admin-view .rs-fc-value{min-height:82px;padding:8px}
+ #admin-view .rs-fc-value>strong{font-size:14px}
  #admin-view .rs-fc-insights{grid-template-columns:1fr}
- #admin-view .rs-fc-action{padding:13px}
+ #admin-view .rs-fc-action{padding:10px}
  #admin-view .rs-fc-action-fields{grid-template-columns:1fr}
  #admin-view .rs-fc-action-fields .rs-fc-note,#admin-view .rs-fc-action-fields button{grid-column:auto}
  #admin-view .rs-fc-ledger-row{grid-template-columns:27px minmax(0,1fr) auto;gap:7px}
