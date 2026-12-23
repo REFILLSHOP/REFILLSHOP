@@ -1,0 +1,136 @@
+/* REFILLS SHOP · ADMINISTRATOR PRO visual system
+   Ported from the supplied Administrator Pro HTML.
+   Keeps the production DOM, authentication and Supabase controllers intact. */
+:root{
+ --rs-bg:#02050d;--rs-panel:#081426;--rs-panel-2:#0b2040;
+ --rs-line:#173b70;--rs-blue:#0866ff;--rs-cyan:#21a6ff;
+ --rs-text:#f2f7ff;--rs-muted:#91a8c9;--rs-radius:17px;
+}
+html{background:var(--rs-bg);scroll-behavior:smooth}
+body.rs-admin-v5{
+ color:var(--rs-text)!important;background-color:var(--rs-bg)!important;
+ background-image:
+  radial-gradient(900px 520px at 88% -12%,rgba(0,91,255,.28),transparent 65%),
+  radial-gradient(760px 480px at -12% 100%,rgba(0,145,255,.14),transparent 65%),
+  linear-gradient(rgba(62,126,214,.04) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(62,126,214,.04) 1px,transparent 1px)!important;
+ background-size:auto,auto,36px 36px,36px 36px!important;
+ background-attachment:fixed;
+}
+body.rs-admin-v5::before{
+ content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.055;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+.rs-admin-v5 #console{position:relative;z-index:1}
+.rs-admin-v5 .admin-sidebar{
+ background:linear-gradient(180deg,rgba(4,10,22,.985),rgba(3,7,16,.985))!important;
+ border-right:1px solid #16396c!important;box-shadow:12px 0 40px #0003;
+ padding:20px 15px 16px!important;gap:16px!important;
+}
+.rs-admin-v5 .sidebar-brand{padding:4px 4px 16px!important;border-bottom-color:#173b70!important}
+.rs-admin-v5 .sidebar-brand img,.rs-admin-v5 .auth-brand img,.rs-admin-v5 .brand-lockup img{
+ border-color:#2b69a8!important;box-shadow:0 0 0 1px #6fb5ff20,0 8px 28px #005eff30;
+}
+.rs-admin-v5 .sidebar-brand strong,.rs-admin-v5 .brand-lockup strong{color:#f2f7ff!important}
+.rs-admin-v5 .sidebar-brand em,.rs-admin-v5 .brand-lockup em,.rs-admin-v5 .auth-brand em{color:#55b8ff!important}
+.rs-admin-v5 .sidebar-section-label{color:#6e91bb!important;letter-spacing:.16em!important}
+.rs-admin-v5 .menu-search input{
+ background:linear-gradient(180deg,#040b18,#071326)!important;border-color:#1a3d6d!important;
+ box-shadow:inset 0 2px 8px #0003!important;
+}
+.rs-admin-v5 .menu-search input:focus{border-color:#268cff!important;box-shadow:0 0 0 3px #0070ff2b!important}
+.rs-admin-v5 .menu-group-toggle,.rs-admin-v5 .menu-subitem{border-radius:11px!important;transition:background .16s,border-color .16s,color .16s,transform .16s}
+.rs-admin-v5 .menu-group-toggle:hover,.rs-admin-v5 .menu-subitem:hover{background:#0866ff1c!important;border-color:#24558b!important;transform:translateX(2px)}
+.rs-admin-v5 .menu-group.is-open>.menu-group-toggle{background:linear-gradient(90deg,#0866ff32,#0866ff0b)!important;border-color:#23558d!important;color:#f5f9ff!important}
+.rs-admin-v5 .menu-group.is-open>.menu-group-toggle>svg,.rs-admin-v5 .menu-subitem.active>svg{color:#69bdff!important}
+.rs-admin-v5 .menu-subitem.active{background:linear-gradient(90deg,#0866ff35,#0866ff0b)!important;border-color:#245b9b!important;box-shadow:inset 2px 0 #1686ff!important;color:#fff!important}
+.rs-admin-v5 .sidebar-footer{border-top-color:#173b70!important}
+.rs-admin-v5 .admin-topbar{
+ background:rgba(2,7,16,.9)!important;border-bottom-color:#173b70!important;
+ box-shadow:0 8px 30px #0003!important;backdrop-filter:blur(16px);
+}
+.rs-admin-v5 .topbar-icon,.rs-admin-v5 .topbar-button{
+ border-color:#204b83!important;background:linear-gradient(180deg,#10294b,#0a1b34)!important;
+ box-shadow:0 3px 10px #0003,inset 0 1px #ffffff0b!important;
+}
+.rs-admin-v5 .topbar-icon:hover,.rs-admin-v5 .topbar-button:hover{
+ border-color:#3195ff!important;background:linear-gradient(180deg,#153866,#0b2343)!important;
+}
+.rs-admin-v5 .topbar-button.sign-out{background:linear-gradient(180deg,#35151e,#241017)!important;border-color:#873344!important}
+.rs-admin-v5 .admin-identity strong{color:#eaf3ff!important}
+.rs-admin-v5 .main-content{position:relative}
+.rs-admin-v5 .page-heading{border-bottom-color:#173b70!important}
+.rs-admin-v5 .breadcrumb{color:#91a8c9!important}
+.rs-admin-v5 .breadcrumb span:last-child{color:#f2f7ff!important}
+.rs-admin-v5 #admin-view .surface,.rs-admin-v5 #admin-view .section,
+.rs-admin-v5 #admin-view .panel,.rs-admin-v5 #admin-view .rs-staff-section{
+ background:linear-gradient(145deg,rgba(10,27,51,.98),rgba(5,14,29,.99))!important;
+ border-color:#173b70!important;border-radius:17px!important;
+ box-shadow:0 12px 32px #0005,inset 0 1px #93bdff09!important;
+}
+.rs-admin-v5 #admin-view .panel-head{border-bottom-color:#24558b80!important}
+.rs-admin-v5 #admin-view .metric,.rs-admin-v5 #admin-view .quick-card{
+ background:linear-gradient(145deg,#102747,#091a30)!important;border-color:#204b83!important;border-radius:13px!important;
+}
+.rs-admin-v5 #admin-view .metric:hover,.rs-admin-v5 #admin-view .quick-card:hover{
+ border-color:#268cff!important;box-shadow:0 8px 24px #005eff20!important;
+}
+.rs-admin-v5 #admin-view .metric b{color:#f2f7ff!important}
+.rs-admin-v5 #admin-view .owner-shortcut{
+ background:linear-gradient(145deg,#10294a,#0a1b32)!important;border-color:#204b83!important;border-radius:13px!important;
+}
+.rs-admin-v5 #admin-view .owner-shortcut:hover{background:linear-gradient(145deg,#153866,#0b2343)!important;border-color:#3195ff!important}
+.rs-admin-v5 #admin-view .owner-icon{background:linear-gradient(145deg,#0866ff3b,#0866ff12)!important;color:#69bdff!important}
+.rs-admin-v5 #admin-view .btn,.rs-admin-v5 #admin-view button:not(.rs-subnav-close){
+ transition:background .16s,border-color .16s,transform .16s,box-shadow .16s;
+}
+.rs-admin-v5 #admin-view .btn.primary,.rs-admin-v5 #admin-view button.primary{
+ background:linear-gradient(135deg,#0875ff,#0751d8 72%,#0643b8)!important;border-color:#278cff!important;
+ box-shadow:0 5px 18px #005bff47,inset 0 1px #ffffff33!important;
+}
+.rs-admin-v5 #admin-view input,.rs-admin-v5 #admin-view select,.rs-admin-v5 #admin-view textarea{
+ background:linear-gradient(180deg,#040b18,#071326)!important;border-color:#1a3d6d!important;
+}
+.rs-admin-v5 #admin-view input:focus,.rs-admin-v5 #admin-view select:focus,.rs-admin-v5 #admin-view textarea:focus{
+ border-color:#268cff!important;box-shadow:0 0 0 3px #0070ff2b!important;outline:0!important;
+}
+.rs-admin-v5 #admin-view th{background:#030c195c!important}
+.rs-admin-v5 #admin-view td{border-top-color:#1e467778!important}
+.rs-admin-v5 #admin-view tr:hover{background:#0069ff19!important}
+.rs-admin-v5 .auth-card{
+ background:linear-gradient(150deg,#102747,#081426)!important;border-color:#23558d!important;
+ box-shadow:0 24px 80px #0009,0 0 45px #005bff1c!important;
+}
+.rs-admin-v5 .auth-kicker{color:#55b8ff!important}
+.rs-admin-v5 .auth-safe span{background:#22c55e!important;box-shadow:0 0 0 4px #22c55e20!important}
+.rs-admin-v5 .admin-footer{border-top-color:#173b70!important;color:#7895b8!important}
+.rs-admin-v5 .admin-toast{background:linear-gradient(135deg,#0d2a50,#071629)!important;border-color:#1479ed!important}
+.rs-admin-v5 .admin-mobile-subnav .rs-subnav-sheet{
+ background:linear-gradient(180deg,#08182e,#040b17)!important;border-color:#1b4b85!important;
+ box-shadow:0 -18px 50px #0007!important;
+}
+.rs-admin-v5 .admin-mobile-subnav .rs-subnav-item{background:#091a31!important;border-color:#1b477d!important}
+.rs-admin-v5 .admin-mobile-subnav .rs-subnav-item.active{border-color:#1685ff!important;background:#0067ff33!important}
+.rs-admin-v5 .admin-bottom-nav{
+ border-top-color:#1b477d!important;background:rgba(3,9,19,.98)!important;
+ box-shadow:0 -8px 30px #0004!important;backdrop-filter:blur(16px);
+}
+.rs-admin-v5 .admin-bottom-nav .rs-bottom-tab.active{color:#55b8ff!important;text-shadow:0 0 16px #0084ff59}
+.rs-admin-v5 .admin-bottom-nav .rs-bottom-tab.active::before{background:#0866ff!important}
+.rs-admin-v5 .admin-sidebar,.rs-admin-v5 .admin-topbar,.rs-admin-v5 #admin-view .surface,
+.rs-admin-v5 #admin-view .metric,.rs-admin-v5 #admin-view .owner-shortcut,
+.rs-admin-v5 #admin-view button,.rs-admin-v5 #admin-view input{ -webkit-tap-highlight-color:transparent}
+.rs-admin-v5 ::selection{background:#0070ff61;color:white}
+@media(max-width:850px){
+ .rs-admin-v5 .main-content{padding-bottom:calc(128px + env(safe-area-inset-bottom))!important}
+ .rs-admin-v5 .admin-topbar{background:rgba(2,7,16,.96)!important}
+ .rs-admin-v5 #admin-view .owner-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .rs-admin-v5 .admin-bottom-nav{background:rgba(3,9,19,.98)!important}
+}
+@media(max-width:480px){
+ .rs-admin-v5 .main-content{padding-left:11px!important;padding-right:11px!important}
+ .rs-admin-v5 #admin-view .surface,.rs-admin-v5 #admin-view .section,.rs-admin-v5 #admin-view .panel{padding:13px!important}
+ .rs-admin-v5 #admin-view .owner-shortcut{grid-template-columns:30px minmax(0,1fr) 10px!important;gap:7px!important;padding:9px!important}
+ .rs-admin-v5 #admin-view .owner-icon{width:29px!important;height:29px!important}
+}
+@media(prefers-reduced-motion:reduce){.rs-admin-v5 *{scroll-behavior:auto!important;transition:none!important}}
