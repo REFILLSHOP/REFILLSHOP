@@ -303,3 +303,68 @@ body.rs-admin-v5::before{
  .rs-admin-v5 #admin-view .rs-availability-footer{align-items:stretch;flex-direction:column}
  .rs-admin-v5 #admin-view .rs-availability-action-btn{width:100%;min-height:42px}
 }
+
+/* Availability card is mounted outside #admin-view; apply its styles at the admin root. */
+
+.rs-admin-v5 #admin-view .rs-home-orders{padding:0;overflow:hidden}
+.rs-admin-v5 #admin-view .rs-home-orders>.rs-home-section-head{padding:19px 19px 15px;margin:0;border-bottom:1px solid #193c64;background:linear-gradient(110deg,#0c2340,#081629)}
+.rs-admin-v5 #admin-view .rs-recent-list{display:grid;gap:10px;padding:13px}
+.rs-admin-v5 #admin-view .rs-dashboard-line{position:relative;min-width:0;padding:14px;border:1px solid #1c426d;border-radius:15px;background:linear-gradient(145deg,#0d2340 0%,#081629 72%);box-shadow:inset 0 1px #ffffff08;transition:border-color .18s,transform .18s,box-shadow .18s}
+.rs-admin-v5 #admin-view .rs-dashboard-line:hover{border-color:#348ce0;transform:translateY(-1px);box-shadow:0 9px 24px #0004,0 0 0 1px #1685ff18}
+.rs-admin-v5 #admin-view .rs-dashboard-order-top{display:grid;grid-template-columns:39px minmax(0,1fr) auto;gap:11px;align-items:center}
+.rs-admin-v5 #admin-view .rs-dashboard-order-icon{width:38px;height:38px;display:grid;place-items:center;border:1px solid #24548a;border-radius:12px;background:linear-gradient(145deg,#164574,#0b2747);color:#8dccff}
+.rs-admin-v5 #admin-view .rs-dashboard-order-icon svg{width:19px;height:19px}
+.rs-admin-v5 #admin-view .rs-dashboard-order-title{display:grid;gap:4px;min-width:0}
+.rs-admin-v5 #admin-view .rs-dashboard-order-title strong{overflow:hidden;color:#f0f6ff;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.rs-admin-v5 #admin-view .rs-dashboard-order-title small{overflow:hidden;color:#8faaca;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.rs-admin-v5 #admin-view .rs-dashboard-order-amount{max-width:115px;color:#8bcaff;font-size:13px;text-align:right;overflow-wrap:anywhere}
+.rs-admin-v5 #admin-view .rs-dashboard-order-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0 11px;padding:10px 0;border-top:1px solid #193957;border-bottom:1px solid #193957}
+.rs-admin-v5 #admin-view .rs-dashboard-order-meta>span{display:grid;gap:4px;min-width:0}
+.rs-admin-v5 #admin-view .rs-dashboard-order-meta>span:last-child{grid-column:1/-1}
+.rs-admin-v5 #admin-view .rs-dashboard-order-meta small{color:#6f94bd;font-size:7px;font-weight:850;letter-spacing:1px}
+.rs-admin-v5 #admin-view .rs-dashboard-order-meta b{overflow-wrap:anywhere;color:#c8d9ec;font-size:9px;font-weight:650}
+.rs-admin-v5 #admin-view .rs-dashboard-order-bottom{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+.rs-admin-v5 #admin-view .rs-dashboard-order-badges{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rs-admin-v5 #admin-view .rs-dashboard-payment{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid;border-radius:20px;font-size:8px;font-weight:750}
+.rs-admin-v5 #admin-view .rs-dashboard-payment i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.rs-admin-v5 #admin-view .rs-dashboard-payment.is-paid{border-color:#236c57;background:#0d342c;color:#7be0b9}
+.rs-admin-v5 #admin-view .rs-dashboard-payment.is-unpaid{border-color:#72512f;background:#342516;color:#ffc27a}
+.rs-admin-v5 #admin-view .rs-dashboard-open{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #24558a;border-radius:9px;background:#0d2b4d;color:#9bd0ff;font-size:9px;font-weight:800}
+.rs-admin-v5 #admin-view .rs-dashboard-open i{font-style:normal;font-size:13px}
+.rs-admin-v5 .rs-availability-card-v2{position:relative;display:grid;gap:17px;overflow:hidden;padding:17px 19px;border:1px solid #23558d;border-radius:18px;background:radial-gradient(ellipse at 88% 0%,#087bff24,transparent 45%),linear-gradient(130deg,#0d2949,#07172b 70%,#061222);box-shadow:0 12px 30px #0004,inset 0 1px #b5d8ff12}
+.rs-admin-v5 .rs-availability-card-v2:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(#42b4ff,#1261dc)}
+.rs-admin-v5 .rs-availability-main{display:grid;grid-template-columns:43px minmax(0,1fr);gap:13px;align-items:start}
+.rs-admin-v5 .rs-availability-card-v2 .rs-availability-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid #2866a5;border-radius:13px;background:#104071;color:#8dccff}
+.rs-admin-v5 .rs-availability-card-v2 .rs-availability-icon svg{width:21px;height:21px}
+.rs-admin-v5 .rs-availability-eyebrow{display:block;margin:1px 0 6px;color:#72b9f5;font-size:8px;font-weight:850;letter-spacing:1.3px}
+.rs-admin-v5 .rs-availability-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rs-admin-v5 .rs-availability-heading h2{margin:0;color:#f1f7ff;font-size:16px}
+.rs-admin-v5 .rs-availability-card-v2 .rs-availability-copy p{margin:7px 0 0;color:#a4bad3;font-size:10px;line-height:1.55}
+.rs-admin-v5 .rs-availability-state{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid;border-radius:20px;font-size:8px;font-weight:800}
+.rs-admin-v5 .rs-availability-state i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.rs-admin-v5 .rs-availability-state.online{border-color:#226c55;background:#0b3329;color:#7be0b9}
+.rs-admin-v5 .rs-availability-state.paused{border-color:#795333;background:#362616;color:#ffc17b}
+.rs-admin-v5 .rs-availability-state.checking{border-color:#315a83;background:#102a46;color:#9dcfff}
+.rs-admin-v5 .rs-availability-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:13px;border-top:1px solid #20446b}
+.rs-admin-v5 .rs-availability-hours{display:flex;align-items:center;gap:10px;min-width:0}
+.rs-admin-v5 .rs-availability-clock{width:32px;height:32px;display:grid;place-items:center;border:1px solid #24558a;border-radius:10px;background:#0b2340;color:#8dcaff;font-size:19px}
+.rs-admin-v5 .rs-availability-hours>span:last-child{display:grid;gap:3px}
+.rs-admin-v5 .rs-availability-hours small{color:#7198c2;font-size:7px;font-weight:850;letter-spacing:1px}
+.rs-admin-v5 .rs-availability-hours strong{color:#e3efff;font-size:11px}
+.rs-admin-v5 .rs-availability-hours em{color:#8da9c8;font-size:8px;font-style:normal}
+.rs-admin-v5 .rs-availability-action-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:39px;padding:0 13px;border:1px solid;border-radius:10px;font-size:9px;font-weight:850;white-space:nowrap}
+.rs-admin-v5 .rs-availability-action-btn i{font-size:14px;font-style:normal}
+.rs-admin-v5 .rs-availability-action-btn.is-primary{border-color:#328df0;background:linear-gradient(135deg,#0875ff,#0751d8);color:white;box-shadow:0 5px 16px #005bff36}
+.rs-admin-v5 .rs-availability-action-btn.is-danger{border-color:#81434b;background:linear-gradient(135deg,#56232c,#35151e);color:#ffc0c5}
+@media(max-width:560px){
+ .rs-admin-v5 #admin-view .rs-home-orders>.rs-home-section-head{padding:15px 13px 12px}
+ .rs-admin-v5 #admin-view .rs-recent-list{padding:10px;gap:9px}
+ .rs-admin-v5 #admin-view .rs-dashboard-line{padding:11px}
+ .rs-admin-v5 #admin-view .rs-dashboard-order-top{grid-template-columns:34px minmax(0,1fr) auto;gap:8px}
+ .rs-admin-v5 #admin-view .rs-dashboard-order-icon{width:33px;height:33px;border-radius:10px}
+ .rs-admin-v5 #admin-view .rs-dashboard-order-amount{font-size:11px;max-width:90px}
+ .rs-admin-v5 #admin-view .rs-dashboard-order-meta{gap:7px;margin:10px 0;padding:8px 0}
+ .rs-admin-v5 .rs-availability-card-v2{padding:14px 13px;gap:13px}
+ .rs-admin-v5 .rs-availability-footer{align-items:stretch;flex-direction:column}
+ .rs-admin-v5 .rs-availability-action-btn{width:100%;min-height:42px}
+}
