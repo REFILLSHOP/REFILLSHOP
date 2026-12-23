@@ -935,9 +935,9 @@ function drawOrders(){
  const filtered=orders.filter(o=>viewFilter==='all'||viewFilter==='pending'&&(o.status==='pending'&&o.paymentStatus!=='paid')||viewFilter==='paid'&&(o.paymentStatus==='paid'&&o.status!=='completed')||viewFilter==='processing'&&['processing','partially_completed','uploading'].includes(o.status)||viewFilter==='completed'&&o.status==='completed'||viewFilter==='failed'&&['failed','rejected','refunded'].includes(o.status));
  const dls=S.cache.orders?.dlsRequests||[];
  const combined=[...filtered.map(o=>({key:'order:'+o.id,time:o.created})),...dls.map(o=>({key:'dls:'+o.id,time:o.created_at}))].sort((a,b)=>new Date(b.time)-new Date(a.time));
- const historyMode=!!S.ordersHistory||!!S.search;const visibleIds=new Set((historyMode?combined:combined.slice(0,5)).map(o=>o.key));
+ const historyMode=!!S.ordersHistory||!!S.search;
+ const visibleIds=new Set((historyMode?combined:combined.slice(0,5)).map(o=>o.key));
  const visibleOrders=filtered.filter(o=>visibleIds.has('order:'+o.id)).sort((a,b)=>new Date(b.created)-new Date(a.created));
-
  $('admin-view').innerHTML=
   '<section class="rs-orders-intro rs-orders-intro-v2"><div class="rs-orders-heading-copy"><small>REFILLS SHOP · CENTRO DE OPERACIONES</small><h2>Pedidos y entregas</h2><p>Controla cobros, recargas y entregas desde un solo lugar.</p></div><div class="rs-orders-intro-stats"><span><b>'+orders.length+'</b><small>Pedidos cargados</small></span><span><b>'+pending.length+'</b><small>Por verificar</small></span><span><b>'+paid.length+'</b><small>Pagados · pendientes de entrega</small></span></div></section>'+
   '<section class="rs-orders-quickbar"><div><b>'+Number(S.cache.orders?.history?.total||combined.length)+' pedidos</b><small>'+Number(S.cache.orders?.history?.attention||0)+' necesitan atención · ordenados por prioridad y fecha</small></div><button class="btn secondary small" data-action="refresh">↻ Actualizar</button></section>'+rsDlsAdminOrders(visibleIds)+
@@ -945,7 +945,6 @@ function drawOrders(){
   '<div class="rs-admin-orders-summary rs-admin-orders-summary-v2"><span><strong>'+pending.length+'</strong><small>Por verificar</small></span><span><strong>'+paid.length+'</strong><small>Pagados por entregar</small></span><span><strong>'+processing.length+'</strong><small>En proveedor</small></span><span><strong>'+complete.length+'</strong><small>Completados</small></span></div>'+
   '<div class="rs-order-filter-tabs">'+[['all','Todos',orders.length],['pending','Por verificar',pending.length],['paid','Pagados',paid.length],['processing','En proceso',processing.length],['completed','Completados',complete.length],['failed','Fallidos',failed.length]].map(([id,label,n])=>'<button type="button" class="'+(viewFilter===id?'active':'')+'" data-action="orders-filter" data-value="'+id+'">'+label+' <b>'+n+'</b></button>').join('')+'</div>'+
   (refundReview.length?'<div class="rs-admin-order-warning" role="alert">'+refundReview.length+' pedido(s) pagados y fallidos requieren revisar el reembolso. No vuelvas a enviar la compra.</div>':'')+
-
   '<div class="rs-orders-list-heading"><div><b>Actividad reciente</b><small>'+(historyMode?'Historial completo y resultados de búsqueda':'Los 5 pedidos más recientes')+'</small></div><span>'+visibleOrders.length+' visibles</span></div>'+
   (visibleOrders.length?'<div class="list rs-admin-order-list">'+visibleOrders.map(o=>{
    const isCrypto=o.method==='usdt_wallet'||o.method==='usdt_bep20';
@@ -955,12 +954,10 @@ function drawOrders(){
    const matches=(S.cache.orderPaymentMatches||[]).filter(e=>e.orderCode===o.code&&e.matchCount===1);
    const matched=matches.length===1?matches[0]:null;
    const matchInfo=matched?'<div><span>Refills Pay · coincidencia de aviso</span><strong>'+esc(money(matched.amount)+' '+o.currency)+'</strong><small>Solicitado: '+esc(money(o.amount)+' '+o.currency)+' · Diferencia: '+esc((Number(matched.amountDifference)>0?'+':'')+money(matched.amountDifference||0)+' '+o.currency)+'</small><small>'+esc(matched.late?'Aviso recibido después del plazo · revisar':'Aviso coincidente')+' · '+esc(new Date(matched.receivedAt).toLocaleString('es-ES'))+'</small></div>':'';
-   const paymentInfo=card?'<div><span>Referencia</span><strong>'+esc(o.paymentReference||'Sin referencia')+'</strong></div>':
-    sm?'<div><span>Línea de origen</span><strong>'+esc(o.sourcePhone||'No informada')+'</strong></div>':
-    isCrypto?'<div><span>Hash blockchain</span><strong class="code-hint">'+esc(o.paymentTxHash||'Pendiente')+'</strong></div>':'';
+   const paymentInfo=card?'<div><span>Referencia</span><strong>'+esc(o.paymentReference||'Sin referencia')+'</strong></div>':sm?'<div><span>Línea de origen</span><strong>'+esc(o.sourcePhone||'No informada')+'</strong></div>':isCrypto?'<div><span>Hash blockchain</span><strong class="code-hint">'+esc(o.paymentTxHash||'Pendiente')+'</strong></div>':'';
    const actions=
     (o.receiptAvailable?'<button class="btn ghost small" data-action="receipt" data-code="'+esc(o.code)+'">'+ico('eye')+' Captura</button>':'')+
-    (!isCrypto&&o.paymentStatus!=='paid'&&o.status==='pending'?'<button class="btn secondary small" data-action="verify-payment" data-code="'+esc(o.code)+'" >'+(o.kind==='topup'?'Confirmar y enviar recarga':'Confirmar cobro')+'</button>':'')+
+    (!isCrypto&&o.paymentStatus!=='paid'&&o.status==='pending'?'<button class="btn secondary small" data-action="verify-payment" data-code="'+esc(o.code)+'">'+(o.kind==='topup'?'Confirmar y enviar recarga':'Confirmar cobro')+'</button>':'')+
     (o.paymentStatus==='paid'&&o.status==='pending'&&o.kind==='topup'&&!o.deliverySubmitted?'<button class="btn primary small" data-action="fulfill" data-code="'+esc(o.code)+'">Entregar con Central One</button>':'')+
     (o.paymentStatus==='paid'&&o.kind==='topup'&&(o.deliverySubmitted||['processing','partially_completed'].includes(o.status))?'<button class="btn secondary small" data-action="reconcile-order" data-id="'+esc(o.id)+'">Revisar proveedor</button>':'')+
     (o.kind==='pin'&&o.paymentStatus==='paid'&&o.status!=='completed'?'<button class="btn primary small" data-action="assign-pin" data-code="'+esc(o.code)+'">Entregar PIN</button>':'')+
@@ -974,38 +971,17 @@ function drawOrders(){
     '<div class="rs-order-card-meta"><span><small>CLIENTE</small><b>'+esc(o.customerName||'Cliente')+'</b></span><span><small>ID / DESTINO</small><b>'+esc(o.playerId||'—')+'</b></span><span><small>FECHA</small><b>'+date(o.created)+'</b></span></div>'+
     '<div class="rs-order-card-foot"><span class="rs-order-payment-state '+(o.paymentStatus==='paid'?'is-paid':'is-unpaid')+'"><i></i>'+(o.paymentStatus==='paid'?'Cobro confirmado':'Cobro pendiente')+'</span><button type="button" class="btn secondary small rs-hor-toggle" data-action="toggle-order-row" data-id="'+esc(o.id)+'" aria-expanded="false" aria-label="Gestionar pedido '+esc(o.code||'')+'">Gestionar <span aria-hidden="true">⌄</span></button></div>'+
     '<div class="rs-hor-expanded" hidden><div class="rs-hor-extra-line"><span><b>Cliente:</b> '+esc(o.customerName||'Cliente')+'</span><span><b>Teléfono:</b> '+esc(o.customerPhone||'—')+'</span><span><b>Destino:</b> '+esc(o.playerId||'—')+'</span><span><b>Fecha:</b> '+date(o.created)+'</span></div>'+((paymentInfo||matchInfo)?'<div class="rs-hor-extra-payment">'+paymentInfo+matchInfo+'</div>':'')+'<div class="row-actions rs-hor-action-buttons">'+actions+'</div></div></article>';
-    '<div class="rs-hor-row">'+
-    '<div class="rs-hor-primary"><span class="rs-hor-code">'+esc(o.code||'Pedido')+'</span><strong>'+esc(o.game||'Recarga')+'</strong><small title="'+esc(o.offer||'')+'">'+esc(o.offer||'')+'</small></div>'+
-    '<div class="rs-hor-customer"><span>'+esc(o.customerName||'Cliente')+'</span><small>ID: '+esc(o.playerId||'PIN')+'</small></div>'+
-    '<div class="rs-hor-money"><strong>'+money(o.amount)+' '+esc(o.currency||'')+'</strong><small>'+esc(paymentMethodLabel(o.method))+'</small></div>'+
-    '<div class="rs-hor-state">'+status(o.status)+pay+(matched&&o.paymentStatus!=='paid'?'<small class="rs-admin-unpaid">SMS coincidente · revisar</small>':'')+'</div>'+
-    '<button type="button" class="btn secondary small rs-hor-toggle" data-action="toggle-order-row" data-id="'+esc(o.id)+'" aria-expanded="false" aria-label="Ver acciones del pedido '+esc(o.code||'')+'">Gestionar <span aria-hidden="true">⌄</span></button>'+
-    '</div>'+
-    '<div class="rs-hor-expanded" hidden>'+
-    '<div class="rs-hor-extra-line"><span><b>Cliente:</b> '+esc(o.customerName||'Cliente')+'</span><span><b>Teléfono:</b> '+esc(o.customerPhone||'—')+'</span><span><b>Destino:</b> '+esc(o.playerId||'—')+'</span><span><b>Fecha:</b> '+date(o.created)+'</span></div>'+
-    ((paymentInfo||matchInfo)?'<div class="rs-hor-extra-payment">'+paymentInfo+matchInfo+'</div>':'')+
-    '<div class="row-actions rs-hor-action-buttons">'+actions+'</div>'+
-    '</div></article>';
   }).join('')+'</div>':empty('No hay pedidos en este filtro','Selecciona Todos o actualiza para consultar el historial.'))+
   '<div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn ghost small" data-action="orders-history">'+(historyMode?'Volver a los últimos 5':'Ver todos los pedidos ('+Number(S.cache.orders?.history?.total||0)+')')+'</button></div>'+adminHistoryPager()+'</section>';
  // Keep DLS and normal orders interleaved in exact server chronology.
- const list=document.createElement('div');list.className='list rs-admin-order-list';const container=document.querySelector('.rs-admin-order-simple');const nodes=new Map([...document.querySelectorAll('[data-order-key]')].map(el=>[el.dataset.orderKey,el]));const legacySection=document.querySelector('[data-order-key^="dls:"]')?.closest('section');for(const row of combined){const el=nodes.get(row.key);if(el)list.append(el);}container?.insertBefore(list,container.querySelector('.list')||container.querySelector('.empty')||container.lastElementChild);legacySection?.remove();if(nodes.size)container?.querySelector('.empty')?.remove();
-}
-e="'+esc(o.offer||'')+'">'+esc(o.offer||'')+'</small></div>'+
-    '<div class="rs-hor-customer"><span>'+esc(o.customerName||'Cliente')+'</span><small>ID: '+esc(o.playerId||'PIN')+'</small></div>'+
-    '<div class="rs-hor-money"><strong>'+money(o.amount)+' '+esc(o.currency||'')+'</strong><small>'+esc(paymentMethodLabel(o.method))+'</small></div>'+
-    '<div class="rs-hor-state">'+status(o.status)+pay+(matched&&o.paymentStatus!=='paid'?'<small class="rs-admin-unpaid">SMS coincidente · revisar</small>':'')+'</div>'+
-    '<button type="button" class="btn secondary small rs-hor-toggle" data-action="toggle-order-row" data-id="'+esc(o.id)+'" aria-expanded="false" aria-label="Ver acciones del pedido '+esc(o.code||'')+'">Gestionar <span aria-hidden="true">⌄</span></button>'+
-    '</div>'+
-    '<div class="rs-hor-expanded" hidden>'+
-    '<div class="rs-hor-extra-line"><span><b>Cliente:</b> '+esc(o.customerName||'Cliente')+'</span><span><b>Teléfono:</b> '+esc(o.customerPhone||'—')+'</span><span><b>Destino:</b> '+esc(o.playerId||'—')+'</span><span><b>Fecha:</b> '+date(o.created)+'</span></div>'+
-    ((paymentInfo||matchInfo)?'<div class="rs-hor-extra-payment">'+paymentInfo+matchInfo+'</div>':'')+
-    '<div class="row-actions rs-hor-action-buttons">'+actions+'</div>'+
-    '</div></article>';
-  }).join('')+'</div>':empty('No hay pedidos en este filtro','Selecciona Todos o actualiza para consultar el historial.'))+
-  '<div class="toolbar" style="justify-content:center;margin-top:12px"><button class="btn ghost small" data-action="orders-history">'+(historyMode?'Volver a los últimos 5':'Ver todos los pedidos ('+Number(S.cache.orders?.history?.total||0)+')')+'</button></div>'+adminHistoryPager()+'</section>';
- // Keep DLS and normal orders interleaved in exact server chronology.
- const list=document.createElement('div');list.className='list rs-admin-order-list';const container=document.querySelector('.rs-admin-order-simple');const nodes=new Map([...document.querySelectorAll('[data-order-key]')].map(el=>[el.dataset.orderKey,el]));const legacySection=document.querySelector('[data-order-key^="dls:"]')?.closest('section');for(const row of combined){const el=nodes.get(row.key);if(el)list.append(el);}container?.insertBefore(list,container.querySelector('.list')||container.querySelector('.empty')||container.lastElementChild);legacySection?.remove();if(nodes.size)container?.querySelector('.empty')?.remove();
+ const list=document.createElement('div');list.className='list rs-admin-order-list';
+ const container=document.querySelector('.rs-admin-order-simple');
+ const nodes=new Map([...document.querySelectorAll('[data-order-key]')].map(el=>[el.dataset.orderKey,el]));
+ const legacySection=document.querySelector('[data-order-key^="dls:"]')?.closest('section');
+ for(const row of combined){const el=nodes.get(row.key);if(el)list.append(el);}
+ container?.insertBefore(list,container.querySelector('.list')||container.querySelector('.empty')||container.lastElementChild);
+ legacySection?.remove();
+ if(nodes.size)container?.querySelector('.empty')?.remove();
 }
 function drawCustomers(){
  const list=S.cache.customers||[],filtered=list;
