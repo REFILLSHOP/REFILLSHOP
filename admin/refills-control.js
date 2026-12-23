@@ -648,11 +648,12 @@ async function pollProviderBalance(){
 }
 function rsAvailabilityPanel(){
  const a=S.cache.commerce?.availability,known=typeof a?.paused==='boolean';
- const state=!known?'Consultando':a.open?'Pagos activos':a.paused?'Pagos pausados':'Cerrada';
- const description=!known?'Consulta el estado antes de cambiar los pagos.':a.paused?'Ningún cliente puede iniciar un pago nuevo.':!a.baseEnabled?'Ventas generales desactivadas en Finanzas.':'Se reciben pedidos las 24 horas.';
- const action=!known?'Consultar estado de pagos':a.paused?'Activar todos los pagos':'Desactivar todos los pagos';
+ const state=!known?'Estado sin consultar':a.open?'Pagos activos':a.paused?'Pagos pausados':'Cerrada';
+ const description=!known?'Consulta el estado actual antes de modificar la recepción de pedidos.':a.paused?'La tienda está pausada: los clientes no pueden iniciar nuevos pagos.':!a.baseEnabled?'La recepción general está desactivada desde Finanzas.':'La recepción está habilitada y la tienda puede recibir pedidos.';
+ const action=!known?'Consultar estado':a.paused?'Reactivar pagos':'Pausar pagos';
  const actionType=!known?'refresh-store-pause':'toggle-store-pause';
- return '<section class="rs-availability-card"><span class="rs-availability-icon">'+ico('payments')+'</span><div class="rs-availability-copy"><div class="rs-availability-heading"><h2>Horario y pagos</h2>'+tag(state,a?.open?'good':'warn')+'</div><p>'+esc(description)+'</p></div><div class="rs-availability-action"><button type="button" class="btn '+(!known||a.paused?'primary':'danger')+'" data-action="'+actionType+'">'+action+'</button><small>Atención manual · 10:00 a 22:00</small></div></section>';
+ const tone=!known?'checking':a.open?'online':'paused';
+ return '<section class="rs-availability-card rs-availability-card-v2"><div class="rs-availability-main"><span class="rs-availability-icon">'+ico('payments')+'</span><div class="rs-availability-copy"><span class="rs-availability-eyebrow">DISPONIBILIDAD DE LA TIENDA</span><div class="rs-availability-heading"><h2>Horario y pagos</h2><span class="rs-availability-state '+tone+'"><i></i>'+esc(state)+'</span></div><p>'+esc(description)+'</p></div></div><div class="rs-availability-footer"><div class="rs-availability-hours"><span class="rs-availability-clock">◷</span><span><small>HORARIO DE ATENCIÓN</small><strong>10:00 a. m. — 10:00 p. m.</strong><em>Gestión manual de disponibilidad</em></span></div><button type="button" class="rs-availability-action-btn '+(!known||a.paused?'is-primary':'is-danger')+'" data-action="'+actionType+'">'+(a?.paused?'Activar recepción':!known?'Consultar ahora':'Pausar recepción')+' <i>→</i></button></div></section>';
 }
 function rsPaintAvailability(){if(WORKER_MODE){$('rs-store-availability').hidden=true;return}const box=$('rs-store-availability');if(box){box.hidden=S.page!=='overview';box.innerHTML=rsAvailabilityPanel()}}
 let lastAdminInteraction=Date.now();
@@ -660,8 +661,11 @@ for(const event of ['pointerdown','keydown','touchstart'])document.addEventListe
 async function rsAdminPresence(paused){if(typeof paused!=='boolean'&&(document.visibilityState!=='visible'||Date.now()-lastAdminInteraction>60000))return null;try{const result=await request('/admin/store-availability',{method:'POST',body:typeof paused==='boolean'?{paused}:{}});S.cache.commerce={...S.cache.commerce,availability:result};rsPaintAvailability();return result}catch(e){if(typeof paused==='boolean')throw e;return null}}
 function dashboardOrder(o){
  const paid=o.paymentStatus==='paid';
- const payment=paid?'<span class="rs-dashboard-payment is-paid">Pago confirmado</span>':'<span class="rs-dashboard-payment is-unpaid">Pago pendiente</span>';
- return '<article class="rs-dashboard-line"><div class="rs-dashboard-order-main"><span class="rs-dashboard-order-icon">'+ico('orders')+'</span><div><strong>'+esc(o.game||'Pedido')+' · '+esc(o.offer||'Oferta')+'</strong><small>'+esc(o.code||'Pedido sin código')+' · '+date(o.created)+'</small></div></div><div class="rs-dashboard-order-state">'+status(o.status)+payment+'</div></article>';
+ const amount=Number(o.amount);
+ const amountLabel=Number.isFinite(amount)&&amount>0?money(amount)+' '+esc(o.currency||''):'Importe no disponible';
+ const payment=paid?'<span class="rs-dashboard-payment is-paid"><i></i>Pago confirmado</span>':'<span class="rs-dashboard-payment is-unpaid"><i></i>Pago pendiente</span>';
+ const customer=o.customerName||o.customer_name||o.username||o.playerName||'Cliente';
+ return '<article class="rs-dashboard-line"><div class="rs-dashboard-order-top"><span class="rs-dashboard-order-icon">'+ico('orders')+'</span><div class="rs-dashboard-order-title"><strong>'+esc(o.game||'Recarga')+'</strong><small>'+esc(o.offer||'Oferta')+'</small></div><b class="rs-dashboard-order-amount">'+amountLabel+'</b></div><div class="rs-dashboard-order-meta"><span><small>ORDEN</small><b>'+esc(o.code||'Sin código')+'</b></span><span><small>CLIENTE</small><b>'+esc(customer)+'</b></span><span><small>FECHA</small><b>'+date(o.created||o.createdAt)+'</b></span></div><div class="rs-dashboard-order-bottom"><div class="rs-dashboard-order-badges">'+status(o.status)+payment+'</div><button type="button" class="rs-dashboard-open" data-page="orders">Ver pedido <i>→</i></button></div></article>';
 }
 function drawOverview(){
  rsPaintAvailability();
