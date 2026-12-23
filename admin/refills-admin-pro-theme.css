@@ -368,3 +368,24 @@ body.rs-admin-v5::before{
  .rs-admin-v5 .rs-availability-footer{align-items:stretch;flex-direction:column}
  .rs-admin-v5 .rs-availability-action-btn{width:100%;min-height:42px}
 }
+
+
+/* FIX: the older admin theme assigns a 3-column grid to .rs-availability-card.
+   The new card has two stacked sections, so explicitly reset that inherited layout. */
+.rs-admin-v5 #rs-store-availability{display:block!important;width:100%;min-width:0;margin:0 0 14px!important;clear:both}
+.rs-admin-v5 #rs-store-availability .rs-availability-card-v2{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;
+ align-items:stretch!important;justify-items:stretch!important;gap:16px!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+ margin:0!important;float:none!important;transform:none!important;
+}
+.rs-admin-v5 #rs-store-availability .rs-availability-main{grid-column:1!important;grid-row:1!important;width:100%;min-width:0}
+.rs-admin-v5 #rs-store-availability .rs-availability-footer{grid-column:1!important;grid-row:2!important;width:100%;min-width:0;box-sizing:border-box}
+.rs-admin-v5 #rs-store-availability .rs-availability-copy{display:block!important;min-width:0!important}
+.rs-admin-v5 #rs-store-availability .rs-availability-heading{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+.rs-admin-v5 #rs-store-availability .rs-availability-copy p{max-width:760px}
+@media(max-width:560px){
+ .rs-admin-v5 #rs-store-availability .rs-availability-card-v2{grid-template-columns:minmax(0,1fr)!important;gap:13px!important;padding:14px 13px!important}
+ .rs-admin-v5 #rs-store-availability .rs-availability-main{grid-template-columns:38px minmax(0,1fr)!important;gap:10px!important}
+ .rs-admin-v5 #rs-store-availability .rs-availability-footer{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}
+}
