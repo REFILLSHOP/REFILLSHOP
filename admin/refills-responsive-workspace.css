@@ -35,3 +35,59 @@
   body.rs-admin-v5 #admin-view .rs-worker-chart { padding: 9px; }
   body.rs-admin-v5 #admin-view .rs-worker-money-actions { gap: 8px; }
 }
+
+
+/* Mobile width pass · Admin only */
+@media (max-width: 850px) {
+  html, body { width: 100%; min-width: 0; overflow-x: hidden; }
+  body.rs-admin-v5 #console,
+  body.rs-admin-v5 .admin-workspace,
+  body.rs-admin-v5 .main-content { width: 100%; min-width: 0; max-width: none; }
+  body.rs-admin-v5 .main-content {
+    margin: 0;
+    padding: 10px 7px calc(142px + env(safe-area-inset-bottom)) !important;
+  }
+  body.rs-admin-v5 .page-heading { width: 100%; margin: 0 0 10px; padding: 0 4px 9px; }
+  body.rs-admin-v5 #admin-view {
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 10px;
+    width: 100%; min-width: 0; max-width: none; margin: 0; padding: 0;
+  }
+  body.rs-admin-v5 #admin-view > *,
+  body.rs-admin-v5 #admin-view .surface,
+  body.rs-admin-v5 #admin-view .section,
+  body.rs-admin-v5 #admin-view .panel,
+  body.rs-admin-v5 #admin-view .rs-staff-section {
+    width: 100%; min-width: 0; max-width: none; box-sizing: border-box;
+  }
+  body.rs-admin-v5 #admin-view .surface,
+  body.rs-admin-v5 #admin-view .section,
+  body.rs-admin-v5 #admin-view .panel,
+  body.rs-admin-v5 #admin-view .rs-staff-section { padding: 12px; }
+  body.rs-admin-v5 #admin-view :is(.toolbar,.form-actions,.row-actions,.rs-hor-action-buttons,.rs-chat-filters,.rs-offer-quick-controls-actions,.rs-game-card-actions,.rs-game-form-actions,.rs-marketing-actions) {
+    display: flex; flex-wrap: wrap; width: 100%; min-width: 0; gap: 8px;
+  }
+  body.rs-admin-v5 #admin-view :is(.toolbar,.form-actions,.row-actions,.rs-hor-action-buttons,.rs-chat-filters,.rs-offer-quick-controls-actions,.rs-game-card-actions,.rs-game-form-actions,.rs-marketing-actions) > button,
+  body.rs-admin-v5 #admin-view :is(.toolbar,.form-actions,.row-actions,.rs-hor-action-buttons,.rs-chat-filters,.rs-offer-quick-controls-actions,.rs-game-card-actions,.rs-game-form-actions,.rs-marketing-actions) > .btn {
+    flex: 1 1 132px; min-width: 0; max-width: 100%;
+  }
+  body.rs-admin-v5 #admin-view :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+    width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+  }
+  body.rs-admin-v5 #admin-view :is(.grid,.split,.form-grid,.metrics-grid,.stats-grid) { min-width: 0; max-width: 100%; }
+  body.rs-admin-v5 #admin-view :is(.table-wrap,.table-responsive,.records-table-wrap) {
+    width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+  }
+  body.rs-admin-v5 #admin-view table { max-width: none; }
+  body.rs-admin-v5 .admin-topbar { padding-inline: 9px; }
+  body.rs-admin-v5 .admin-footer { margin-inline: 7px; }
+}
+@media (max-width: 480px) {
+  body.rs-admin-v5 .main-content { padding-left: 5px !important; padding-right: 5px !important; }
+  body.rs-admin-v5 #admin-view { gap: 8px; }
+  body.rs-admin-v5 #admin-view .surface,
+  body.rs-admin-v5 #admin-view .section,
+  body.rs-admin-v5 #admin-view .panel,
+  body.rs-admin-v5 #admin-view .rs-staff-section { padding: 10px; }
+  body.rs-admin-v5 #admin-view :is(.toolbar,.form-actions,.row-actions,.rs-hor-action-buttons,.rs-chat-filters,.rs-offer-quick-controls-actions,.rs-game-card-actions,.rs-game-form-actions,.rs-marketing-actions) > button,
+  body.rs-admin-v5 #admin-view :is(.toolbar,.form-actions,.row-actions,.rs-hor-action-buttons,.rs-chat-filters,.rs-offer-quick-controls-actions,.rs-game-card-actions,.rs-game-form-actions,.rs-marketing-actions) > .btn { flex-basis: 118px; }
+}
