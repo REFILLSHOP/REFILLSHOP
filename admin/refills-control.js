@@ -1391,10 +1391,8 @@ async function runAction(action,el){
  if(o.method==='usdt_wallet'||o.method==='usdt_bep20')throw Error('Los pagos USDT deben verificarse mediante la blockchain.');
  if(!await modalConfirm('¿Has comprobado en tu cuenta el INGRESO REAL de '+money(o.amount)+' '+o.currency+'?
 '+
-   (o.paymentReference?'Referencia aportada: '+o.paymentReference+'
-':'')+
-   (o.sourcePhone?'Remitente saldo móvil: '+o.sourcePhone+'
-':'')+
+   (o.paymentReference?'Referencia aportada: '+o.paymentReference+'\\n':'')+
+   (o.sourcePhone?'Remitente saldo móvil: '+o.sourcePhone+'\\n':'')+
    'No apruebes una captura o referencia sin revisar que recibiste el dinero. '+(o.kind==='topup'?'Al confirmar se intentará enviar la recarga a Central One con dinero real.':'')))return;
  const result=await request('/admin/verify-payment',{method:'POST',body:{code,confirmedPayment:true}});
  await load();flash(result.message||'Ingreso confirmado.',o.kind==='topup'&&result.autoDelivery!==true);
