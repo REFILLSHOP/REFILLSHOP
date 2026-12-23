@@ -34,7 +34,7 @@ const MENU=[
  ['offers','Ofertas','offers','Precios y productos'],
  ['orders','Pedidos','orders','Compras y entregas'],
  ['customers','Clientes','customers','Cuentas y seguridad'],
- ['staff','Trabajadores','customers','Accesos, capital y ganancias del equipo'],
+ ['staff','Trabajadores','customers','Accesos, capital y ganancias del equipo'],\n ['supplier','Saldo proveedor','centralone','Saldo Central One y ciclos de recarga'],
  ['resellers','Revendedores','resellers','Planes y depósitos'],
  ['payments','Pagos y tasas','payments','Configuración comercial'],
  ['centralone','Central One','centralone','Integración proveedor'],
@@ -51,7 +51,7 @@ const GROUPS=[
  ['orders','Operaciones','orders',['orders','movements','chat']],
  ['games','Catálogo','games',['games','offers','rewards']],
  ['customers','Personas','customers',['customers','resellers','staff','reviews']],
- ['payments','Ajustes','payments',WORKER_MODE?['payments','centralone','partnerapi']:['payments','centralone','partnerapi','finances']]
+ ['payments','Ajustes','payments',WORKER_MODE?['payments','centralone','partnerapi']:['payments','centralone','partnerapi','supplier','finances']]
 ];
 const groupFor=page=>GROUPS.find(g=>g[3].includes(page))||GROUPS[0];
 let activeSubnavGroup='overview';
@@ -304,7 +304,7 @@ async function loadStaffAudit(){
  const box=$('staffAudit');if(!box)return;try{const x=await request('/admin/staff/audit',{service:'staff'});if(S.page!=='staff')return;const labels={'support_reply':'Respuesta al cliente','support_close':'Conversación resuelta','dls_accepted':'Solicitud DLS aceptada','dls_rejected':'Solicitud DLS rechazada sin pago','dls_completed':'Compra DLS registrada como completada','dls_remind':'Aviso DLS actualizado','permissions_changed':'Permisos actualizados','fulfill-order':'Envío de recarga solicitado','order-status':'Cambio de estado solicitado','pin/assign':'Entrega de PIN solicitada','reconcile-order':'Estado de entrega consultado','finance_commission_changed':'Porcentaje de comisión cambiado','finance_capital_add':'Capital asignado','finance_capital_remove':'Capital retirado','finance_commission_paid':'Comisión recibida','finance_worker_payout':'Ganancia pagada al trabajador'};
  box.innerHTML=x.events.map(e=>'<article class="record"><div><h3>'+esc(e.actor)+'</h3><p>'+esc(labels[e.action]||e.action)+'</p><small>'+date(e.created_at)+(e.details?.code?' · '+esc(e.details.code):'')+(e.details?.requestedStatus?' · '+esc(e.details.requestedStatus):'')+'</small></div></article>').join('')||'<p>Las nuevas acciones aparecerán aquí.</p>';}catch(e){box.textContent=e.message}
 }
-function navigate(page,first=false){document.body.classList.remove('rs-marketing-focus');
+function navigate(page,first=false){document.body.classList.remove('rs-marketing-focus');\n if(page==='supplier')page='staff';
  if(!MENU.some(m=>m[0]===page))page='overview';
  activeSubnavGroup=groupFor(page)[0];
  if(S.page!==page){S.search='';S.offerSearch='';S.editingGameId=null}S.page=page;rsPaintAvailability();if(!first)history.replaceState(null,'','#'+page);
