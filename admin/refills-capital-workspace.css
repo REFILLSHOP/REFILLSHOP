@@ -132,3 +132,76 @@
  #admin-view .rs-fc-ledger-row{grid-template-columns:27px minmax(0,1fr) auto;gap:7px}
  #admin-view .rs-fc-ledger-row>strong{font-size:10px}
 }
+
+
+/* v3 — stabilizar el panel y diferenciar cada dato por color */
+#admin-view .rs-staff-finance{display:block!important;min-width:0!important;overflow:visible!important}
+#admin-view .rs-staff-finance>.rs-staff-section-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;margin:0 0 14px!important}
+#admin-view #staffFinance.list{display:block!important;min-width:0!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important;overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#admin-view #staffFinance *{box-sizing:border-box!important;min-width:0}
+#admin-view #staffFinance .rs-fc-layout{display:grid!important;grid-template-columns:250px minmax(0,1fr)!important;align-items:start!important;gap:14px!important;width:100%!important;max-width:none!important}
+#admin-view #staffFinance .rs-fc-people{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;position:static!important;float:none!important;overflow:hidden!important;padding:14px!important}
+#admin-view #staffFinance .rs-fc-main{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:13px!important;width:100%!important;min-width:0!important;max-width:none!important}
+#admin-view #staffFinance .rs-fc-overview,#admin-view #staffFinance .rs-fc-action,#admin-view #staffFinance .rs-fc-history{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;float:none!important;clear:both!important;overflow:hidden!important}
+#admin-view #staffFinance .rs-fc-values{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important;width:100%!important;gap:9px!important}
+#admin-view #staffFinance .rs-fc-value{display:flex!important;flex-direction:column!important;width:auto!important;max-width:none!important;min-width:0!important;overflow:hidden!important}
+#admin-view #staffFinance .rs-fc-value>span{display:block!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#admin-view #staffFinance .rs-fc-value>strong{display:block!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.15!important}
+#admin-view #staffFinance .rs-fc-insights{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;width:100%!important;gap:10px!important}
+#admin-view #staffFinance .rs-fc-insights>section{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;overflow:hidden!important}
+#admin-view #staffFinance .rs-fc-action-fields{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(130px,.7fr) minmax(0,1fr) auto!important;align-items:end!important;gap:10px!important;width:100%!important}
+#admin-view #staffFinance .rs-fc-action-fields label{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-content:start!important;gap:6px!important;width:100%!important;min-width:0!important}
+#admin-view #staffFinance .rs-fc-action-fields input,#admin-view #staffFinance .rs-fc-action-fields select{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;height:42px!important;margin:0!important}
+#admin-view #staffFinance .rs-fc-action-fields button{display:inline-flex!important;align-items:center!important;justify-content:center!important;max-width:100%!important;white-space:normal!important}
+#admin-view #staffFinance .rs-fc-people-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%!important;max-height:520px!important;overflow-y:auto!important;overflow-x:hidden!important}
+#admin-view #staffFinance .rs-fc-worker{display:grid!important;grid-template-columns:36px minmax(0,1fr)!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
+#admin-view #staffFinance .rs-fc-worker-profit{grid-column:2!important}
+#admin-view #staffFinance .rs-fc-ledger-row{display:grid!important;grid-template-columns:30px minmax(0,1fr) auto!important;align-items:center!important;width:100%!important;min-width:0!important}
+#admin-view #staffFinance .rs-fc-ledger-copy{display:grid!important;min-width:0!important}
+#admin-view #staffFinance .rs-fc-ledger-row>strong{white-space:nowrap!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(1){border-left:3px solid #4b9dff!important;background:linear-gradient(145deg,#132943,#0b1725)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(2){border-left:3px solid #35c994!important;background:linear-gradient(145deg,#10352e,#0b1c1d)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(3){border-left:3px solid #e7a64c!important;background:linear-gradient(145deg,#352817,#1d1711)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(4){border-left:3px solid #a78bfa!important;background:linear-gradient(145deg,#282044,#171527)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(5){border-left:3px solid #38bdf8!important;background:linear-gradient(145deg,#123044,#0b1c28)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(6){border-left:3px solid #f0c45f!important;background:linear-gradient(145deg,#352d18,#1e1a11)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(7){border-left:3px solid #22c58b!important;background:linear-gradient(145deg,#12362b,#0b1d19)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(8){border-left:3px solid #fb7185!important;background:linear-gradient(145deg,#3b2029,#20151c)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(9){border-left:3px solid #60a5fa!important;background:linear-gradient(145deg,#172b43,#0d1928)!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(1)>strong{color:#82baff!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(2)>strong{color:#6de0b1!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(3)>strong{color:#f2bd70!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(4)>strong{color:#c4b5fd!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(5)>strong{color:#7dd3fc!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(6)>strong{color:#f6d477!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(7)>strong{color:#6ee7b7!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(8)>strong{color:#fda4af!important}
+#admin-view #staffFinance .rs-fc-value:nth-child(9)>strong{color:#93c5fd!important}
+#admin-view #staffFinance .rs-fc-hero{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(210px,.8fr)!important;align-items:center!important}
+#admin-view #staffFinance .rs-fc-hero-balance{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+#admin-view #staffFinance .rs-fc-hero-side{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+#admin-view #staffFinance .rs-fc-action-fields .rs-fc-note{grid-column:auto!important}
+@media(min-width:1450px){
+ #admin-view #staffFinance .rs-fc-layout{grid-template-columns:275px minmax(0,1fr)!important;gap:18px!important}
+ #admin-view #staffFinance .rs-fc-values{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:1050px){
+ #admin-view #staffFinance .rs-fc-layout{grid-template-columns:minmax(0,1fr)!important}
+ #admin-view #staffFinance .rs-fc-people{position:static!important}
+ #admin-view #staffFinance .rs-fc-people-list{display:flex!important;flex-flow:row nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 1px 9px!important}
+ #admin-view #staffFinance .rs-fc-worker{flex:0 0 220px!important;width:220px!important}
+ #admin-view #staffFinance .rs-fc-action-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #admin-view #staffFinance .rs-fc-action-fields .rs-fc-note,#admin-view #staffFinance .rs-fc-action-fields button{grid-column:1/-1!important}
+}
+@media(max-width:650px){
+ #admin-view #staffFinance .rs-fc-overview{padding:13px!important}
+ #admin-view #staffFinance .rs-fc-person-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important}
+ #admin-view #staffFinance .rs-fc-hero{grid-template-columns:minmax(0,1fr)!important}
+ #admin-view #staffFinance .rs-fc-hero-side{border-left:0!important;border-top:1px solid #36516d!important;padding:12px 0 0!important}
+ #admin-view #staffFinance .rs-fc-values{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #admin-view #staffFinance .rs-fc-insights{grid-template-columns:minmax(0,1fr)!important}
+ #admin-view #staffFinance .rs-fc-action-fields{grid-template-columns:minmax(0,1fr)!important}
+ #admin-view #staffFinance .rs-fc-action-fields .rs-fc-note,#admin-view #staffFinance .rs-fc-action-fields button{grid-column:auto!important}
+ #admin-view #staffFinance .rs-fc-worker{flex:0 0 205px!important;width:205px!important}
+ #admin-view #staffFinance .rs-fc-ledger-row{grid-template-columns:27px minmax(0,1fr) auto!important}
+}
