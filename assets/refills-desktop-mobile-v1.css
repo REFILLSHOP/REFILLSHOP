@@ -57,18 +57,3 @@
 
 @media(min-width:721px){.bottom-item:not(.active){background:#0d2142;color:#e7f2ff;border:1px solid #315687}.bottom-item.active{border:1px solid #55beff}body[data-rs-page="inicio"] #app>.home-mini-section{margin-top:14px}.rs-support-launch{bottom:100px}}
 @media(min-width:721px){body[data-rs-page="inicio"] .home-balance-actions{gap:14px}body[data-rs-page="inicio"] .home-balance-actions .btn{min-height:58px;border-radius:15px}.bottom-nav .bottom-item:not(.active){background:#0d2142!important;color:#e7f2ff!important;border:1px solid #315687!important}.bottom-nav .bottom-item.active{border:1px solid #55beff!important}}
-
-@media(min-width:1100px){
- body{overflow-x:hidden}
- #app,.app,.app-shell,.page-shell,.store-shell,.main-shell{width:min(100% - 56px,1480px);max-width:1480px;margin-left:auto;margin-right:auto}
- .main-content,.store-content,.catalog-content{max-width:1480px;margin-inline:auto}
- .catalog-grid,.games-grid,.offers-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
- .checkout-layout,.payment-layout,.profile-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,.75fr);gap:24px;align-items:start}
- .checkout-main,.payment-main{min-width:0}
- .checkout-summary,.payment-summary{position:sticky;top:20px}
- .modal-content,.dialog-content{max-width:min(900px,calc(100vw - 80px))}
-}
-@media(min-width:1450px){
- #app,.app,.app-shell,.page-shell,.store-shell,.main-shell{width:min(100% - 80px,1600px);max-width:1600px}
- .catalog-grid,.games-grid,.offers-grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-}
