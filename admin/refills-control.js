@@ -542,7 +542,7 @@ function drawChat(){
    '</header>'+
    '<label class="rs-support-search"><span>'+ico('search')+'</span><input id="chat-thread-search" type="search" placeholder="Buscar cliente o conversación" autocomplete="off" value="'+esc(S.chatQuery||'')+'"></label>'+
    '<div class="rs-chat-filters">'+[['new','Nuevos',unreadTotal],['pending','Abiertos',openTotal],['closed','Resueltos',threads.length-openTotal],['all','Todos',threads.length]].map(([id,label,n])=>'<button type="button" class="'+(filter===id?'active':'')+'" data-action="chat-filter" data-filter="'+id+'">'+label+'<b>'+n+'</b></button>').join('')+'</div>'+
-   '<p class="rs-chat-no-results" hidden>No hay conversaciones que coincidan con la búsqueda.</p>'+
+   '<p class="rs-chat-no-results" '+(query&&!visible.length?'':'hidden')+'>No hay conversaciones que coincidan con la búsqueda.</p>'+''+
    '<div class="rs-support-thread-list">'+(threadRows||(!query?empty('No hay conversaciones','Cuando un cliente escriba desde la tienda, aparecerá aquí.'):'')).trim()+'</div>'+
    '<footer class="rs-support-inbox-footer"><span><i></i> Actualización automática</span><small>Cada 12 segundos</small></footer>'+
   '</aside>'+
