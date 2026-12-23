@@ -470,6 +470,8 @@ function startAdminOrderAlerts(){
  void pollProviderBalance();S.providerTimer=window.setInterval(()=>{if(S.user)void pollProviderBalance()},120000);
 }
 
+// Compatibility fallback: the old Tickets route is retired and redirects to the unified order inbox.
+function drawTickets(){return drawOrders();}
 function drawReviews(){
  const rows=S.cache.reviews?.reviews||[];
  $('admin-view').innerHTML='<section class="surface section"><div class="panel-head"><div><h2>Reseñas verificadas</h2><small>'+rows.filter(r=>r.status==='pending').length+' por publicar · '+rows.length+' recientes</small></div>'+ico('customers')+'</div>'+(rows.length?rows.map(r=>'<article class="record"><div style="min-width:0"><h3>'+esc(r.display_name)+' · '+esc(r.game_name)+'</h3><small>'+date(r.created_at)+' · '+esc(r.rating)+'/5 ★ · '+esc(r.status==='approved'?'Publicada':r.status==='pending'?'Pendiente':'No publicada')+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.comment)+'</p>'+(r.photo_url?'<img class="rs-admin-review-photo" src="'+esc(r.photo_url)+'" alt="Foto aportada por cliente" loading="lazy">':'')+(r.admin_reply?'<p style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>Tu respuesta:</strong> '+esc(r.admin_reply)+'</p>':'')+'</div><div class="row-actions">'+(r.status==='pending'?'<button class="btn primary small" data-action="approve-review" data-id="'+esc(r.id)+'">Publicar</button>':r.status==='approved'?'<button class="btn secondary small" data-action="reply-review" data-id="'+esc(r.id)+'">'+(r.admin_reply?'Editar respuesta':'Responder')+'</button>':'')+'</div></article>').join(''):empty('Sin reseñas','Cuando un cliente valore una compra, aparecerá aquí.'))+'</section>';
