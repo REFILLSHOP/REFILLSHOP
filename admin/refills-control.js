@@ -222,11 +222,11 @@ window.addEventListener('rs-work-alerts-ready',()=>startWorkAlerts());
 async function drawStaffAccess(){
  $('admin-view').innerHTML='<section class="rs-staff-console"><header class="rs-staff-intro"><span class="rs-staff-kicker">GESTIÓN DEL EQUIPO</span><h2>Trabajadores</h2><p>Controla los accesos, el capital que asignas y las ganancias generadas por cada persona.</p></header>'+
  '<section class="rs-staff-section rs-staff-finance"><div class="rs-staff-section-head"><div><h3>Capital y ganancias</h3><small>Consulta el dinero asignado, lo utilizado y lo que queda disponible. Cuando se agote, podrás asignar nuevo capital manualmente.</small></div><span class="rs-staff-section-icon">'+ico('payments')+'</span></div><div id="staffFinance" class="list"><p>Consultando cuentas…</p></div></section>'+
- '<details class="rs-staff-section" open><summary><span><b>Equipo autorizado</b><small>Accesos activos y dispositivos vinculados</small></span><i>⌄</i></summary><div id="staffTeam" class="list"></div></details>'+
- '<details class="rs-staff-section"><summary><span><b>Agregar trabajador</b><small>Busca una cuenta registrada y concede acceso</small></span><i>⌄</i></summary><form id="staffSearchForm" class="rs-staff-search-form"><label>Nombre o teléfono<input id="staffSearch" placeholder="Escribe para buscar…"></label><button class="btn primary">Buscar cuenta</button></form><div id="staffCandidates" class="list"></div></details>'+
- '<details class="rs-staff-section"><summary><span><b>Datos de cobro</b><small>Configura los métodos autorizados para cada trabajador</small></span><i>⌄</i></summary><div id="staffPaymentEditor"></div></details>'+
- '<details class="rs-staff-section"><summary><span><b>Funciones y permisos</b><small>Decide qué puede hacer cada trabajador</small></span><i>⌄</i></summary><div id="staffPermissions" class="list"></div></details>'+
- '<details class="rs-staff-section"><summary><span><b>Registro de actividad</b><small>Historial de cambios y operaciones</small></span><i>⌄</i></summary><div id="staffAudit" class="list"></div></details></section>';
+ '<details class="rs-staff-section" open><summary><span><b>Equipo</b><small>Acceso y conexión de trabajadores</small></span><i>⌄</i></summary><div id="staffTeam" class="list"></div></details>'+
+ '<details class="rs-staff-section"><summary><span><b>Agregar persona</b><small>Buscar cuenta y dar acceso</small></span><i>⌄</i></summary><form id="staffSearchForm" class="rs-staff-search-form"><label>Nombre o teléfono<input id="staffSearch" placeholder="Escribe para buscar…"></label><button class="btn primary">Buscar cuenta</button></form><div id="staffCandidates" class="list"></div></details>'+
+ '<details class="rs-staff-section"><summary><span><b>Cobros</b><small>Editar los datos de recepción</small></span><i>⌄</i></summary><div id="staffPaymentEditor"></div></details>'+
+ '<details class="rs-staff-section"><summary><span><b>Permisos</b><small>Elegir qué tareas puede realizar</small></span><i>⌄</i></summary><div id="staffPermissions" class="list"></div></details>'+
+ '<details class="rs-staff-section"><summary><span><b>Actividad</b><small>Últimos cambios del equipo</small></span><i>⌄</i></summary><div id="staffAudit" class="list"></div></details></section>';
  $('staffSearchForm').onsubmit=e=>{e.preventDefault();void refreshStaffAccess()};
  await refreshStaffAccess();
 }
