@@ -1,48 +1,37 @@
-/* Refills Shop responsive workspace overrides — loaded after every legacy/theme sheet. */
+/* Refills Shop · Admin responsive workspace
+   Rules scoped to the admin shell only. Storefront layout belongs to storefront CSS. */
 @media (min-width: 1100px) {
   html, body { min-width: 0; }
   body.rs-admin-v5 #console { width: min(100%, 1720px); margin-inline: auto; }
   body.rs-admin-v5 .main-content { width: 100%; max-width: 1720px; margin-inline: auto; }
-  body.rs-admin-v5 #admin-view { width: 100%; max-width: 1660px; margin-inline: auto; }
-  body.rs-admin-v5 #admin-view .rs-worker-finance { display: block; width: 100%; max-width: none; padding: 28px; }
-  body.rs-admin-v5 #admin-view .rs-worker-values { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
-  body.rs-admin-v5 #admin-view .rs-worker-insights { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-  body.rs-admin-v5 #admin-view .rs-worker-money-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  body.rs-admin-v5 #admin-view { width: 100%; max-width: 1660px; margin-inline: auto; padding: 16px 22px 28px; }
+  body.rs-admin-v5 #admin-view .rs-worker-finance { display: block; width: 100%; max-width: none; padding: 14px 16px; }
+  body.rs-admin-v5 #admin-view .rs-worker-values { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+  body.rs-admin-v5 #admin-view .rs-worker-insights { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  body.rs-admin-v5 #admin-view .rs-worker-money-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
   body.rs-admin-v5 #admin-view .rs-worker-history { width: 100%; }
-  body.rs-admin-v5 #admin-view .rs-worker-finance h2 { font-size: clamp(24px,2vw,34px); }
-  body.rs-admin-v5 #admin-view .rs-worker-value { min-height: 132px; padding: 20px; }
-  body.rs-admin-v5 #admin-view .rs-worker-chart { min-height: 210px; padding: 20px; }
+  body.rs-admin-v5 #admin-view .rs-worker-finance h2 { font-size: 19px; }
+  body.rs-admin-v5 #admin-view .rs-worker-value { min-height: 88px; padding: 10px; }
+  body.rs-admin-v5 #admin-view .rs-worker-chart { min-height: 0; padding: 11px; }
   body.rs-admin-v5 .admin-sidebar { width: 250px; flex: 0 0 250px; }
   body.rs-admin-v5 #main { min-width: 0; }
   body.rs-admin-v5 #admin-view table { min-width: 720px; }
+  body.rs-admin-v5 #admin-view .table-wrap { overflow-x: auto; }
 }
 @media (min-width: 1500px) {
-  body.rs-admin-v5 #admin-view .rs-worker-values { grid-template-columns: repeat(6,minmax(0,1fr)); }
-  body.rs-admin-v5 #admin-view .rs-worker-finance { padding: 34px; }
-}
-@media (min-width: 1100px) {
-  body #app, body .app, body .app-shell, body .page-shell, body .store-shell,
-  body .main-shell, body #root, body .container, body main {
-    max-width: 1600px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-  body #app, body .app, body .app-shell, body .page-shell, body .store-shell,
-  body .main-shell, body #root {
-    width: min(calc(100% - 64px), 1600px);
-  }
-  body .catalog-grid, body .games-grid, body .offers-grid {
-    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-    gap: 16px;
-  }
-}
-@media (min-width: 1500px) {
-  body #app, body .app, body .app-shell, body .page-shell, body .store-shell,
-  body .main-shell, body #root { width: min(calc(100% - 96px), 1720px); max-width:1720px; }
-  body .catalog-grid, body .games-grid, body .offers-grid { grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); }
+  body.rs-admin-v5 #admin-view .rs-worker-values { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  body.rs-admin-v5 #admin-view .rs-worker-finance { padding: 16px 18px; }
 }
 @media (max-width: 1099px) {
   body.rs-admin-v5 #admin-view .rs-worker-values { grid-template-columns: repeat(2,minmax(0,1fr)); }
   body.rs-admin-v5 #admin-view .rs-worker-insights,
   body.rs-admin-v5 #admin-view .rs-worker-money-actions { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 720px) {
+  body.rs-admin-v5 #admin-view { padding: 9px; }
+  body.rs-admin-v5 #admin-view .rs-worker-finance { padding: 10px; }
+  body.rs-admin-v5 #admin-view .rs-worker-finance h2 { font-size: 16px; }
+  body.rs-admin-v5 #admin-view .rs-worker-value { min-height: 76px; padding: 8px; }
+  body.rs-admin-v5 #admin-view .rs-worker-chart { padding: 9px; }
+  body.rs-admin-v5 #admin-view .rs-worker-money-actions { gap: 8px; }
 }
