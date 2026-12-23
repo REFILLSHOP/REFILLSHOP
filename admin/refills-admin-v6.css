@@ -396,3 +396,45 @@ body[data-admin-mode="worker"] #admin-view .record .pill.bad{border-color:#5b303
 @media(max-width:850px){#admin-view .rs-fc-layout{grid-template-columns:1fr}#admin-view .rs-fc-people{display:flex;flex-wrap:wrap;gap:4px}#admin-view .rs-fc-section-title{width:100%}#admin-view .rs-fc-worker{width:auto;min-width:180px;max-width:100%;flex:1}}
 @media(max-width:600px){#admin-view .rs-fc-overview,#admin-view .rs-fc-people,#admin-view .rs-fc-action{padding:11px}#admin-view .rs-fc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-view .rs-fc-metric strong{font-size:15px}#admin-view .rs-fc-action-fields{grid-template-columns:1fr 1fr}#admin-view .rs-fc-action-fields .rs-fc-note,#admin-view .rs-fc-action-fields button{grid-column:1/-1}#admin-view .rs-fc-person-head h3{font-size:15px}}
 
+/* Clear money explanations: USDT first, live SM/CUP equivalent below. */
+#admin-view .rs-fc-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+#admin-view .rs-fc-value{display:grid;gap:4px;min-width:0;padding:11px;border:1px solid #26384d;border-radius:10px;background:#0a1421}
+#admin-view .rs-fc-value>span{font-size:10px;font-weight:800;color:#c2d2e5}
+#admin-view .rs-fc-value>strong{font-size:17px;color:#f4f8ff}
+#admin-view .rs-fc-value>small:last-child{font-size:9px;color:#8296ae}
+#admin-view .rs-fc-equivalent{font-size:10px;color:#8fd8bb;font-weight:750}
+#admin-view .rs-fc-intro,#admin-view .rs-fc-rate-note{font-size:10px;line-height:1.5;color:#91a5bd;margin:8px 0}
+#admin-view .rs-fc-worker-profit{max-width:120px;white-space:normal;text-align:right;line-height:1.35}
+#admin-view .rs-fc-action-fields{grid-template-columns:minmax(180px,.9fr) minmax(120px,.55fr) minmax(180px,1fr) auto}
+#admin-view .rs-fc-history{margin-top:10px}
+#admin-view .rs-fc-ledger-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #1e2d40}
+#admin-view .rs-fc-ledger-copy{display:grid;gap:3px;min-width:0}
+#admin-view .rs-fc-ledger-copy b{font-size:10px;color:#e4edf9}
+#admin-view .rs-fc-ledger-copy small{font-size:9px;color:#8195ae;overflow-wrap:anywhere}
+#admin-view .rs-fc-ledger-row>strong{font-size:10px;color:#dceaff;white-space:nowrap}
+#admin-view .rs-worker-explain{display:grid;gap:4px;padding:12px;border-radius:10px;margin:12px 0}
+#admin-view .rs-worker-explain b{font-size:12px}
+#admin-view .rs-worker-explain span{font-size:10px;line-height:1.5}
+#admin-view .rs-worker-explain.is-active{background:#10243a;border:1px solid #285987;color:#a9cfff}
+#admin-view .rs-worker-explain.is-done{background:#103629;border:1px solid #28674f;color:#8fe0bd}
+#admin-view .rs-worker-explain.is-wait{background:#241d11;border:1px solid #594528;color:#e5c48c}
+#admin-view .rs-worker-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#admin-view .rs-worker-value{display:grid;gap:4px;padding:12px;border:1px solid #26384d;border-radius:11px;background:#0a1421}
+#admin-view .rs-worker-value>span{font-size:10px;font-weight:800;color:#c2d2e5}
+#admin-view .rs-worker-value>strong{font-size:19px;color:#f4f8ff}
+#admin-view .rs-worker-equivalent{font-size:11px;color:#8fe0bd;font-weight:750}
+#admin-view .rs-worker-value-help{font-size:9px;color:#8296ae;line-height:1.4}
+#admin-view .rs-worker-profit-box{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;padding:13px;border:1px solid #28674f;border-radius:11px;background:#103629}
+#admin-view .rs-worker-profit-box>div{display:grid;gap:4px}
+#admin-view .rs-worker-profit-box small{font-size:9px;color:#a2e7c6;font-weight:850}
+#admin-view .rs-worker-profit-box strong{font-size:20px;color:#e4fff1}
+#admin-view .rs-worker-profit-box p{font-size:10px;line-height:1.5;color:#a2d7bd;max-width:360px}
+#admin-view .rs-worker-rate-note{font-size:9px;color:#8296ae;line-height:1.5;margin-top:12px}
+#admin-view .rs-worker-history{margin-top:12px;border:1px solid #26384d;border-radius:11px;padding:0 12px;background:#0a1421}
+#admin-view .rs-worker-history>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;cursor:pointer;list-style:none}
+#admin-view .rs-worker-history>summary::-webkit-details-marker{display:none}
+#admin-view .rs-worker-history>summary b,#admin-view .rs-worker-history>summary small{display:block}
+#admin-view .rs-worker-history>summary b{font-size:11px;color:#eaf2ff}
+#admin-view .rs-worker-history>summary small{font-size:9px;color:#8297b1;margin-top:3px}
+@media(max-width:600px){#admin-view .rs-fc-values,#admin-view .rs-worker-values{grid-template-columns:1fr}#admin-view .rs-fc-action-fields{grid-template-columns:1fr 1fr}#admin-view .rs-fc-action-fields .rs-fc-note,#admin-view .rs-fc-action-fields button{grid-column:1/-1}#admin-view .rs-worker-profit-box{align-items:flex-start;flex-direction:column}}
+
