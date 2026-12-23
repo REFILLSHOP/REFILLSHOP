@@ -508,7 +508,7 @@ function drawChat(){
  const openTotal=threads.filter(t=>t.status==='open').length;
  const visible=threads.filter(t=>{
   const statusMatch=filter==='all'||filter==='new'&&Number(t.unread)>0||filter==='pending'&&t.status==='open'||filter==='closed'&&t.status==='closed';
-  const searchMatch=!query||[t.name,t.id,t.status].some(v=>String(v||'').toLocaleLowerCase('es').includes(query));
+  const searchMatch=!query||[t.name,t.id,t.status,t.last_message].some(v=>String(v||'').toLocaleLowerCase('es').includes(query));
   return statusMatch&&searchMatch;
  });
  const media=m=>m.media_url?(m.media_type==='image'?'<a class="rs-chat-media-image" href="'+esc(m.media_url)+'" target="_blank" rel="noopener noreferrer"><img class="rs-admin-chat-image" src="'+esc(m.media_url)+'" alt="Imagen adjunta"></a>':'<audio controls preload="none" src="'+esc(m.media_url)+'" aria-label="Nota de voz"></audio>'):'';
@@ -525,11 +525,11 @@ function drawChat(){
     :'';
  const threadRows=visible.map(t=>{
   const statusLabel=t.status==='open'?'Conversación abierta':'Resuelta';
-  const activity=t.order_id?'Pedido vinculado':statusLabel;
+  const activity=t.last_message?(t.last_sender==='admin'?'Tú: ':'')+t.last_message:(t.order_id?'Pedido vinculado':statusLabel);
   const initials=String(t.name||'C').trim().slice(0,1).toUpperCase();
   return '<button type="button" class="rs-chat-thread '+(active?.id===t.id?'active':'')+'" data-action="select-chat" data-id="'+esc(t.id)+'" data-search="'+esc(String(t.name||'')+' '+String(t.id||''))+'">'+
    '<span class="rs-chat-avatar">'+esc(initials)+'</span>'+
-   '<span class="rs-chat-thread-copy"><strong>'+esc(t.name||'Cliente')+'</strong><small>'+esc(activity)+'</small><em>'+timeOnly(t.updated_at)+'</em></span>'+
+   '<span class="rs-chat-thread-copy"><strong>'+esc(t.name||'Cliente')+'</strong><small>'+esc(activity)+'</small><em>'+timeOnly(t.last_message_at||t.updated_at)+'</em></span>'+
    '<span class="rs-chat-thread-indicators">'+(t.unread?'<b class="rs-admin-badge">'+(Number(t.unread)>99?'99+':Number(t.unread))+'</b>':'')+'<i class="'+(t.status==='open'?'is-open':'is-closed')+'" aria-label="'+esc(statusLabel)+'"></i></span>'+
   '</button>';
  }).join('');
