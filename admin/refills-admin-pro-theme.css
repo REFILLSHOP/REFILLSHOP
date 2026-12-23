@@ -506,3 +506,25 @@ body.rs-admin-v5::before{
  .rs-admin-v5 .rs-marketing-clean .rs-market-poster-art>small{font-size:4px!important}
  .rs-admin-v5 .rs-marketing-clean .rs-marketing-poster footer{font-size:5px!important;padding-top:4px!important}
 }
+
+/* MARKETING ANALYTICS — summary, estimates and charts */
+.rs-admin-v5 .rs-marketing-clean .rs-marketing-insights{display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:17px!important;margin:0!important;border:1px solid #1b416b!important;border-radius:16px!important;background:linear-gradient(145deg,#091a30,#061222)!important;overflow:hidden!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-kpi-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-kpi-grid>article{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:6px!important;min-width:0!important;min-height:104px!important;padding:13px!important;border:1px solid #1c4167!important;border-radius:12px!important;background:linear-gradient(145deg,#0b2039,#071629)!important;box-sizing:border-box!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-kpi-grid small{font-size:11px!important;line-height:1.35!important;color:#9bb6d2!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-kpi-grid strong{font-size:clamp(19px,2.2vw,27px)!important;line-height:1.1!important;color:#f4f9ff!important;overflow-wrap:anywhere!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-kpi-grid em{font-size:10px!important;font-style:normal!important;color:#7fa4c9!important;line-height:1.35!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-disclaimer{margin:12px 0!important;font-size:11px!important;line-height:1.5!important;color:#9bb3cc!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-insight{padding:13px!important;border-left:3px solid #2999ee!important;border-radius:8px!important;background:#0a2541!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-insight b{font-size:12px!important;color:#dff2ff!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-insight p{margin:5px 0 0!important;font-size:12px!important;line-height:1.5!important;color:#a9c4df!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-chart-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;min-width:0!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-chart-grid>*{min-width:0!important;margin:0!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-funnel,.rs-admin-v5 .rs-marketing-clean .rs-market-revenue{margin-top:15px!important;padding:14px!important;border:1px solid #1a3b60!important;border-radius:12px!important;background:#071629!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-funnel h3,.rs-admin-v5 .rs-marketing-clean .rs-market-revenue h3{margin:0 0 5px!important;font-size:14px!important;color:#eef7ff!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-funnel>p{margin:0 0 12px!important;font-size:11px!important;color:#91aac5!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-funnel-grid,.rs-admin-v5 .rs-marketing-clean .rs-market-revenue>div{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-funnel-grid article,.rs-admin-v5 .rs-marketing-clean .rs-market-revenue article{display:grid!important;gap:6px!important;min-width:0!important;padding:10px!important;border-radius:9px!important;background:#0b2038!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-funnel-grid small,.rs-admin-v5 .rs-marketing-clean .rs-market-revenue small{font-size:10px!important;color:#91aac5!important}
+.rs-admin-v5 .rs-marketing-clean .rs-market-funnel-grid b,.rs-admin-v5 .rs-marketing-clean .rs-market-revenue b{font-size:17px!important;color:#fff!important;overflow-wrap:anywhere!important}
+@media(max-width:700px){.rs-admin-v5 .rs-marketing-clean .rs-market-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.rs-admin-v5 .rs-marketing-clean .rs-market-chart-grid{grid-template-columns:minmax(0,1fr)!important}.rs-admin-v5 .rs-marketing-clean .rs-market-funnel-grid,.rs-admin-v5 .rs-marketing-clean .rs-market-revenue>div{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
