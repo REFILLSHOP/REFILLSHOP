@@ -1206,3 +1206,40 @@ body.rs-admin-v5::before{
  .rs-admin-v5 .rs-orders-searchbar.rs-orders-searchbar-v3{height:42px!important;min-height:42px!important;padding:0 10px!important;gap:8px!important}
  .rs-admin-v5 .rs-admin-order-simple-v2 .rs-order-row-v3{padding:11px!important}
 }
+
+
+/* PEDIDOS V7 · la lupa no debe tener caja propia */
+.rs-admin-v5 .rs-orders-searchbar.rs-orders-searchbar-v3 .rs-orders-search-icon{
+ all:unset!important;
+ display:flex!important;
+ flex:0 0 18px!important;
+ width:18px!important;
+ min-width:18px!important;
+ height:18px!important;
+ align-items:center!important;
+ justify-content:center!important;
+ color:#8eabc7!important;
+ background:transparent!important;
+ border:0!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ outline:0!important;
+ padding:0!important;
+ margin:0!important;
+}
+.rs-admin-v5 .rs-orders-searchbar.rs-orders-searchbar-v3 .rs-orders-search-icon svg{
+ display:block!important;
+ width:17px!important;
+ height:17px!important;
+ padding:0!important;
+ margin:0!important;
+ background:transparent!important;
+ border:0!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ outline:0!important;
+}
+.rs-admin-v5 .rs-orders-searchbar.rs-orders-searchbar-v3 input#filter-orders{
+ appearance:none!important;
+ -webkit-appearance:none!important;
+}
