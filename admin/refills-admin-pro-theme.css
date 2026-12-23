@@ -1871,3 +1871,21 @@ body.rs-admin-v5::before{
 .rs-admin-v5 .rs-gm-empty{display:grid;gap:5px;justify-items:center;padding:35px 15px;border:1px dashed #29415b;border-radius:13px;text-align:center}.rs-admin-v5 .rs-gm-empty b{color:#dce9f8}.rs-admin-v5 .rs-gm-empty span{color:#8ca4be;font-size:11px}
 @media(max-width:1050px){.rs-admin-v5 .rs-gm-layout{grid-template-columns:1fr}.rs-admin-v5 .rs-gm-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.rs-admin-v5 .rs-gm-hero{align-items:flex-start;flex-direction:column;padding:17px}.rs-admin-v5 .rs-gm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rs-admin-v5 .rs-gm-grid{grid-template-columns:1fr}.rs-admin-v5 .rs-gm-form{grid-template-columns:1fr}.rs-admin-v5 .rs-gm-editor,.rs-admin-v5 .rs-gm-library{padding:13px}}
+
+/* Catálogo simplificado: una lista y un formulario breve */
+.rs-admin-v5 .rs-simple-games{display:grid;gap:14px;max-width:1100px;margin:0 auto}
+.rs-admin-v5 .rs-simple-games-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
+.rs-admin-v5 .rs-simple-games-head h2{margin:0;color:#f2f7ff;font-size:24px}.rs-admin-v5 .rs-simple-games-head p{margin:4px 0 0;color:#8fa7c1;font-size:12px}
+.rs-admin-v5 .rs-simple-games-search{display:flex;align-items:center;gap:9px;padding:0 13px;height:43px;border:1px solid var(--rs-line);border-radius:11px;background:#0a1420;color:#83a3c3}
+.rs-admin-v5 .rs-simple-games-search input{width:100%;border:0!important;outline:0!important;background:transparent!important;color:#edf5ff!important;box-shadow:none!important}
+.rs-admin-v5 .rs-simple-games-list{display:grid;gap:7px}
+.rs-admin-v5 .rs-simple-game{display:flex;align-items:center;gap:11px;min-width:0;padding:10px 12px;border:1px solid var(--rs-line);border-radius:12px;background:var(--rs-panel)}
+.rs-admin-v5 .rs-simple-game>img{width:43px;height:43px;flex:0 0 43px;object-fit:cover;border-radius:9px;background:#142b42}
+.rs-admin-v5 .rs-simple-game-info{display:grid;gap:4px;min-width:0;flex:1}.rs-admin-v5 .rs-simple-game-info b{color:#eef5ff;font-size:13px}.rs-admin-v5 .rs-simple-game-info small{color:#8da5bf;font-size:10px}
+.rs-admin-v5 .rs-simple-game .btn{min-height:32px;padding:6px 10px;font-size:10px}.rs-admin-v5 .rs-simple-game .btn.danger{min-width:32px;padding:5px}
+.rs-admin-v5 .rs-simple-games-empty{padding:28px;text-align:center;border:1px dashed #29415b;border-radius:12px;color:#91a9c3;font-size:12px}
+.rs-admin-v5 .rs-simple-games-foot{margin:0;color:#7891ab;font-size:10px}
+.rs-admin-v5 .rs-simple-game-form{display:grid;gap:13px}.rs-admin-v5 .rs-simple-game-form>label{display:grid;gap:6px;color:#d6e4f4;font-size:12px;font-weight:700}.rs-admin-v5 .rs-simple-game-form>label span{display:inline;color:#8ca4bd;font-weight:400}
+.rs-admin-v5 .rs-simple-game-form input{width:100%;min-height:40px;padding:9px 11px;border:1px solid #29415a;border-radius:9px;background:#0a1420;color:#f2f7ff}
+.rs-admin-v5 .rs-simple-game-advanced{padding:10px;border:1px solid var(--rs-line);border-radius:10px;color:#a9c3dd;font-size:11px}.rs-admin-v5 .rs-simple-game-advanced summary{cursor:pointer;font-weight:700}.rs-admin-v5 .rs-simple-game-advanced label{display:grid;gap:6px;margin-top:10px}.rs-admin-v5 .rs-simple-game-check{display:flex!important;align-items:center;gap:8px}.rs-admin-v5 .rs-simple-game-check input{width:16px;min-height:16px}
+@media(max-width:600px){.rs-admin-v5 .rs-simple-games-head{align-items:flex-start}.rs-admin-v5 .rs-simple-game{gap:7px;padding:8px}.rs-admin-v5 .rs-simple-game>img{width:36px;height:36px;flex-basis:36px}.rs-admin-v5 .rs-simple-game .btn{padding:6px 7px;font-size:9px}.rs-admin-v5 .rs-simple-game-info b{font-size:11px}}
